@@ -24,11 +24,27 @@ different session reviews and merges. Why agents merge their own PRs:
 2. Call `ExitWorktree` with `action: "remove"`; it deletes the worktree and its local branch.
    When it refuses only because the branch's commits are not on the original branch, and those
    commits are already pushed or merged on GitHub, call it again with `discard_changes: true`.
+   When the branch is already merged (a reviewer after `gh pr merge`), that refusal is certain:
+   pass `discard_changes: true` on the first call.
 3. If `git branch --list <branch>` still shows the local branch, `git branch -D <branch>`.
 
 `ExitWorktree` removes only the worktree this session entered with `EnterWorktree`. A worktree
 made for a subagent (`isolation: "worktree"`) is removed by the session that spawned it, with
 `git worktree remove <path>` and `git branch -D <branch>`.
+
+### Rebasing before the PR
+
+`main` may have moved since the branch was cut, and a PR on a stale base reaches review as a
+rebase conflict. Just before the first push, the author:
+
+1. Runs `git fetch origin main`, then `git rebase origin/main`, each as a Bash call of its own.
+2. Resolves any conflict in this session, which has the context, and finishes with
+   `git rebase --continue`.
+3. Reruns `npm run typecheck && npm test && npm run build`: a rebase skips the pre-commit hook.
+
+Done when `git merge-base --is-ancestor origin/main HEAD` succeeds and all three checks pass. The
+reviewer's own rebase (PR lifecycle step 2) stays the backstop for a `main` that moves after the
+push.
 
 ## Branches
 
@@ -53,7 +69,8 @@ The label on a PR says whose move it is (see `triage-labels.md`). A session has 
 the session that opened a PR or pushed to it never reviews it. A session that hands a PR on by
 relabelling it also drops its claim (`--remove-assignee @me`), so the next session can take it.
 
-1. **Author**: run `/code-review` on the branch as a self-check, push, open the PR with
+1. **Author**: run `/code-review` on the branch as a self-check, rebase (**Rebasing before the
+   PR**), push, open the PR with
    `Closes #n` in the body (one line per closed issue), and label it `ready-for-agent`, or
    `ready-for-human` when it has attachments (**Attachments**). Add `high-priority` too when any
    issue it closes carries it (for a spec PR, the spec ticket). The branch now lives at
