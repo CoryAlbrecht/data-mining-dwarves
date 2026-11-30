@@ -11,15 +11,38 @@ export const GENERATOR_VERSION = 9;
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
 
-/** Name of the cache for this generator's Mines whose overrides hash to `hash`. */
-export function levelsCacheName(hash: string): string {
-  return `${LEVELS_CACHE_PREFIX}-v${GENERATOR_VERSION}${hash ? `-${hash}` : ''}`;
+/**
+ * Identity of the Mines that generator `version` makes under overrides that hash to `hash`: the
+ * version alone with no overrides, else `<version>-<hash>`. Any change to either changes it.
+ */
+export function mineId(hash: string, version: number = GENERATOR_VERSION): string {
+  return `${version}${hash ? `-${hash}` : ''}`;
 }
 
 /**
- * Service-worker cache holding this generator's Mines. Env overrides (tunables.ts) can change what
- * a depth generates, so their hash is part of the name; with none it is just the version.
+ * Identity of the Mines this build generates or expects. Env overrides (tunables.ts) can change
+ * what a depth generates, so their hash is part of it. Client and server each work it out from
+ * their own overrides; the levels route refuses a request whose identity differs from its own.
  */
+export const MINE_ID = mineId(overridesHash());
+
+/** Query parameter that carries the Mine identity on every Mine request. */
+export const MINE_ID_PARAM = 'g';
+
+/**
+ * Path of the Mine at `depth` under `/api`. It carries the identity, so neither the browser's HTTP
+ * cache nor the service worker can answer with a Mine from another generator or tunable set.
+ */
+export function minePath(depth: number, id: string = MINE_ID): string {
+  return `/levels/${depth}?${MINE_ID_PARAM}=${encodeURIComponent(id)}`;
+}
+
+/** Name of the cache for this generator's Mines whose overrides hash to `hash`. */
+export function levelsCacheName(hash: string): string {
+  return `${LEVELS_CACHE_PREFIX}-v${mineId(hash)}`;
+}
+
+/** Service-worker cache holding this build's Mines: named after their identity (`MINE_ID`). */
 export const LEVELS_CACHE = levelsCacheName(overridesHash());
 
 /** Every Mine is this size. Width stays fixed for thumb-sized cells in portrait. */

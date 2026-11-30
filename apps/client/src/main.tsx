@@ -7,7 +7,7 @@ import { startFollowing } from './state/follow.ts';
 import { startKeyboard } from './state/keyboard.ts';
 import { initPersistence } from './state/persistence.ts';
 import { dropStaleLevelCaches } from './state/levelCache.ts';
-import { resetIfAsked, takeFreshStartNotice } from './state/reset.ts';
+import { CLEAR_SITE_DATA_PATH, indexedDBData, resetIfAsked, takeFreshStartNotice } from './state/reset.ts';
 import { say } from './state/actions.ts';
 import './fonts/index.ts';
 import './styles.css';
@@ -23,8 +23,16 @@ async function boot() {
   // Dev `?reset` wipes this browser's game data and reloads; the game must not start (or save).
   const reset = await resetIfAsked(location.href, import.meta.env.DEV, {
     storage: localStorage,
+    session: sessionStorage,
+    indexedDB: 'databases' in (globalThis.indexedDB ?? {}) ? indexedDBData(indexedDB) : undefined,
     caches: globalThis.caches,
     serviceWorker: navigator.serviceWorker,
+    // Browsers act on Clear-Site-Data only in a secure context (https or localhost). Elsewhere,
+    // e.g. over LAN http, the HTTP cache stays, but Mine URLs carry their identity, so no stale
+    // Mine left in it is ever asked for again.
+    clearHttpCache: isSecureContext
+      ? async () => void (await fetch(CLEAR_SITE_DATA_PATH, { cache: 'no-store' }))
+      : undefined,
     reload: (url) => location.replace(url),
   }).catch(() => false);
   if (reset) return;

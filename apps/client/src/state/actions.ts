@@ -22,6 +22,7 @@ import {
   type Loot,
 } from '@dmd/shared';
 import { api } from '../api/client.ts';
+import { mineIdMismatchLine } from '../api/errors.ts';
 import { formatBytes } from '../game/format.ts';
 import {
   arrivalCell,
@@ -139,6 +140,12 @@ function nearestFree(lvl: LevelState, from: number): number | null {
 }
 
 // ── Mines ─────────────────────────────────────────────────────────────────────
+/** Tell the player a Mine fetch failed: why, if it was a Mine identity mismatch, else `fallback`. */
+function sayMineFetchFailed(err: unknown, fallback: string) {
+  if (import.meta.env.DEV && err instanceof Error) console.error(err.message);
+  say(mineIdMismatchLine(err, import.meta.env.DEV) ?? fallback);
+}
+
 /** Fetch and append a Mine to the Chain (or restore one from a save). */
 export async function loadLevel(depth: number, saved?: SavedLevel): Promise<boolean> {
   if (levelAt(depth)) return true;
@@ -150,8 +157,8 @@ export async function loadLevel(depth: number, saved?: SavedLevel): Promise<bool
       levels.value = [...levels.value, makeLevelState(def, saved)];
     }
     return true;
-  } catch {
-    say('Connection lost. The mine shaft is buffering…');
+  } catch (err) {
+    sayMineFetchFailed(err, 'Connection lost. The mine shaft is buffering…');
     return false;
   } finally {
     loading.value = false;
@@ -726,8 +733,8 @@ export async function sneakernet(depth: number) {
       dialogSubject.value = null;
     });
     say(`Sneakernet complete! Welcome to computer ${def.computer + 1}: ${def.theme.name}.`);
-  } catch {
-    say('The USB stick is corrupted. (Network error. Try again.)');
+  } catch (err) {
+    sayMineFetchFailed(err, 'The USB stick is corrupted. (Network error. Try again.)');
   } finally {
     loading.value = false;
   }

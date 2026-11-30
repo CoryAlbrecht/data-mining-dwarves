@@ -8,6 +8,9 @@ import {
   levelsCacheName,
   GENERATOR_VERSION,
   knownOverrideNames,
+  MINE_ID,
+  mineId,
+  minePath,
   overridesHash,
   registeredTunables,
   withOverrides,
@@ -137,6 +140,27 @@ describe('the Mine cache name', () => {
     const c = overridesHash({ DMD_ROCK_CURVE__HANDOVER: '0.6' });
     expect(new Set(['', a, b, c]).size).toBe(4);
     expect(levelsCacheName(a)).toBe(`dmd-levels-v${GENERATOR_VERSION}-${a}`);
+  });
+});
+
+describe('the Mine request URL', () => {
+  it('carries the generator version and overrides hash', () => {
+    expect(minePath(3)).toBe(`/levels/3?g=${GENERATOR_VERSION}`);
+    expect(minePath(3, MINE_ID)).toBe(minePath(3));
+  });
+
+  it('changes when the generator version changes', () => {
+    expect(minePath(1, mineId('', GENERATOR_VERSION + 1))).not.toBe(minePath(1, mineId('')));
+  });
+
+  it('changes when an override is added, removed or changed', () => {
+    const none = minePath(1, mineId(overridesHash({})));
+    const one = minePath(1, mineId(overridesHash({ DMD_ROCK_CURVE__PER_MINE: '0.6' })));
+    const changed = minePath(1, mineId(overridesHash({ DMD_ROCK_CURVE__PER_MINE: '0.7' })));
+    const two = minePath(1, mineId(overridesHash({ DMD_ROCK_CURVE__PER_MINE: '0.6', DMD_LOOT__BYTES__BASE: '100' })));
+    expect(new Set([none, one, changed, two]).size).toBe(4);
+    // Removing the override takes the URL back to the no-override one.
+    expect(minePath(1, mineId(overridesHash({ HOME: '/x' })))).toBe(none);
   });
 });
 

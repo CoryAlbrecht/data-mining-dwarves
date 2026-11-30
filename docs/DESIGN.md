@@ -56,9 +56,10 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   is rebuilding from one dwarf. With 4, 8, 16… Mines per Computer the medians run 3 → 3.75, then
   3.2 → 4.9, then 3.6 → 7.4. The very first Mine already spreads over rock Levels 1–6, so its
   port and buried Devices take a long while for a lone L1 dwarf.
-- **Generator version:** Mines are cached forever on the player's device, under a name that
-  includes the generator's version. Any change to what a depth generates bumps the version. The
-  port's position has its own random stream, so retuning never moves it under a saved Mine.
+- **Generator version:** Mines are cached forever on the player's device, under a URL and cache
+  name that include the generator's version and any tunable overrides. Any change to what a depth
+  generates bumps the version. The port's position has its own random stream, so retuning never
+  moves it under a saved Mine.
 - **Placement:** rocks are sorted easiest at the bottom to hardest at the top, then each one has a
   50% chance to swap with a rock in the same row or the next one up or down, so the layers aren't
   perfectly stratified.

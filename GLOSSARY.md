@@ -19,6 +19,10 @@ The current Computer's Mines, linked by their Network ports. The player can scro
 **Depth**:
 A Mine's position in the game, counted from 1 and continuing across Computers.
 
+**Mine identity**:
+The generator version plus a hash of any tunable overrides: what a Mine at a given Depth was generated under. Every Mine request carries it, and a server refuses a request whose identity is not its own.
+_Avoid_: Mine version (the version is only half of it)
+
 **Theme**:
 A skin for a Computer's Mines: how cells, dwarves and Devices are drawn, such as the all-green CRT. A Theme never changes the rules.
 _Avoid_: Style, level type
