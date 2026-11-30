@@ -38,6 +38,8 @@ Five **state** roles:
 
 For a PR, the two ready labels mean something else: see **Labels on a PR** in `docs/agents/triage-labels.md`.
 
+One **priority** label, `high-priority`: agents pick it before all other `ready-for-agent` work. Add or remove it only when the maintainer says so, never on your own recommendation; where it goes (spec ticket, open PR): **Priority label** in `docs/agents/triage-labels.md`.
+
 Every triaged issue should carry exactly one category role and one state role. If state roles conflict, flag it and ask the maintainer before doing anything else.
 
 These are canonical role names. The actual label strings used in the issue tracker may differ. The mapping should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
@@ -65,6 +67,10 @@ When PRs are in scope, include external PRs in these buckets and tag each line `
 
 Show counts and a one-line summary per item. Let the maintainer pick.
 
+## Show what's ready for agents
+
+List open `ready-for-agent` items in `/next-work` order (**Picking up work** in `docs/agents/workflow.md`). Tag each line `[high-priority]` where it applies, and mark claimed or blocked items.
+
 ## Triage a specific issue or PR
 
 1. **Gather context.** Read the full issue or PR (body, comments, labels, author, dates; for a PR, the diff too). Parse any prior triage notes so you don't re-ask resolved questions. Explore the codebase using the project's domain glossary, respecting ADRs in the area. Run two checks against the codebase: (a) **redundancy**: search for an existing implementation of the requested behavior by domain concept (not just the request's wording), and report where you looked. If found, it's an already-implemented `wontfix` (step 5). (b) **prior rejection**: read `.out-of-scope/*.md` and surface any that resembles this request.
@@ -87,7 +93,7 @@ Show counts and a one-line summary per item. Let the maintainer pick.
 
 ## Quick state override
 
-If the maintainer says "move #42 to ready-for-agent", trust them and apply the role directly. Confirm what you're about to do (role changes, comment, close), then act. Skip grilling. If moving to `ready-for-agent` without a grilling session, ask whether they want to write an agent brief.
+If the maintainer says "move #42 to ready-for-agent" or "mark #42 high-priority", trust them and apply the label directly. Confirm what you're about to do (label changes, comment, close), then act. Skip grilling. If moving to `ready-for-agent` without a grilling session, ask whether they want to write an agent brief.
 
 ## Needs-info template
 
