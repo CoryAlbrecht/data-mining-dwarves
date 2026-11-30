@@ -41,7 +41,8 @@ To try other numbers without editing code, set an env override and restart `npm 
   `MONSTER_SPAWN`, `MONSTERS`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and `TAP`. `LADDERS` is not
   exported, and only each kind's `rate` in it is a number: `DMD_LADDERS__CPU__RATE=2`. A new one
   is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then
-  answers to the same rule.
+  answers to the same rule. The name passed to `tunable()` must be the constant's export name; a
+  test in `tunables.test.ts` fails when they differ.
 - **Fixed**: two constants cannot be overridden. `PORT_TECHS` (each technology's
   `maxDwarfLevel`, in [`network.ts`](../packages/shared/src/network.ts)) is an array of objects,
   which `tunable()` does not walk into; tunables inside arrays of objects wait for the planned
