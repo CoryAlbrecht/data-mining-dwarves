@@ -6,13 +6,20 @@ import { dwarves, EXIT, isMinable, levelAt, levels, underExit, type Dwarf, type 
 
 /** Dev-only fast-forward for playtesting and balancing: http://localhost:5173/?speed=20 */
 const SPEED =
-  import.meta.env.DEV && typeof location !== 'undefined'
+  // `import.meta.env` is Vite's; the pace simulator (scripts/pace-sim.ts) runs this under tsx without it.
+  import.meta.env?.DEV && typeof location !== 'undefined'
     ? Number(new URLSearchParams(location.search).get('speed')) || 1
     : 1;
 
 // Per-dwarf timers are transient (not game state), so they live outside signals.
 const walkClock = new Map<number, number>();
 const strikeClock = new Map<number, { target: number; t: number }>();
+
+/** Forget every dwarf's walk and strike timers, as a fresh page load does. For headless runs. */
+export function resetTimers() {
+  walkClock.clear();
+  strikeClock.clear();
+}
 
 /** Is `target` something this dwarf can mine from where it stands? */
 function validTarget(lvl: LevelState, d: Dwarf, target: number): boolean {

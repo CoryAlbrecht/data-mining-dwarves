@@ -20,6 +20,7 @@
     "fonts:unifont": "python3 -I scripts/build-unifont.py",
     "formulas": "tsx scripts/formulas.ts",
     "mine-stats": "dotenvx run -f ./config/.env.development -f ./config/.env -- tsx scripts/mine-stats.ts",
+    "pace-sim": "dotenvx run -f ./config/.env.development -f ./config/.env -- tsx scripts/pace-sim.ts",
     "serve:private": "tsx scripts/serve-private.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },
