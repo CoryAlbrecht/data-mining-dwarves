@@ -16,6 +16,20 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
   random choice from the depth's seeded streams, never from `Math.random`, the clock or saved
   state. A diff that changes what any depth generates bumps `GENERATOR_VERSION` (the fingerprint
   test in `levels.test.ts` fails until it does), because players' devices cache Mines forever.
+- **Stated Mine numbers are tested on generated Mines.** A number that DESIGN.md or a ticket
+  states about what a generated Mine holds needs a test that runs `generateLevel` over depths
+  1–200 at least (a Mine's seed comes from its depth, so the sample is depths) and checks the
+  Mines it returns. Testing only the formula that picks the number is a finding. A chip count
+  covers every source: ordinary bit-rocks, encrypted bit-rocks and chips from Monsters. What the
+  test asserts depends on the kind of number, as DESIGN.md's "Limits and feel targets" defines:
+  - **Limit:** it holds in every sampled Mine, with bounds read from the tunables in
+    `packages/shared`, not literal numbers.
+  - **Feel target:** a guard on the sample's average or rate, with a loose band and a comment
+    giving the measured value. A diff that retunes the default on purpose moves the band in the
+    same change. `npm run mine-stats` reports it for playtesting.
+
+  These tests live in `apps/server/src/data/levels.test.ts`, each named with the DESIGN.md
+  wording it checks.
 - **Words follow `GLOSSARY.md`.** Names in code, UI copy and docs use the glossary's terms (a Mine
   has no Level; a Level is a rank).
 
