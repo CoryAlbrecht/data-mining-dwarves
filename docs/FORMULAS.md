@@ -40,11 +40,18 @@ To try other numbers without editing code, set an env override and restart `npm 
   The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LAYOUT`, `LOOT`, `MONSTER_SPAWN`,
   `MONSTERS`, `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. A new one is declared with `tunable()` from
   [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the same rule.
-- **Where**: `npm run dev`, `npm run mine-stats` and `npm run pace-sim` load `config/.env.development`, then
-  `config/.env`; the first file to set a name wins, and a variable already in the shell beats both.
-  The production runs (`npm run build`, `npm start -w @dmd/server`) load only `config/.env`: keep
-  it empty so production plays the defaults. Presets go in `config/presets/`, and
-  personal files in `config/<name>.local.env` (git-ignored); put one in front with
+- **Where**: `npm run dev`, `npm run mine-stats` and `npm run pace-sim` load these files; for each
+  name the first source that sets it wins, in the order shell > `config/dev.local.env` >
+  `config/.env.development` > `config/.env`.
+  - `config/dev.local.env` is your personal playtest file: git-ignored, optional (a missing file
+    is skipped), never committed. Put your own tweaks here.
+  - `config/.env.development` holds shared dev overrides every developer should play; it is
+    usually empty.
+  - The production runs (`npm run build`, `npm start -w @dmd/server`) load only `config/.env`:
+    keep it empty so production plays the defaults.
+
+  Presets go in `config/presets/`, and other personal files in `config/<name>.local.env` (also
+  git-ignored); put one in front with
   `npx dotenvx run -f config/presets/quick-dig.env -- npm run dev`.
 - **Checks**: a value that is not a number, or a `DMD_*` name that names no tunable, stops startup
   with an error naming it. `npm test` plays the defaults, ignoring every override, but checks

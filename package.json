@@ -12,15 +12,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "dotenvx run -f ./config/.env.development -f ./config/.env -- concurrently -k -n server,client -c yellow,cyan \"npm run dev -w @dmd/server\" \"npm run dev -w @dmd/client\"",
+    "dev": "dotenvx run --ignore=MISSING_ENV_FILE -f ./config/dev.local.env -f ./config/.env.development -f ./config/.env -- concurrently -k -n server,client -c yellow,cyan \"npm run dev -w @dmd/server\" \"npm run dev -w @dmd/client\"",
     "build": "npm run typecheck && dotenvx run -f ./config/.env -- npm run build -w @dmd/client",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts",
     "test": "vitest run",
     "preview": "npm run preview -w @dmd/client",
     "fonts:unifont": "python3 -I scripts/build-unifont.py",
     "formulas": "tsx scripts/formulas.ts",
-    "mine-stats": "dotenvx run -f ./config/.env.development -f ./config/.env -- tsx scripts/mine-stats.ts",
-    "pace-sim": "dotenvx run -f ./config/.env.development -f ./config/.env -- tsx scripts/pace-sim.ts",
+    "mine-stats": "dotenvx run --ignore=MISSING_ENV_FILE -f ./config/dev.local.env -f ./config/.env.development -f ./config/.env -- tsx scripts/mine-stats.ts",
+    "pace-sim": "dotenvx run --ignore=MISSING_ENV_FILE -f ./config/dev.local.env -f ./config/.env.development -f ./config/.env -- tsx scripts/pace-sim.ts",
     "serve:private": "tsx scripts/serve-private.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },
