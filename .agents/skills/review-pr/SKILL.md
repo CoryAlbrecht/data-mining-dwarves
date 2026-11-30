@@ -60,7 +60,7 @@ than the verdict comment's `createdAt`.
 **Approve**:
 
 If the approval rests on an attachment this session made, hand it over as **Attachments** says,
-relabel as in **Changes requested** below, and stop without merging.
+then relabel, leave the worktree and stop, as in **Changes requested** below. Do not merge.
 
 1. `gh pr merge <n> --squash` (the squash commit takes the PR title).
 2. Delete the remote branch if GitHub's auto-delete left it: when
