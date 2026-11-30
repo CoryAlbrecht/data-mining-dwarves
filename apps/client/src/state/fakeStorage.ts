@@ -1,5 +1,7 @@
+import type { GameStorage } from './reset.ts';
+
 /** A test Storage over `store`, for code that takes `localStorage` or `sessionStorage`. */
-export function fakeStorage(store: Map<string, string>): Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'> {
+export function fakeStorage(store: Map<string, string>): GameStorage {
   return {
     get length() {
       return store.size;

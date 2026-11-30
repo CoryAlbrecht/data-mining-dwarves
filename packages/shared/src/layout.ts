@@ -43,7 +43,7 @@ export function levelsCacheName(hash: string): string {
 }
 
 /** Service-worker cache holding this build's Mines: named after their identity (`MINE_ID`). */
-export const LEVELS_CACHE = levelsCacheName(overridesHash());
+export const LEVELS_CACHE = `${LEVELS_CACHE_PREFIX}-v${MINE_ID}`;
 
 /** Every Mine is this size. Width stays fixed for thumb-sized cells in portrait. */
 export const MINE_WIDTH = 8;

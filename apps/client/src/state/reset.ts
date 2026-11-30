@@ -3,14 +3,19 @@
  * a first-time visit. Runs at boot, before the game (and its autosave) starts, then reloads.
  */
 
+/** A Storage (localStorage) the game reads and writes. */
+export type GameStorage = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>;
+/** A Storage whose game keys a reset can list and remove. */
+type KeyedStorage = Pick<Storage, 'length' | 'key' | 'removeItem'>;
+
 /**
  * The browser storage a reset clears: this origin's localStorage and sessionStorage, IndexedDB,
  * Cache Storage, service worker and HTTP cache. Each optional part is missing where the browser
  * has none to offer (Cache Storage, workers and Clear-Site-Data need a secure context).
  */
 export interface BrowserData {
-  storage: Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>;
-  session?: Pick<Storage, 'length' | 'key' | 'removeItem'>;
+  storage: GameStorage;
+  session?: KeyedStorage;
   indexedDB?: { databases(): Promise<readonly { name?: string }[]>; deleteDatabase(name: string): Promise<void> };
   caches?: Pick<CacheStorage, 'keys' | 'delete'>;
   serviceWorker?: { getRegistrations(): Promise<readonly { unregister(): Promise<boolean> }[]> };
@@ -18,9 +23,6 @@ export interface BrowserData {
   clearHttpCache?(): Promise<void>;
   reload(url: string): void;
 }
-
-/** Dev-server path that answers with `Clear-Site-Data: "cache", "storage"` (vite.config.ts). */
-export const CLEAR_SITE_DATA_PATH = '/__dmd/clear-site-data';
 
 /** `BrowserData.indexedDB` over the browser's own: deleting resolves once the database is gone. */
 export function indexedDBData(idb: IDBFactory): NonNullable<BrowserData['indexedDB']> {
@@ -43,7 +45,7 @@ const GAME_KEY_PREFIX = 'dmd-';
 const FRESH_START_KEY = 'dmd-fresh-start';
 
 /** Remove every key in `storage` that the game owns. */
-function removeGameKeys(storage: Pick<Storage, 'length' | 'key' | 'removeItem'>) {
+function removeGameKeys(storage: KeyedStorage) {
   const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(
     (k): k is string => !!k?.startsWith(GAME_KEY_PREFIX),
   );

@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { assertKnownOverrides, LEVELS_CACHE, overridesIn } from '@dmd/shared';
-import { CLEAR_SITE_DATA_PATH } from './src/state/reset.ts';
+import { CLEAR_SITE_DATA_PATH } from './src/state/clearSiteData.ts';
 
 // Ports and cache dir can be moved, e.g. to run a second copy beside a developer's own `npm run dev`:
 // CLIENT_PORT (default 5173), API_PORT (where /api is proxied, default 8787), VITE_CACHE_DIR.
