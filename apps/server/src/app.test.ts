@@ -90,7 +90,9 @@ describe('mine layout', () => {
     const max = Math.max(...rocks.map((r) => r.level));
     const min = Math.min(...rocks.map((r) => r.level));
     expect(avgY((l) => l === max)).toBeLessThan(avgY((l) => l === min)); // smaller y = higher up
-    expect(lvl.exit.level).toBe(max);
+    // The port has the curve's hardest Level: no ordinary rock is harder. Encrypted ones may be.
+    const ordinary = lvl.blocks.flatMap((b) => (b.kind === 'rock' && !b.encrypted ? [b.level] : []));
+    expect(Math.max(...ordinary)).toBeLessThanOrEqual(lvl.exit.level);
   });
 
   it('puts the Entry under no Device and sizes the port by computer', async () => {
@@ -107,17 +109,28 @@ describe('bit-rock loot', () => {
   const chipLoot = (lvl: LevelDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
 
-  it('holds about 4 chips per producing Device in each Mine of the first two Computers', async () => {
+  it('holds about 10 chips per producing Device in each Mine of the first two Computers, Monsters included', async () => {
     let chips = 0;
     let devices = 0;
     for (let depth = 1; depth <= 12; depth++) {
       const lvl = await mine(depth);
       const producing = new Set(lvl.devices.filter((d) => d.model !== 'fork').map((d) => d.model));
-      chips += chipLoot(lvl).reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
+      const monsterLoot = lvl.blocks.flatMap((b) => (b.kind === 'monster' && b.loot?.kind === 'chip' ? [b.loot] : []));
+      chips += [...chipLoot(lvl), ...monsterLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
       devices += producing.size;
     }
-    expect(chips / devices).toBeGreaterThanOrEqual(3.5);
-    expect(chips / devices).toBeLessThanOrEqual(4.5);
+    expect(chips / devices).toBeGreaterThanOrEqual(9);
+    expect(chips / devices).toBeLessThanOrEqual(11);
+  });
+
+  it('hides 2 to 4 fork() chips in each Mine, one per ordinary bit-rock', async () => {
+    for (let depth = 1; depth <= 12; depth++) {
+      const lvl = await mine(depth);
+      const forks = lvl.blocks.flatMap((b) => (b.kind === 'rock' && !b.encrypted && b.loot.kind === 'chip' && b.loot.chip === 'fork' ? [b.loot] : []));
+      expect(forks.length).toBeGreaterThanOrEqual(2);
+      expect(forks.length).toBeLessThanOrEqual(4);
+      expect(forks.every((l) => l.count === 1)).toBe(true);
+    }
   });
 
   it('gives duplex and cron chips one at a time', async () => {
@@ -127,5 +140,54 @@ describe('bit-rock loot', () => {
     }
     expect(specials.length).toBeGreaterThan(0);
     expect(specials.every((l) => l.count === 1)).toBe(true);
+  });
+});
+
+/** The chips worth finding in a Mine: its producing Devices, fork() and its Port technologies. */
+const localChip = (lvl: LevelDef, chip: string) =>
+  lvl.devices.some((d) => d.model === chip) || chip.startsWith('net:') || chip === 'fork';
+
+describe('encrypted bit-rocks', () => {
+  it('puts 6 in each Mine, from one Level below to two above the port', async () => {
+    for (const depth of [1, 2, 5, 13]) {
+      const lvl = await mine(depth);
+      const enc = lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.encrypted ? [b] : []));
+      expect(enc).toHaveLength(6);
+      for (const r of enc) {
+        expect(r.level).toBeGreaterThanOrEqual(lvl.exit.level - 1);
+        expect(r.level).toBeLessThanOrEqual(lvl.exit.level + 2);
+      }
+    }
+  });
+
+  it('fills each with 2 to 6 local chips and 1.5 times a bytes rock of bytes', async () => {
+    const lvl = await mine(1);
+    for (const b of lvl.blocks) {
+      if (b.kind !== 'rock' || !b.encrypted) continue;
+      if (b.loot.kind !== 'chip') throw new Error('an encrypted bit-rock holds chips');
+      expect(b.loot.count).toBeGreaterThanOrEqual(2);
+      expect(b.loot.count).toBeLessThanOrEqual(6);
+      expect(localChip(lvl, b.loot.chip)).toBe(true);
+      expect(b.loot.bytes).toBeGreaterThanOrEqual(18); // 1.5 · 24 B · 0.5
+      expect(b.loot.bytes).toBeLessThanOrEqual(54); // 1.5 · 24 B · 1.5
+    }
+  });
+});
+
+describe('Monsters', () => {
+  it('puts 6 in each Mine, with strength depth + 3 to depth + 7, each with 1 to 4 local chips', async () => {
+    for (const depth of [1, 2, 5, 13, 25]) {
+      const lvl = await mine(depth);
+      const monsters = lvl.blocks.flatMap((b) => (b.kind === 'monster' ? [b] : []));
+      expect(monsters).toHaveLength(6);
+      for (const m of monsters) {
+        expect(m.hp).toBeGreaterThanOrEqual(depth + 3);
+        expect(m.hp).toBeLessThanOrEqual(depth + 7);
+        if (m.loot?.kind !== 'chip') throw new Error('a Monster drops chips');
+        expect(m.loot.count).toBeGreaterThanOrEqual(1);
+        expect(m.loot.count).toBeLessThanOrEqual(4);
+        expect(localChip(lvl, m.loot.chip)).toBe(true);
+      }
+    }
   });
 });

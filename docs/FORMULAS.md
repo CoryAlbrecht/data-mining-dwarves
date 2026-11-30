@@ -32,7 +32,7 @@ To try other numbers without editing code, set an env override and restart `npm 
 
 - **Name**: `DMD_<OBJECT>__<KEY>`, the exported constant's name and then its key in
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
-  `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_MONSTERS__KERNEL_PANIC__HP=60`.
+  `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_MONSTERS__KERNEL_PANIC__BOUNTY=1200`.
   Only numbers can be overridden, and arrays of numbers as JSON (`DMD_LAYOUT__ENTRY_COLUMNS=[3,4]`).
   The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LAYOUT`, `LOOT`, `MONSTER_SPAWN`,
   `MONSTERS`, `PART_PACE` and `ROCK_CURVE`. A new one is declared with `tunable()` from
@@ -306,7 +306,8 @@ w(L)  = (1 − share) · BELL centred on low  +  share · BELL centred on low+1
 - For `n` rocks, each Level gets `floor(w(L) · n)` rocks, and the leftover rocks go to the
   Levels with the largest remainders, so the counts add up to exactly `n`.
 - The curve shares Levels among whatever cells are still rocks after holes, Devices and
-  Monsters have been placed.
+  Monsters have been placed. The encrypted bit-rocks then take their own Levels
+  ([§6](#encrypted-bit-rocks)), so the curve's counts hold for the other rocks.
 
 Example spreads for a Mine of 60 rocks (Level: count):
 
@@ -358,7 +359,7 @@ portSeed  = seed XOR 0x9E3779B9
 ```
 
 The port has its own stream, so retuning the generator never moves it. Any change to what a depth
-generates must bump `GENERATOR_VERSION` (now 7), because the service worker caches Mines forever.
+generates must bump `GENERATOR_VERSION` (now 8), because the service worker caches Mines forever.
 A fingerprint test (`apps/server/src/data/levels.test.ts`) over depths 1–200 fails until it does.
 
 ### fork(), Entry and Devices
@@ -392,25 +393,35 @@ holeChance(r) = 0.60 + (0.12 − 0.60) · (r − 1) / 10      r = row from the b
 
 ### Monsters
 
-Each cell that isn't a Device or hole, outside the bottom `MONSTER_SPAWN.clearBottom = 2` rows, becomes a
-Monster with this chance:
+Every Mine has `MONSTER_SPAWN.perMine = 6` Monsters, on cells picked at random from those that
+aren't a Device or hole, outside the bottom `MONSTER_SPAWN.clearBottom = 2` rows. A Monster's
+**strength** is its HP in taps:
 
 ```
-monsterChance(depth) = 0.03 + 0.003 · min(depth, 20)        (3.3% at depth 1 → 9% from depth 20)
-monsterFor(depth)    = MONSTER_BY_DEPTH[min(4, floor(depth / 5))]
+monsterStrength(depth) = depth + 3 … depth + 7, evenly           (4–8 on depth 1)
+monsterChipCount(s)    = 1 … 4 chips, stepping up with strength   (table below)
+monsterFor(depth)      = MONSTER_BY_DEPTH[min(4, floor(depth / 5))]
 ```
 
-Every tap does `TAP_DAMAGE = 1`. The bounty is paid when HP reaches 0. Source: `MONSTER_SPAWN`,
-`MONSTER_BY_DEPTH`, `TAP_DAMAGE` and `MONSTERS` in [`monsters.ts`](../packages/shared/src/monsters.ts).
+Every tap does `TAP_DAMAGE = 1`. When HP reaches 0 the Monster pays its kind's bounty, and its
+chips go straight into the inventory. The chip is picked from the same pool as an encrypted
+bit-rock's ([§6](#encrypted-bit-rocks)). Source: `MONSTER_SPAWN`, `MONSTER_BY_DEPTH`,
+`TAP_DAMAGE` and `MONSTERS` in [`monsters.ts`](../packages/shared/src/monsters.ts).
 
 <!-- monsters -->
-| Depths | Monster | HP (taps) | Bounty |
-| --- | --- | --- | --- |
-| 1–4 | Bug | 6 | 25 B |
-| 5–9 | Worm | 10 | 60 B |
-| 10–14 | Forum Troll | 18 | 150 B |
-| 15–19 | Phisher | 26 | 300 B |
-| 20+ | Kernel Panic | 50 | 900 B |
+| Depths | Monster | Bounty |
+| --- | --- | --- |
+| 1–4 | Bug | 25 B |
+| 5–9 | Worm | 60 B |
+| 10–14 | Forum Troll | 150 B |
+| 15–19 | Phisher | 300 B |
+| 20+ | Kernel Panic | 900 B |
+
+<!-- monster-chips -->
+| Strength − depth | +3 | +4 | +5 | +6 | +7 |
+| --- | --- | --- | --- | --- | --- |
+| Strength in depth 1 | 4 | 5 | 6 | 7 | 8 |
+| Chips | 1 | 2 | 3 | 3 | 4 |
 
 ---
 
@@ -426,51 +437,63 @@ One uniform roll picks the kind:
 <!-- loot-share -->
 | Kind | Share | Then picks |
 | --- | --- | --- |
-| bytes | 55% | `byteLoot` below |
+| bytes | 58% | `byteLoot` below |
 | device | 24% | One of this Mine's producing Devices, evenly |
-| fork | 3% | fork() chips |
 | portTech | 6% | This Mine's start technology or the next one (the next only from depth 2), evenly |
 | other | 9% | A producing model not in this Mine, at most 4 tiers above this Mine's model of that kind (any tier if the Mine has none of that kind). Falls back to bytes if there are none. |
 | duplex | 1.5% | 1 Duplex chip |
 | cron | 1.5% | 1 cron job |
 
+fork() chips have no share. Each Mine hides `LOOT.forkChips` = 2–4 of them (evenly), one each
+in ordinary bit-rocks picked at random, in place of what those rocks would have held.
+
 ### Byte loot
 
 ```
-byteLoot(depth) = round(8 · 1.5^(depth−1) · U(0.5–1.5))
+byteLoot(depth) = round(24 · 1.5^(depth−1) · U(0.5–1.5))
 ```
 
 <!-- byte-loot -->
 | Depth | 1 | 2 | 3 | 4 | 5 | 8 | 12 | 16 | 20 | 28 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Middle value | 8 | 12 | 18 | 27 | 41 | 137 | 692 | 3,503 | 17,735 | 454,521 |
+| Middle value | 24 | 36 | 54 | 81 | 122 | 410 | 2,076 | 10,509 | 53,204 | 1,363,563 |
 
 Byte loot depends on **depth**, not on the rock's Level.
 
 ### Chip stacks
 
 ```
-chipCount(r)          = ceil(r / 4) + (1 with 20% chance)      model chips: Device, fork(), Port technology
-encryptedChipCount(r) = 3 · ceil(r / 4)                        no bonus chip
-Duplex and cron       = always 1
+chipCount(r)          = ceil(r / 4) + (1 with 20% chance)      model chips: Device, Port technology
+fork(), duplex, cron  = always 1
 ```
 
 <!-- chip-stacks -->
 | Rock Level | 1–4 | 5–8 | 9–12 | 13–16 | 17–20 |
 | --- | --- | --- | --- | --- | --- |
 | Ordinary stack | 1 (20%: 2) | 2 (20%: 3) | 3 (20%: 4) | 4 (20%: 5) | 5 (20%: 6) |
-| Encrypted stack | 3 | 6 | 9 | 12 | 15 |
 
 ### Encrypted bit-rocks
 
 ```
-each rock at the hardest Level has encryptedShare = 25% chance to be encrypted
-(only if the Mine has more than one Level)
+LOOT.encrypted.perMine = 6 in every Mine, picked at random from the upper half of the rocks
+                         (the rocks in placement order, easiest at the bottom)
+encryptedLevel         = hardest − 1 … hardest + 2, evenly, at least 1
+                         (hardest = the hardest Level on the Rock curve, the port's)
+encryptedChipCount     = 2 … 6 chips, stepping up with the Level   (table below)
+encryptedBytes(depth)  = round(1.5 · 24 · 1.5^(depth−1) · U(0.5–1.5))   1.5 × byteLoot
 ```
 
-The chip is picked from `encryptedChipPool`: each producing Device's chip twice, fork() once, and
-each Port technology chip once (`LOOT.encryptedWeights`). That makes a Device chip twice as likely
-as any one other chip.
+<!-- encrypted-chips -->
+| Level − hardest | −1 | 0 | +1 | +2 |
+| --- | --- | --- | --- | --- |
+| Chips | 2 | 3 | 5 | 6 |
+
+So an encrypted bit-rock can be up to two Levels harder than the port. It holds its chips and
+its bytes together: breaking it leaves one item, and stepping onto it picks up both.
+
+The chip is picked from `localChipPool`: each producing Device's chip twice, fork() once,
+and each Port technology chip once (`LOOT.localChipWeights`). That makes a Device chip twice as
+likely as any one other chip. Monsters draw their chips from the same pool.
 
 ---
 
@@ -647,11 +670,13 @@ decisions. Change the tuning in `packages/shared`, then update this page.
    climbs a quarter Level per Mine, so rock size at the median grows about ×1.33 per Mine early
    on (median 3–4) and ×1.43 by median 7, catching up as the bend steepens. Byte loot also
    follows global depth, but the Rock curve drops back at each Sneakernet. So C2's first Mine
-   (median 3.1875) pays about 41 B a rock, against 8 B on depth 1 (median 3), for rocks of
+   (median 3.1875) pays about 122 B a rock, against 24 B on depth 1 (median 3), for rocks of
    much the same size.
-2. **Early byte loot is small next to Devices.** On depth 1 a bytes rock pays about 8 B for under a
-   minute to 7 minutes of digging (an L2 to L4 rock for one L1 dwarf). The 4004 makes 1 B/s on its own, and the first extra dwarf costs 50 B. Early
-   income is mostly Devices.
+2. **Early byte loot helps buy the first dwarves.** On depth 1 a bytes rock pays about 24 B for
+   under a minute to 7 minutes of digging (an L2 to L4 rock for one L1 dwarf), so two or three of
+   them pay for the first extra dwarf (50 B). Each encrypted bit-rock adds about 36 B to its
+   chips, and the six Bugs pay 25 B each. The 4004 makes 1 B/s on its own, so Devices still
+   earn the most once they're dug out.
 3. **Merging gains a little digging power.** Two L1 dwarves strike 12 B/s together, while the L2
    they merge into strikes 12.6 B/s (×1.05 per merge). Merging is never a loss, and it also pays
    through per-rock speed, fewer bodies to pass through low-capacity ports, and getting under the
@@ -663,7 +688,9 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 5. **DRAM and storage reach the end of their ladders on long Computers.** DRAM hits 256 MB at
    depth 17 (C3 #5), and storage hits 1 GB at depth 24 (C3 #12). The ladders need more models,
    or the pace needs to slow down.
-6. **Monster bounties don't scale.** A Kernel Panic pays 900 B for 50 taps from depth 20 on, when a
-   bytes rock at depth 20 pays about 17,700 B.
+6. **Monster bounties don't scale, but their chips do.** A Monster's strength climbs with depth,
+   while its bounty is fixed by kind: a Kernel Panic pays 900 B for 23 to 27 taps on depth 20,
+   when a bytes rock there pays about 53,200 B. Its 1 to 4 chips are for that Mine's own Devices,
+   fork() or Port technologies, so they stay worth the taps.
 7. **Serial carries only up to L4.** C1 starts on Serial, so an L5 dwarf can't leave a C1 Mine
    until that port is rewired to Ethernet.

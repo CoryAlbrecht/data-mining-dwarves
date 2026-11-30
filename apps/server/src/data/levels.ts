@@ -6,9 +6,12 @@ import {
   DEVICE_MODELS,
   deviceFootprint,
   DUPLEX_CHIP,
+  encryptedBytes,
   encryptedChipCount,
-  encryptedChipPool,
+  encryptedLevel,
   FORGE_ID,
+  forkChipCount,
+  localChipPool,
   FORK_FOOTPRINT,
   hardwareFor,
   holeChance,
@@ -18,10 +21,10 @@ import {
   MINE_HEIGHT,
   MINE_WIDTH,
   mineSeed,
-  monsterChance,
+  monsterChipCount,
   monsterFor,
+  monsterStrength,
   MONSTER_SPAWN,
-  MONSTERS,
   mulberry32,
   nextPortTech,
   placeOf,
@@ -193,14 +196,22 @@ export function generateLevel(depth: number): LevelDef {
     }
   }
 
-  // 5. Monsters: scattered, never in the bottom 2 rows.
+  // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Port
+  // technology chips. Encrypted bit-rocks and Monsters draw from them, a producing Device's chip
+  // twice as likely as fork() or a Port technology chip.
+  const deviceIds = hardware.map((d) => d.id);
+  const tech = startTech(place.computer);
+  const nextTech = nextPortTech(tech);
+  const portTechChips = [tech, ...(nextTech && depth >= LOOT.nextTechFromDepth ? [nextTech.id] : [])];
+  const localChips = localChipPool(deviceIds, FORGE_ID, portTechChips);
+
+  // 5. Monsters: a set number on random free cells, never in the bottom 2 rows.
   const monster = monsterFor(depth);
-  for (let y = 0; y < H - MONSTER_SPAWN.clearBottom; y++) {
-    for (let x = 0; x < W; x++) {
-      if (!blocks[idx(x, y)] && rand() < monsterChance(depth)) {
-        blocks[idx(x, y)] = { kind: 'monster', monster, hp: MONSTERS[monster].hp };
-      }
-    }
+  const free = Array.from({ length: (H - MONSTER_SPAWN.clearBottom) * W }, (_, i) => i).filter((i) => !blocks[i]);
+  for (const cell of shuffle(free).slice(0, MONSTER_SPAWN.perMine)) {
+    const hp = monsterStrength(depth, rand());
+    const loot: Loot = { kind: 'chip', chip: pick(localChips), count: monsterChipCount(depth, hp) };
+    blocks[cell] = { kind: 'monster', monster, hp, loot };
   }
 
   // 6. Bit-rocks: Levels from a bell curve, easiest at the bottom, hardest at the top, then
@@ -227,13 +238,6 @@ export function generateLevel(depth: number): LevelDef {
   const hardest = distinct[0] ?? Math.round(median);
   const second = distinct[1] ?? hardest;
 
-  // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Port technology chips.
-  const deviceIds = hardware.map((d) => d.id);
-  const tech = startTech(place.computer);
-  const nextTech = nextPortTech(tech);
-  const portTechChips = [tech, ...(nextTech && depth >= LOOT.nextTechFromDepth ? [nextTech.id] : [])];
-  // Encrypted bit-rocks: producing Devices twice as likely as fork() or a Port technology chip.
-  const encryptedChips = encryptedChipPool(deviceIds, FORGE_ID, portTechChips);
   const here = new Set(deviceIds);
   const otherChips = DEVICE_MODELS.filter((m) => {
     const local = hardware.find((d) => d.kind === m.kind);
@@ -244,7 +248,6 @@ export function generateLevel(depth: number): LevelDef {
   const rockLoot = (level: number): Loot => {
     const kind = lootKind(rand());
     if (kind === 'device') return modelChips(pick(deviceIds), level);
-    if (kind === 'fork') return modelChips(FORGE_ID, level);
     if (kind === 'portTech') return modelChips(pick(portTechChips), level);
     if (kind === 'other' && otherChips.length) return modelChips(pick(otherChips), level);
     if (kind === 'duplex') return { kind: 'chip', chip: DUPLEX_CHIP, count: 1 };
@@ -252,16 +255,28 @@ export function generateLevel(depth: number): LevelDef {
     return { kind: 'bytes', amount: byteLoot(depth, rand()) };
   };
 
+  // Encrypted bit-rocks (the treasure chests): a set number, in the upper half of the rocks,
+  // around the curve's hardest Level and above it.
+  const upper = rockCells.slice(Math.floor(rockCells.length / 2));
+  const encrypted = new Set(shuffle([...upper]).slice(0, LOOT.encrypted.perMine));
+  // fork() chips: a set number, one each in ordinary bit-rocks picked at random.
+  const ordinary = rockCells.filter((cell) => !encrypted.has(cell));
+  const forkCells = new Set(shuffle(ordinary).slice(0, forkChipCount(rand())));
   for (const cell of rockCells) {
-    const level = levelAt.get(cell)!;
-    const size = rockSize(level);
-    const encrypted = level === hardest && distinct.length > 1 && rand() < LAYOUT.encryptedShare;
-    blocks[cell] = encrypted
-      ? { kind: 'rock', level, size, remaining: size, encrypted, loot: { kind: 'chip', chip: pick(encryptedChips), count: encryptedChipCount(level) } }
-      : { kind: 'rock', level, size, remaining: size, loot: rockLoot(level) };
+    if (encrypted.has(cell)) {
+      const level = encryptedLevel(hardest, rand());
+      const size = rockSize(level);
+      const loot: Loot = { kind: 'chip', chip: pick(localChips), count: encryptedChipCount(level, hardest), bytes: encryptedBytes(depth, rand()) };
+      blocks[cell] = { kind: 'rock', level, size, remaining: size, encrypted: true, loot };
+    } else {
+      const level = levelAt.get(cell)!;
+      const size = rockSize(level);
+      const loot: Loot = forkCells.has(cell) ? { kind: 'chip', chip: FORGE_ID, count: 1 } : rockLoot(level);
+      blocks[cell] = { kind: 'rock', level, size, remaining: size, loot };
+    }
   }
 
-  // 7. Hardness: buried Devices use the second-hardest Level; the port the hardest. Bigger
+  // 7. Hardness: buried Devices use the second-hardest ordinary Level; the port the hardest. Bigger
   //    masses hold proportionally more bytes, since more dwarves can dig them at once.
   for (const d of devices) {
     if (!d.buried) continue;

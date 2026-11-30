@@ -20,6 +20,7 @@ import {
   dwarfPrice,
   ECONOMY,
   encryptedChipCount,
+  encryptedLevel,
   firstDepthOf,
   hardwareFor,
   holeChance,
@@ -28,6 +29,7 @@ import {
   MINE_HEIGHT,
   MONSTER_BY_DEPTH,
   MONSTER_SPAWN,
+  monsterChipCount,
   monsterFor,
   MONSTERS,
   PORT_TECHS,
@@ -203,14 +205,21 @@ export function tables(): Table[] {
   add(
     'monsters',
     table(
-      ['Depths', 'Monster', 'HP (taps)', 'Bounty'],
+      ['Depths', 'Monster', 'Bounty'],
       runs.map(({ id, from, to }, k) => [
         k === runs.length - 1 ? `${from}+` : from === to ? String(from) : `${from}–${to}`,
         MONSTERS[id].name,
-        MONSTERS[id].hp,
         `${fmt(MONSTERS[id].bounty)} B`,
       ]),
     ),
+  );
+  // Any depth gives the same steps; depth 1 also shows the strengths in the first Mine.
+  add(
+    'monster-chips',
+    wide('Strength − depth', range(MONSTER_SPAWN.strengthFrom, MONSTER_SPAWN.strengthTo), (k) => `+${k}`, [
+      ['Strength in depth 1', (k) => 1 + k],
+      ['Chips', (k) => monsterChipCount(1, 1 + k)],
+    ]),
   );
 
   // ── 6. Loot ──
@@ -222,7 +231,6 @@ export function tables(): Table[] {
       [
         ['bytes', pct(s.bytes), '`byteLoot` below'],
         ['device', pct(s.device), "One of this Mine's producing Devices, evenly"],
-        ['fork', pct(s.fork), 'fork() chips'],
         [
           'portTech',
           pct(s.portTech),
@@ -245,7 +253,16 @@ export function tables(): Table[] {
     'chip-stacks',
     wide('Rock Level', bands, ([a, b]) => `${a}–${b}`, [
       ['Ordinary stack', ([a]) => `${chipCount(a, 1)} (${pct(LOOT.bonusChance)}: ${chipCount(a, 0)})`],
-      ['Encrypted stack', ([a]) => encryptedChipCount(a)],
+    ]),
+  );
+  // Steps above the hardest ordinary Level, read back from encryptedLevel's lowest and highest rolls.
+  const e = LOOT.encrypted;
+  const hardest = 1 - e.levelFrom; // high enough that no step is clamped at Level 1
+  const encSteps = range(encryptedLevel(hardest, 0) - hardest, encryptedLevel(hardest, 1) - hardest);
+  add(
+    'encrypted-chips',
+    wide('Level − hardest', encSteps, (k) => (k > 0 ? `+${k}` : k === 0 ? '0' : `−${-k}`), [
+      ['Chips', (k) => encryptedChipCount(hardest + k, hardest)],
     ]),
   );
 

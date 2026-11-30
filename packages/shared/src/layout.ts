@@ -6,7 +6,7 @@ import { overridesHash, tunable } from './tunables.ts';
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 7;
+export const GENERATOR_VERSION = 8;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -35,8 +35,6 @@ export const LAYOUT = tunable('LAYOUT', {
   jitterChance: 0.5,
   /** …with a rock at most this many rows away. */
   jitterRows: 1,
-  /** Share of hardest-Level rocks that are encrypted (the treasure chests). */
-  encryptedShare: 0.25,
   /** Rows at the top / bottom kept free of Devices (fork() sits in the bottom ones). */
   clearTop: 1,
   clearBottom: 2,

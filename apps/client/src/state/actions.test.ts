@@ -147,6 +147,25 @@ describe('moving and mining', () => {
     expect(levelAt(1)!.blocks.value[4]!.kind).toBe('empty');
   });
 
+  it("picks up an encrypted bit-rock's chips and bytes together", () => {
+    A.setBlock(levelAt(1)!, 4, { kind: 'item', loot: { kind: 'chip', chip: 'fork', count: 3, bytes: 36 } });
+    dwarves.value = [dwarf(1, 1, 8)];
+    A.moveDwarf(1, 'up');
+    expect(inventory.value.fork).toBe(3);
+    expect(W.bytes.value).toBe(36);
+  });
+
+  it("pays a squashed Monster's bounty and its chips, one tap per point of strength", () => {
+    A.setBlock(levelAt(1)!, 8, { kind: 'monster', monster: 'bug', hp: 2, loot: { kind: 'chip', chip: 'fork', count: 2 } });
+    A.tapCell(1, 8);
+    expect(levelAt(1)!.blocks.value[8]).toMatchObject({ kind: 'monster', hp: 1 });
+    expect(inventory.value.fork).toBeUndefined();
+    A.tapCell(1, 8);
+    expect(levelAt(1)!.blocks.value[8]!.kind).toBe('empty');
+    expect(inventory.value.fork).toBe(2);
+    expect(W.bytes.value).toBe(25); // the Bug's bounty
+  });
+
   it('merges by moving onto a same-Level dwarf, and blocks different Levels', () => {
     dwarves.value = [dwarf(1, 1, 8), dwarf(2, 1, 9), dwarf(3, 2, 10)];
     A.moveDwarf(2, 'right');
