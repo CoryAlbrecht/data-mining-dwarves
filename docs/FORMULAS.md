@@ -37,9 +37,17 @@ To try other numbers without editing code, set an env override and restart `npm 
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_MONSTERS__KERNEL_PANIC__BOUNTY=1200`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
-  The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LAYOUT`, `LOOT`, `MONSTER_SPAWN`,
-  `MONSTERS`, `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. A new one is declared with `tunable()` from
-  [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the same rule.
+  The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
+  `MONSTER_SPAWN`, `MONSTERS`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and `TAP`. `LADDERS` is not
+  exported, and only each kind's `rate` in it is a number: `DMD_LADDERS__CPU__RATE=2`. A new one
+  is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then
+  answers to the same rule.
+- **Fixed**: two constants cannot be overridden. `PORT_TECHS` (each technology's
+  `maxDwarfLevel`, in [`network.ts`](../packages/shared/src/network.ts)) is an array of objects,
+  which `tunable()` does not walk into; tunables inside arrays of objects wait for the planned
+  changes to that table.
+  `FORK_FOOTPRINT` (in [`layout.ts`](../packages/shared/src/layout.ts)) is Mine geometry, not
+  balance: it matches `deviceFootprint(0)`, which is not tunable either.
 - **Where**: `npm run dev`, `npm run mine-stats` and `npm run pace-sim` load these files; for each
   name the first source that sets it wins, in the order shell > `config/dev.local.env` >
   `config/.env.development` > `config/.env`.
@@ -79,6 +87,7 @@ Source: `DIG_CURVE` in [`digging.ts`](../packages/shared/src/digging.ts).
 | `rockBend` | 1.045 | Extra size multiplier per rock Level, compounding (1 = plain exponential) |
 | `dwarfGrowth` | 2.1 | Strike multiplier per dwarf Level |
 | `strikeSeconds` | 1 s | Time between Strikes |
+| `walkSeconds` | 0.333 s | Time for a dwarf to walk one cell |
 
 ### Bit-rock size
 
@@ -183,10 +192,10 @@ preset in front: `config/presets/dig-bent.env` (the defaults, spelled out) or
 ### Walking
 
 ```
-one cell every WALK_SECONDS = 0.333 s        (drags and held keys alike)
+one cell every walkSeconds = 0.333 s        (drags and held keys alike)
 ```
 
-Source: `WALK_SECONDS` in [`digging.ts`](../packages/shared/src/digging.ts). Orthogonal steps
+Source: `DIG_CURVE.walkSeconds` in [`digging.ts`](../packages/shared/src/digging.ts). Orthogonal steps
 only.
 
 ### Auto-mining order
@@ -425,10 +434,10 @@ monsterChipCount(s)    = 1 … 4 chips, stepping up with strength   (table below
 monsterFor(depth)      = MONSTER_BY_DEPTH[min(4, floor(depth / 5))]
 ```
 
-Every tap does `TAP_DAMAGE = 1`. When HP reaches 0 the Monster pays its kind's bounty, and its
+Every tap does `TAP.damage = 1`. When HP reaches 0 the Monster pays its kind's bounty, and its
 chips go straight into the inventory. The chip is picked from the same pool as an encrypted
 bit-rock's ([§6](#encrypted-bit-rocks)). Source: `MONSTER_SPAWN`, `MONSTER_BY_DEPTH`,
-`TAP_DAMAGE` and `MONSTERS` in [`monsters.ts`](../packages/shared/src/monsters.ts).
+`TAP` and `MONSTERS` in [`monsters.ts`](../packages/shared/src/monsters.ts).
 
 <!-- monsters -->
 | Depths | Monster | Bounty |

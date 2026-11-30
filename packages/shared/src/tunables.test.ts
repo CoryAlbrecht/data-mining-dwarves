@@ -83,6 +83,26 @@ describe('assertKnownOverrides', () => {
     expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '[3]' })).toThrow('names no tunable');
   });
 
+  it('accepts each Device ladder rate, the walk time and tap damage (#79)', () => {
+    expect(() =>
+      assertKnownOverrides({
+        DMD_LADDERS__CPU__RATE: '2',
+        DMD_LADDERS__DRAM__RATE: '0.5',
+        DMD_LADDERS__STORAGE__RATE: '0.5',
+        DMD_LADDERS__VRAM__RATE: '0.5',
+        DMD_DIG_CURVE__WALK_SECONDS: '0.2',
+        DMD_TAP__DAMAGE: '2',
+      }),
+    ).not.toThrow();
+    // A ladder's model names are not tunable.
+    expect(() => assertKnownOverrides({ DMD_LADDERS__CPU__MODELS: '[]' })).toThrow('names no tunable');
+  });
+
+  it('leaves the Port technologies and the fork() footprint fixed', () => {
+    expect(() => assertKnownOverrides({ DMD_PORT_TECHS__MAX_DWARF_LEVEL: '9' })).toThrow('names no tunable');
+    expect(() => assertKnownOverrides({ DMD_FORK_FOOTPRINT__W: '3' })).toThrow('names no tunable');
+  });
+
   it('stops on a value that does not parse as its tunable, naming it', () => {
     expect(() => assertKnownOverrides({ DMD_DIG_CURVE__ROCK_GROWTH: 'steep' })).toThrow(
       'DMD_DIG_CURVE__ROCK_GROWTH="steep": expected a number',

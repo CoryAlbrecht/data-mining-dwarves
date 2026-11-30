@@ -22,8 +22,10 @@ export const MONSTER_SPAWN = tunable('MONSTER_SPAWN', {
 
 export const MONSTER_BY_DEPTH: readonly MonsterId[] = ['bug', 'worm', 'troll', 'phisher', 'kernel-panic'];
 
-/** HP one tap knocks off a Monster. */
-export const TAP_DAMAGE = 1;
+/** What a player's tap does. `damage`: HP one tap knocks off a Monster. */
+export const TAP = tunable('TAP', {
+  damage: 1,
+} as const);
 
 /** Strength (HP in taps) of a Monster in the Mine at `depth`. `roll` is a uniform 0–1 draw. */
 export function monsterStrength(depth: number, roll: number): number {
