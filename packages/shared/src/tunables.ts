@@ -46,8 +46,8 @@ export function envKeyPart(key: string): string {
     .toUpperCase();
 }
 
-/** Every variable name the registered tunables answer to. */
-const known = new Set<string>();
+/** Every variable name the registered tunables answer to, with the default it overrides. */
+const known = new Map<string, number | readonly number[]>();
 
 function parse(name: string, raw: string, fallback: number | readonly unknown[]): number | number[] {
   if (typeof fallback === 'number') {
@@ -73,7 +73,7 @@ function overridable(v: unknown): v is number | readonly number[] {
 
 function apply(path: string, value: unknown, env: Env, register: boolean): unknown {
   if (overridable(value)) {
-    if (register) known.add(path);
+    if (register) known.set(path, value);
     const raw = env[path];
     return raw === undefined ? value : parse(path, raw, value);
   }
@@ -102,16 +102,17 @@ export function tunable<T extends object>(name: string, defaults: T): Tuned<T> {
 }
 
 /**
- * Throw if `env` holds a `DMD_*` variable that names no tunable. Call it at startup, after the
- * shared package has loaded (so every tunable is registered).
+ * Throw if `env` holds a `DMD_*` variable that names no tunable, or one whose value does not parse
+ * as its tunable's type. Call it at startup, after the shared package has loaded (so every tunable
+ * is registered). It only checks: the tunables keep the values they loaded with.
  */
 export function assertKnownOverrides(env: Env = currentEnv()): void {
-  const unknown = overridesIn(env)
-    .map(([k]) => k)
-    .filter((k) => !known.has(k));
+  const entries = overridesIn(env);
+  const unknown = entries.map(([k]) => k).filter((k) => !known.has(k));
   if (unknown.length) {
     throw new Error(`${unknown.join(', ')}: names no tunable (see "Overriding a tunable" in docs/FORMULAS.md)`);
   }
+  for (const [k, raw] of entries) parse(k, raw, known.get(k)!);
 }
 
 /**
