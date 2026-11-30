@@ -5,7 +5,9 @@ description: "Review, merge or fix one agent PR by number, following the PR life
 
 Carry one PR through steps 2–5 of the **PR lifecycle** in `docs/agents/workflow.md`: pick this
 session's **role** (reviewer or fixer), play it, and stop. The PR number is the argument; with
-none, ask for it. Label meanings: `docs/agents/triage-labels.md`.
+none, ask for it. Label meanings: `docs/agents/triage-labels.md`. While in the worktree, run each
+git or `gh pr checkout` command as a Bash call of its own (**Worktrees** in
+`docs/agents/workflow.md`).
 
 ## 1. Read the PR
 
@@ -93,8 +95,9 @@ gh pr edit <n> --add-label ready-for-human --remove-label ready-for-agent --remo
    where an answer overrides a finding, follow the answer. A finding left with no answer and no
    clear fix goes back to the human: relabel as in step 4's **Changes requested** and stop.
 2. Work in your own worktree: `EnterWorktree`, then `gh pr checkout <n>` and `npm ci`.
-3. Make the changes and commit with Conventional Commit subjects (`docs/agents/workflow.md`).
-   The pre-commit hook runs typecheck, test and build.
+3. Make the changes and commit with Conventional Commit subjects (`docs/agents/workflow.md`):
+   write each message to a file in the scratchpad, then `git commit -F <file>`. The pre-commit
+   hook runs typecheck, test and build.
 4. `git push`, then post a PR comment listing what changed for each finding.
 5. Hand the PR to the next reviewer, leave the worktree (as above), and stop:
 

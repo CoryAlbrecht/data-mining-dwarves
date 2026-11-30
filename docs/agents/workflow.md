@@ -12,6 +12,11 @@ different session reviews and merges. Why agents merge their own PRs:
 - A read-only session (questions, grilling, a review that only comments) may stay in the main
   checkout. The main checkout belongs to the human: leave its files and its uncommitted work as
   they are. The one exception is `attachments/` (**Attachments**).
+- In a worktree session, run each git command (`gh pr checkout` too) as its own Bash call, with
+  no `&&`, `;` or pipe joining it to another command: Claude Code refuses a call whose git it
+  cannot verify stays in the worktree, and each refusal costs a round trip. Pass each commit
+  message with `git commit -F <file>`, writing the file in the scratchpad first: a multi-line
+  `-m` is refused too.
 
 ### Leaving a worktree
 
