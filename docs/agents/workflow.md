@@ -50,7 +50,8 @@ relabelling it also drops its claim (`--remove-assignee @me`), so the next sessi
 
 1. **Author**: run `/code-review` on the branch as a self-check, push, open the PR with
    `Closes #n` in the body (one line per closed issue), and label it `ready-for-agent`, or
-   `ready-for-human` when it has attachments (**Attachments**). The branch now lives at
+   `ready-for-human` when it has attachments (**Attachments**). Add `high-priority` too when any
+   issue it closes carries it (for a spec PR, the spec ticket). The branch now lives at
    `origin`, so leave your worktree (**Leaving a worktree**), then stop.
    `/implement` and `/implement-spec` do all of this.
 2. **Reviewer** (`/review-pr`): check the PR out in your own worktree and run
@@ -114,6 +115,9 @@ order, oldest-created first within each, and takes the first item that qualifies
 1. open PRs labelled `ready-for-agent`;
 2. spec tickets labelled `ready-for-agent`;
 3. lone tickets labelled `ready-for-agent`.
+
+Items labelled `high-priority` go first: it runs the three queues over them, then over the rest
+(**Priority label** in `triage-labels.md`).
 
 - An item qualifies when it has no assignee and no open blocker (see **Count open blockers** in
   `issue-tracker.md`). A sub-issue never qualifies on its own: it is built through its spec.

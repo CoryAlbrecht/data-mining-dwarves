@@ -18,7 +18,7 @@ Implement the work described by the user in the spec or tickets, on its own bran
 
 6. **Commit.** Commit with a Conventional Commits subject naming the issue (form and scopes: **Branches** in `docs/agents/workflow.md`).
 
-7. **PR.** Push the branch with `git push -u origin HEAD`. Write the body with the Skill tool "pr"; it carries `Closes #<issue>` (one line per closed issue) and, if step 3 picked the type, which type and why. Open it with `gh pr create`, the title in the same Conventional Commits form, then `gh pr edit <n> --add-label ready-for-agent`. With attachments, label it `ready-for-human` in place of `ready-for-agent` and hand them over as **Attachments** says.
+7. **PR.** Push the branch with `git push -u origin HEAD`. Write the body with the Skill tool "pr"; it carries `Closes #<issue>` (one line per closed issue) and, if step 3 picked the type, which type and why. Open it with `gh pr create`, the title in the same Conventional Commits form, then `gh pr edit <n> --add-label ready-for-agent`, adding `high-priority` too when the issue carries it. With attachments, label it `ready-for-human` in place of `ready-for-agent` and hand them over as **Attachments** says.
 
 8. **Clean up.** The branch now lives at `origin`, so leave the worktree as **Leaving a worktree** in `docs/agents/workflow.md` says. (If the session was already in a worktree at step 2, leave that worktree as it was.)
 

@@ -23,3 +23,17 @@ On a PR the two ready labels say whose move it is (lifecycle in `workflow.md`):
 - `ready-for-human`: a review asked for changes or hit a rebase conflict, or the PR waits for the
   human to upload its attachments (`workflow.md`, **Attachments**). Agents leave the PR alone
   until the human answers or uploads and relabels it `ready-for-agent`.
+
+## Priority label
+
+`high-priority` (no counterpart in mattpocock/skills) marks an item agents take before all
+unlabelled work. `/next-work` picks every qualifying `high-priority` item before any other, and
+keeps its usual order (PRs, specs, lone tickets, oldest first) inside each group.
+
+- **Only the human sets it.** Agents, `/triage` included, add or remove it only when the human
+  says so. The one exception: the session that opens a PR copies it from any issue the PR closes
+  (`workflow.md`, PR lifecycle step 1).
+- **On a spec, label the spec ticket.** Sub-issues are never picked on their own, so the label on
+  a sub-issue has no effect.
+- **Marking a ticket that already has an open PR**: label the PR too; `/next-work` reads the PR's
+  own labels.
