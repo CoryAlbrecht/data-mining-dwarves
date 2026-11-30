@@ -46,7 +46,8 @@ than the verdict comment's `createdAt`.
    `npm run typecheck && npm test && npm run build` (plus CI once it exists). Record each result.
 4. Call the Skill tool with `code-review` on the rebased tree. Fixed point: `origin/main`. Spec
    source: the issues in `closingIssuesReferences`; the Acceptance axis checks every criterion of
-   each. Report the findings and leave the code as it is: fixing is a later session's role.
+   each. Pass it the step 3 results with the tree's `git rev-parse HEAD`, so the verify chain runs
+   once per review. Report the findings and leave the code as it is: fixing is a later session's role.
    If the PR has an `Attachments needed:` comment, pass the downloaded uploads to `code-review`
    and judge each one (**Attachments** in `docs/agents/workflow.md`).
 5. The **verdict** is `approve` when every check passed and all three axes approve; anything
@@ -78,12 +79,13 @@ then relabel, leave the worktree and stop, as in **Changes requested** below. Do
 1. `gh pr merge <n> --squash` (the squash commit takes the PR title).
 2. Delete the remote branch if GitHub's auto-delete left it: when
    `git ls-remote --exit-code --heads origin <branch>` finds it, `git push origin --delete <branch>`.
-3. Leave the worktree (**Leaving a worktree** in `docs/agents/workflow.md`).
+3. Leave the worktree (**Leaving a worktree** in `docs/agents/workflow.md`), its merged-branch
+   case: one `ExitWorktree` call with `discard_changes: true`, then `git branch -D <headRefName>`.
 4. In the main checkout (the first path in `git worktree list`), run `git pull --ff-only`: the
    only git write a session makes there. Then delete the PR's `attachments/<issue>/` folder as **Attachments** says.
 
 **Changes requested** (a failed check, a rebase conflict or review findings): hand the PR to the
-human, leave the worktree (as above), and stop.
+human, leave the worktree (**Leaving a worktree** in `docs/agents/workflow.md`), and stop.
 
 ```sh
 gh pr edit <n> --add-label ready-for-human --remove-label ready-for-agent --remove-assignee @me
@@ -99,7 +101,8 @@ gh pr edit <n> --add-label ready-for-human --remove-label ready-for-agent --remo
    write each message to a file in the scratchpad, then `git commit -F <file>`. The pre-commit
    hook runs typecheck, test and build.
 4. `git push`, then post a PR comment listing what changed for each finding.
-5. Hand the PR to the next reviewer, leave the worktree (as above), and stop:
+5. Hand the PR to the next reviewer, leave the worktree (**Leaving a worktree** in
+   `docs/agents/workflow.md`), and stop:
 
    ```sh
    gh pr edit <n> --add-label ready-for-agent --remove-label ready-for-human --remove-assignee @me

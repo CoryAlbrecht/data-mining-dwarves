@@ -82,7 +82,8 @@ Issue the three sub-agent calls together, in the foreground, and aggregate the r
 - The diff command and commit list (or the list of new files).
 - The ticket references, to fetch with the tracker workflow, so it reads each ticket's acceptance criteria itself.
 - The attachment paths, if any, with this line: "Read each attachment and judge what it shows. Whether it is uploaded to GitHub is outside this review: a criterion that asks for it to be attached passes when the file shows what the criterion asks."
-- The brief: "For every acceptance criterion of every ticket, give PASS or FAIL with the evidence (file and line, a test name, or a command you ran and its output). Run the repo's verify commands. A criterion you can't check from here is FAIL with the reason. Under 400 words."
+- The check results, if the caller supplied them: each verify command's result and the head SHA they ran on.
+- The brief: "For every acceptance criterion of every ticket, give PASS or FAIL with the evidence (file and line, a test name, or a command you ran and its output). When check results are supplied and their head SHA matches `git rev-parse HEAD`, cite them as evidence and run only what a criterion needs beyond them; otherwise run the repo's verify commands. A criterion you can't check from here is FAIL with the reason. Under 400 words."
 
 Every sub-agent ends its report with one line: `VERDICT: APPROVE` or `VERDICT: CHANGES NEEDED`.
 

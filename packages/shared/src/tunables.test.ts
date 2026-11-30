@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import {
   assertKnownOverrides,
@@ -6,11 +7,17 @@ import {
   LEVELS_CACHE,
   levelsCacheName,
   GENERATOR_VERSION,
+  knownOverrideNames,
   overridesHash,
   registeredTunables,
   withOverrides,
+  type Env,
 } from './index.ts';
 import * as shared from './index.ts';
+
+// Load every module of the package, not only those index.ts imports, so a tunable declared in a
+// module index.ts forgot is registered too, and the export check below catches it.
+import.meta.glob(['./**/*.ts', '!./**/*.test.ts'], { eager: true });
 
 describe('withOverrides', () => {
   const defaults = { rockGrowth: 1.6, bytes: { base: 8 }, columns: [2, 3], label: 'x' } as const;
@@ -140,7 +147,25 @@ describe('tests run on the code defaults', () => {
   });
 });
 
+/** The names `withOverrides` reads from the env while applying overrides to `defaults`. */
+function namesRead(name: string, defaults: object): string[] {
+  const read: string[] = [];
+  const env = new Proxy({} as Env, {
+    get(_, key) {
+      if (typeof key === 'string') read.push(key);
+      return undefined;
+    },
+  });
+  withOverrides(name, defaults, env);
+  return read;
+}
+
 describe('registered tunables', () => {
+  it('answer to exactly the env names that applying overrides reads', () => {
+    const read = registeredTunables().flatMap(([name, value]) => namesRead(name, value));
+    expect(read.sort()).toEqual([...knownOverrideNames()].sort());
+  });
+
   it('are each exported from @dmd/shared under the name they were registered with', () => {
     const exported: Record<string, unknown> = shared;
     const registered = registeredTunables();
