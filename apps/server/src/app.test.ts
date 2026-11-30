@@ -1,20 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { CRON_CHIP, DUPLEX_CHIP, type LevelDef } from '@dmd/shared';
+import { CRON_CHIP, DUPLEX_CHIP, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
+import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
-const mine = async (depth: number) => (await (await app.request(`/api/levels/${depth}`)).json()) as LevelDef;
+const mine = async (depth: number) => (await (await app.request(`/api${minePath(depth)}`)).json()) as LevelDef;
 
 describe('api', () => {
   it('serves deterministic levels', async () => {
-    const a = (await (await app.request('/api/levels/3')).json()) as LevelDef;
-    const b = (await (await app.request('/api/levels/3')).json()) as LevelDef;
+    const a = await mine(3);
+    const b = await mine(3);
     expect(a.blocks).toHaveLength(a.width * a.height);
     expect(a).toEqual(b);
   });
 
   it('rejects bad depths', async () => {
-    expect((await app.request('/api/levels/0')).status).toBe(400);
-    expect((await app.request('/api/levels/abc')).status).toBe(400);
+    expect((await app.request(`/api${minePath(0)}`)).status).toBe(400);
+    expect((await app.request(`/api/levels/abc?g=${MINE_ID}`)).status).toBe(400);
+  });
+
+  it('serves a Mine only to a request naming its own generator version and overrides hash', async () => {
+    const ok = await app.request(`/api${minePath(1)}`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toContain('immutable');
+    const refusals = [
+      ['/api/levels/1', null],
+      [`/api${minePath(1, mineId('', 1))}`, '1'],
+      [`/api${minePath(1, mineId('abc'))}`, mineId('abc')],
+    ] as const;
+    for (const [url, got] of refusals) {
+      const res = await app.request(url);
+      expect(res.status).toBe(409);
+      expect(res.headers.get('cache-control')).toBeNull();
+      const body = (await res.json()) as MineIdMismatch;
+      expect(body).toMatchObject({ expected: MINE_ID, got });
+      expect(body.error).toContain(`"${MINE_ID}"`);
+    }
   });
 
   it('records and ranks leaderboard entries', async () => {

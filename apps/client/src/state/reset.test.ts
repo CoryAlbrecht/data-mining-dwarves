@@ -1,26 +1,34 @@
 import { describe, expect, it } from 'vitest';
+import { fakeStorage } from './fakeStorage.ts';
 import { resetIfAsked, takeFreshStartNotice, type BrowserData } from './reset.ts';
 
-/** A browser with an old game in it: a save, an older save, a non-game key, caches and a worker. */
+/**
+ * A browser with an old game in it: a save, an older save, a non-game key, session keys, IndexedDB
+ * databases, caches, a worker and an HTTP cache.
+ */
 function oldBrowser() {
   const store = new Map<string, string>([
     ['dmd-save-v5', '{"bytes":99}'],
     ['dmd-save-v4', '{}'],
     ['someone-else', 'keep me'],
   ]);
+  const session = new Map<string, string>([
+    ['dmd-tab', '1'],
+    ['someone-else', 'keep me'],
+  ]);
+  const databases = new Set(['dmd-mines', 'workbox-expiration']);
   const cacheNames = new Set(['dmd-levels-v4', 'dmd-fonts', 'workbox-precache-v2']);
   const unregistered: string[] = [];
   const reloads: string[] = [];
+  const httpCache = { cleared: false };
   const browser: BrowserData = {
-    storage: {
-      get length() {
-        return store.size;
-      },
-      key: (i) => [...store.keys()][i] ?? null,
-      getItem: (k) => store.get(k) ?? null,
-      setItem: (k, v) => void store.set(k, v),
-      removeItem: (k) => void store.delete(k),
+    storage: fakeStorage(store),
+    session: fakeStorage(session),
+    indexedDB: {
+      databases: async () => [...databases].map((name) => ({ name })),
+      deleteDatabase: async (name) => void databases.delete(name),
     },
+    clearHttpCache: async () => void (httpCache.cleared = true),
     caches: {
       keys: async () => [...cacheNames],
       delete: async (n) => cacheNames.delete(n),
@@ -30,7 +38,7 @@ function oldBrowser() {
     },
     reload: (url) => void reloads.push(url),
   };
-  return { browser, store, cacheNames, unregistered, reloads };
+  return { browser, store, session, databases, cacheNames, unregistered, httpCache, reloads };
 }
 
 describe('dev ?reset', () => {
@@ -44,6 +52,23 @@ describe('dev ?reset', () => {
     expect(b.cacheNames.size).toBe(0);
     expect(b.unregistered).toEqual(['sw']);
     expect(b.reloads).toEqual(['http://host:5173/']);
+  });
+
+  it('also deletes IndexedDB, the game\'s sessionStorage keys and the HTTP cache', async () => {
+    const b = oldBrowser();
+    await resetIfAsked('http://host:5173/?reset', true, b.browser);
+    expect(b.databases.size).toBe(0);
+    expect(b.session.has('dmd-tab')).toBe(false);
+    expect(b.session.get('someone-else')).toBe('keep me');
+    expect(b.httpCache.cleared).toBe(true);
+  });
+
+  it('clears what it can where the browser offers less, as over LAN http', async () => {
+    const b = oldBrowser();
+    const { session: _s, indexedDB: _i, caches: _c, serviceWorker: _w, clearHttpCache: _h, ...bare } = b.browser;
+    await resetIfAsked('http://10.0.0.2:5173/?reset', true, bare);
+    expect(b.store.has('dmd-save-v5')).toBe(false);
+    expect(b.reloads).toEqual(['http://10.0.0.2:5173/']);
   });
 
   it('keeps other URL flags, like ?speed, when it reloads', async () => {
@@ -78,6 +103,9 @@ describe('dev ?reset', () => {
     b.browser.caches = { keys: async () => ['dmd-fonts'], delete: async () => Promise.reject(new Error('blocked')) };
     await resetIfAsked('http://host:5173/?reset', true, b.browser).catch(() => {});
     expect(b.store.has('dmd-save-v5')).toBe(false);
+    // The stores after the failing one are still cleared.
+    expect(b.unregistered).toEqual(['sw']);
+    expect(b.httpCache.cleared).toBe(true);
     expect(b.reloads).toEqual(['http://host:5173/']);
   });
 });

@@ -6,9 +6,12 @@ variable, loaded by `dotenvx` from the optional, git-ignored `config/dev.local.e
 `config/.env.development` and `config/.env` when `npm run dev` starts. The server reads them from
 `process.env`; Vite writes every `DMD_*` value into the client once at startup
 (`define: { __DMD_ENV__ }`), so the server, the client and Mine generation see the same values
-from their first line of code. A changing value needs a restart. The Mine cache name
-carries a hash of the overrides, so a retuned generator never serves stale cached Mines. A
-malformed value or an unknown name stops startup. How to use it: "Overriding a tunable" in
+from their first line of code. A changing value needs a restart. Every Mine request URL carries
+the Mine identity (`GENERATOR_VERSION` plus a hash of the overrides), and the levels route
+refuses a request whose identity differs from its own, so neither the browser's HTTP cache nor
+the service worker can answer with a Mine from another generator or tunable set. (Amended for
+#82: at first only the service-worker cache name carried the hash, and the HTTP cache still
+served stale Mines under the bare URL.) A malformed value or an unknown name stops startup. How to use it: "Overriding a tunable" in
 `docs/FORMULAS.md`.
 
 ## Considered Options

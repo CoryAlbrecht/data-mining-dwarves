@@ -200,7 +200,7 @@ async function start() {
   const { log } = copyPaths(RUN_DIR, copy.id);
   const url = `http://localhost:${copy.ports.client}/`;
   const up =
-    (await waitFor(answers(`${url}api/levels/1`), 60)) &&
+    (await waitFor(answers(`${url}api/health`), 60)) &&
     (await waitFor(answers(`http://localhost:${copy.ports.chrome}/json/version`), 20));
   if (!up) {
     await stopCopy(RUN_DIR, copy.id);

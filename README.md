@@ -29,8 +29,11 @@ npm run fonts:unifont  # regenerate the Unifont chunks (needs Python: fonttools 
 ```
 
 In dev, add `?speed=20` to the URL to fast-forward the game clock for playtesting. Add `?reset`
-to wipe this browser's save, caches and service worker and start over as a first-time visitor
-(the page reloads without the flag; other flags like `?speed` are kept).
+to wipe this browser's save, sessionStorage, IndexedDB, caches and service worker and start over
+as a first-time visitor (the page reloads without the flag; other flags like `?speed` are kept).
+On `localhost` or https it also has the browser clear its HTTP cache for the page; over LAN http
+the browser does not allow that, but Mine URLs carry the generator version and overrides hash, so
+a Mine left in that cache is never used again.
 
 To try other tunable numbers without editing code, add `DMD_<OBJECT>__<KEY>` overrides (e.g.
 `DMD_DIG_CURVE__ROCK_GROWTH=2.4`) to `config/dev.local.env` (git-ignored, yours alone) and

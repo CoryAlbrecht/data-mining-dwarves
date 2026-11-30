@@ -1,8 +1,9 @@
 import babel from '@rolldown/plugin-babel';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { assertKnownOverrides, LEVELS_CACHE, overridesIn } from '@dmd/shared';
+import { CLEAR_SITE_DATA_PATH } from './src/state/clearSiteData.ts';
 
 // Ports and cache dir can be moved, e.g. to run a second copy beside a developer's own `npm run dev`:
 // CLIENT_PORT (default 5173), API_PORT (where /api is proxied, default 8787), VITE_CACHE_DIR.
@@ -11,6 +12,23 @@ const env = process.env;
 // Tunable overrides (DMD_*, from the env files `npm run dev` loads; see packages/shared/src/tunables.ts).
 // Loading @dmd/shared already threw on a malformed value; an unknown name stops startup here.
 assertKnownOverrides(env);
+
+/**
+ * Dev `?reset` fetches this path to have the browser drop the origin's HTTP cache, which page
+ * script cannot clear. The dev server alone serves it: no production build can wipe a player.
+ */
+const clearSiteData: Plugin = {
+  name: 'dmd-clear-site-data',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use(CLEAR_SITE_DATA_PATH, (_req, res) => {
+      res.setHeader('Clear-Site-Data', '"cache", "storage"');
+      res.setHeader('Cache-Control', 'no-store');
+      res.statusCode = 204;
+      res.end();
+    });
+  },
+};
 
 export default defineConfig({
   // The client reads its overrides from this copy, written in once at startup: change a value,
@@ -24,6 +42,7 @@ export default defineConfig({
     include: ['@preact/signals-react', '@preact/signals-react/runtime', '@preact/signals-core'],
   },
   plugins: [
+    clearSiteData,
     react(),
     // Auto-tracks `signal.value` reads inside components, so they re-render on change
     // without useSignals() boilerplate or useState/useEffect plumbing.
@@ -54,8 +73,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            // Mines are deterministic per depth and generator version: cache forever so play works
-            // offline. The name changes with the version (old ones are dropped by levelCache.ts).
+            // Mines are deterministic per depth and identity (generator version + overrides hash,
+            // carried in the URL): cache forever so play works offline. The cache name changes with
+            // the identity too, and levelCache.ts drops the old ones.
             urlPattern: ({ url }) => url.pathname.startsWith('/api/levels/'),
             handler: 'CacheFirst',
             options: { cacheName: LEVELS_CACHE, expiration: { maxEntries: 200 } },

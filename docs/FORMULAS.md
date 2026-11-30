@@ -69,9 +69,14 @@ To try other numbers without editing code, set an env override and restart `npm 
   ignoring every override, but checks each committed env file (`config/.env`,
   `config/.env.development`, `config/presets/*.env`) the same way, so renaming or removing a
   tunable fails the tests until those files follow.
-- **Saves**: an override reaches the server, the client and Mine generation alike. The Mine cache
-  name carries a hash of the overrides, so new values get freshly generated Mines; saves are not
-  converted, so use `?reset` after switching presets.
+- **Saves**: an override reaches the server, the client and Mine generation alike. Every Mine
+  request URL carries the Mine identity, the generator version and a hash of the overrides
+  (`/api/levels/<depth>?g=<version>-<hash>`, `minePath` in `layout.ts`), and so does the service
+  worker's Mine cache name. New values therefore get freshly generated Mines: no browser HTTP cache
+  or service worker can answer with one made under other values. The server refuses (409, naming
+  both identities) a request whose identity is missing or differs from its own, e.g. a client and
+  server started with different overrides: restart `npm run dev`. Saves are not converted, so use
+  `?reset` after switching presets.
 
 ---
 
@@ -384,7 +389,8 @@ portSeed  = seed XOR 0x9E3779B9
 ```
 
 The port has its own stream, so retuning the generator never moves it. Any change to what a depth
-generates must bump `GENERATOR_VERSION` (now 9), because the service worker caches Mines forever.
+generates must bump `GENERATOR_VERSION` (now 9), because browsers and the service worker cache
+Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`apps/server/src/data/levels.test.ts`) over depths 1–200 fails until it does.
 
 ### fork(), Entry and Devices
