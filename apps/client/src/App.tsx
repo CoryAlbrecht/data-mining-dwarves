@@ -4,6 +4,7 @@ import { Hud } from './components/Hud.tsx';
 import { Inventory } from './components/Inventory.tsx';
 import { LevelView } from './components/LevelView.tsx';
 import { Ticker } from './components/Ticker.tsx';
+import { WelcomeBack } from './components/WelcomeBack.tsx';
 import { levels, loading } from './state/world.ts';
 
 export function App() {
@@ -24,6 +25,7 @@ export function App() {
       <Inventory />
       <DragGhost />
       <GameDialog />
+      <WelcomeBack />
     </div>
   );
 }

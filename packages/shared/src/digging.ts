@@ -51,9 +51,14 @@ export function strikeDamage(dwarfLevel: number, curve: DigCurve = DIG_CURVE): n
   return base * curve.dwarfGrowth ** (dwarfLevel - 1);
 }
 
+/** Strikes that dig out `bytes` when each removes `damage` (the Strikes of everyone on it added up). */
+export function strikesToDig(bytes: number, damage: number): number {
+  return Math.max(1, Math.ceil(bytes / damage - 1e-9));
+}
+
 /** Seconds for one dwarf to dig out `bytes` of rock. */
 export function secondsToDig(dwarfLevel: number, bytes: number, curve: DigCurve = DIG_CURVE): number {
-  return Math.max(1, Math.ceil(bytes / strikeDamage(dwarfLevel, curve) - 1e-9)) * curve.strikeSeconds;
+  return strikesToDig(bytes, strikeDamage(dwarfLevel, curve)) * curve.strikeSeconds;
 }
 
 /** Seconds for a dwarf of level d to dig a rock of level r on its own. */

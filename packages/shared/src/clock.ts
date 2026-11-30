@@ -4,8 +4,13 @@ import { tunable } from './tunables.ts';
 export const CLOCK = tunable('CLOCK', {
   /** Real time between game ticks. */
   tickMs: 100,
-  /** Most offline time credited to Device output when the game loads (8 h). */
-  maxOfflineSeconds: 8 * 60 * 60,
-  /** Most game time one tick catches up after a backgrounded tab. */
+  /**
+   * Most time away credited at once, to digging and Devices alike (12 h): enough that nobody has
+   * to grab the phone the moment they wake up to keep their Mine going.
+   */
+  maxOfflineSeconds: 12 * 60 * 60,
+  /** A gap between ticks longer than this (a reload, a hidden tab, a resumed page) is time away. */
   maxCatchUpSeconds: 5,
+  /** Time away longer than this opens the welcome-back summary (10 min), so a quick errand doesn't. */
+  welcomeBackSeconds: 10 * 60,
 } as const);

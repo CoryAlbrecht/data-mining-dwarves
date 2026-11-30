@@ -351,14 +351,19 @@ export function tables(): Table[] {
       [
         ['Game tick', `${CLOCK.tickMs} ms`, '`CLOCK.tickMs` in `packages/shared/src/clock.ts`'],
         [
-          'Catch-up per tick after a backgrounded tab',
-          `at most ${CLOCK.maxCatchUpSeconds} s`,
+          'Gap between ticks that counts as time away',
+          `over ${CLOCK.maxCatchUpSeconds} s`,
           '`CLOCK.maxCatchUpSeconds` in `packages/shared/src/clock.ts`',
         ],
         [
-          'Offline production credited on load',
+          'Time away credited at once',
           `at most ${CLOCK.maxOfflineSeconds / 3600} h`,
           '`CLOCK.maxOfflineSeconds` in `packages/shared/src/clock.ts`',
+        ],
+        [
+          'Welcome-back summary',
+          `after more than ${CLOCK.welcomeBackSeconds / 60} min away`,
+          '`CLOCK.welcomeBackSeconds` in `packages/shared/src/clock.ts`',
         ],
         ['Collect minimum', `${ECONOMY.minCollect} B`, '`ECONOMY.minCollect` in `packages/shared/src/devices.ts`'],
         ['Dev fast-forward', '`?speed=N` multiplies every tick, except held-key walking (real time)', '`SPEED` in `apps/client/src/state/loop.ts`'],

@@ -16,3 +16,8 @@ export function migratePort(port: StoredPort): PortState {
 export function migrateSavedLevel(level: StoredLevel): SavedLevel {
   return { ...level, port: migratePort(level.port) };
 }
+
+/** When a save was last simulated up to: saves from before lastSimulatedAt have only savedAt. */
+export function migrateLastSimulatedAt(save: { lastSimulatedAt?: number; savedAt?: number }, now: number): number {
+  return save.lastSimulatedAt ?? save.savedAt ?? now;
+}

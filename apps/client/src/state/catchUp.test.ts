@@ -1,0 +1,220 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLOCK, deviceRate, getDeviceModel } from '@dmd/shared';
+import type { AwaySummary } from './world.ts';
+
+/*
+ * The 4×3 test Mine from testMine.ts (L1 rocks are 120 B; an L1 dwarf strikes 6 B/s, an L2 12.6 B/s):
+ *
+ *   0 1 2 3   R R R R
+ *   4 5 6 7   . R C C    C = buried 4004 CPU (120 B), cells 6–7
+ *   8 9 A B   . . . .
+ */
+vi.mock('../api/client.ts', async () => {
+  const { fixture } = await import('./testMine.ts');
+  return { api: { level: async (depth: number) => fixture(depth) } };
+});
+
+const A = await import('./actions.ts');
+const W = await import('./world.ts');
+const { catchUp } = await import('./catchUp.ts');
+const { advanceTo } = await import('./loop.ts');
+const { awayLines } = await import('../game/awayLines.ts');
+const { dwarves, levelAt, levels } = W;
+
+const cpu = getDeviceModel('cpu:4004-cpu');
+const rate = deviceRate(cpu, 1);
+
+function dwarf(id: number, level: number, pos: number) {
+  return { id, level, depth: 1, pos, target: null, path: [], goal: null };
+}
+const block = (i: number) => levelAt(1)!.blocks.value[i];
+const get = (id: number) => dwarves.value.find((d) => d.id === id)!;
+
+beforeEach(async () => {
+  levels.value = [];
+  dwarves.value = [];
+  W.bytes.value = 0;
+  W.deviceLevels.value = {};
+  W.welcomeBack.value = null;
+  await A.loadLevel(1);
+});
+
+describe('catchUp: digging', () => {
+  it('chains to the next adjacent rock in W,A,S,D order on an odd Level', () => {
+    dwarves.value = [dwarf(1, 1, 4)]; // up = 0, right = 5
+    catchUp(30);
+    expect(block(0)?.kind).toBe('item');
+    expect(block(5)).toMatchObject({ kind: 'rock', remaining: 60 });
+    catchUp(10);
+    expect(block(5)?.kind).toBe('item');
+  });
+
+  it('chains in D,S,A,W order on an even Level', () => {
+    dwarves.value = [dwarf(1, 2, 4)]; // right = 5 first; 120 B takes 10 strikes
+    catchUp(10);
+    expect(block(5)?.kind).toBe('item');
+    expect(block(0)).toMatchObject({ kind: 'rock', remaining: 120 });
+  });
+
+  it('keeps striking the target a dwarf already has', () => {
+    dwarves.value = [{ ...dwarf(1, 1, 4), target: 5 }];
+    catchUp(20);
+    expect(block(5)?.kind).toBe('item');
+    expect(block(0)).toMatchObject({ kind: 'rock', remaining: 120 });
+  });
+
+  it('adds up the Strikes of dwarves sharing a rock', () => {
+    dwarves.value = [dwarf(1, 2, 4), dwarf(2, 1, 9)]; // both on 5: 18.6 B a strike → 7 strikes
+    catchUp(6);
+    expect(block(5)?.kind).toBe('rock');
+    catchUp(1);
+    expect(block(5)?.kind).toBe('item');
+  });
+
+  it('leaves a dwarf with nothing adjacent idle, where it stands', () => {
+    dwarves.value = [dwarf(1, 1, 8)];
+    catchUp(1000);
+    expect(get(1)).toMatchObject({ pos: 8, target: null });
+  });
+
+  it('stops a dwarf when nothing is left next to it', () => {
+    dwarves.value = [dwarf(1, 1, 4)];
+    catchUp(10_000);
+    expect(block(0)?.kind).toBe('item');
+    expect(block(5)?.kind).toBe('item');
+    expect(get(1)).toMatchObject({ pos: 4, target: null });
+  });
+
+  it('leaves loot on the floor and Monsters as they were', () => {
+    const lvl = levelAt(1)!;
+    const bug = { kind: 'monster', monster: 'bug', hp: 2 } as const;
+    A.setBlock(lvl, 0, bug);
+    dwarves.value = [dwarf(1, 1, 4)]; // the Monster above is skipped: it digs 5
+    const summary = catchUp(1000);
+    expect(block(0)).toEqual(bug);
+    expect(block(5)).toEqual({ kind: 'item', loot: { kind: 'bytes', amount: 50 } });
+    expect(W.bytes.value).toBe(0);
+    expect(summary).toMatchObject({ rocksBroken: 1, itemsOnFloor: 1 });
+  });
+
+  it('does not move a dwarf that was walking a path', () => {
+    dwarves.value = [{ ...dwarf(1, 1, 4), path: [8] }];
+    catchUp(1000);
+    expect(get(1)).toMatchObject({ pos: 4, path: [8] });
+    expect(block(0)?.kind).toBe('rock');
+  });
+});
+
+describe('catchUp: Devices', () => {
+  it('a Device uncovered on the way produces only from the moment it was uncovered', () => {
+    dwarves.value = [dwarf(1, 1, 10)]; // up = 6, the buried CPU: 20 s
+    const summary = catchUp(100);
+    expect(levelAt(1)!.devices.value[0]).toEqual({ buried: false, remaining: 0 });
+    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 80);
+    expect(summary).toMatchObject({ devicesUncovered: 1, rocksBroken: 0 });
+    expect(summary.bufferedBytes).toBeCloseTo(rate * 80);
+  });
+
+  it('a cron job on a Device uncovered on the way earns every full Buffer from then on', () => {
+    levelAt(1)!.automated.value = [0];
+    dwarves.value = [dwarf(1, 1, 10)];
+    const summary = catchUp(20 + 300 + 50); // the Buffer holds 300 s of output
+    expect(W.bytes.value).toBeCloseTo(rate * 300);
+    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 50);
+    expect(summary.cronBytes).toBeCloseTo(rate * 300);
+  });
+});
+
+describe('catchUp: time', () => {
+  beforeEach(() => {
+    const lvl = levelAt(1)!;
+    lvl.devices.value = [{ buried: false, remaining: 0 }];
+    lvl.automated.value = [0];
+  });
+
+  it(`credits at most CLOCK.maxOfflineSeconds (${CLOCK.maxOfflineSeconds / 3600} h)`, () => {
+    expect(CLOCK.maxOfflineSeconds).toBe(12 * 60 * 60);
+    const capped = catchUp(CLOCK.maxOfflineSeconds + 3600);
+    const bytesAtCap = W.bytes.value;
+    W.bytes.value = 0;
+    levelAt(1)!.buffers.value = [0];
+    catchUp(CLOCK.maxOfflineSeconds);
+    expect(capped).toMatchObject({ seconds: CLOCK.maxOfflineSeconds, capped: true });
+    expect(W.bytes.value).toBeCloseTo(bytesAtCap);
+  });
+
+  it('counts time below 0 as 0', () => {
+    dwarves.value = [dwarf(1, 1, 4)];
+    const summary = catchUp(-500);
+    expect(summary).toMatchObject({ seconds: 0, capped: false, cronBytes: 0, rocksBroken: 0 });
+    expect(block(0)).toMatchObject({ remaining: 120 });
+    expect(W.welcomeBack.value).toBeNull();
+  });
+
+  it(`opens the welcome-back summary only after more than ${CLOCK.welcomeBackSeconds / 60} minutes away`, () => {
+    expect(CLOCK.welcomeBackSeconds).toBe(600);
+    catchUp(CLOCK.welcomeBackSeconds);
+    expect(W.welcomeBack.value).toBeNull();
+    catchUp(CLOCK.welcomeBackSeconds + 1);
+    expect(W.welcomeBack.value).toMatchObject({ seconds: CLOCK.welcomeBackSeconds + 1 });
+  });
+
+  it('a summary still open adds up the next absence', () => {
+    catchUp(1000);
+    catchUp(2000);
+    expect(W.welcomeBack.value?.seconds).toBe(3000);
+    expect(W.welcomeBack.value?.cronBytes).toBeCloseTo(rate * 300 * 10);
+  });
+});
+
+describe('advanceTo', () => {
+  it('ticks a short gap and catches up a long one from lastSimulatedAt', () => {
+    dwarves.value = [dwarf(1, 1, 4)];
+    W.lastSimulatedAt.value = 1_000_000;
+    advanceTo(1_000_000 + 30_000); // 30 s away: rock 0 (20 s), then 10 s into rock 5
+    expect(block(0)?.kind).toBe('item');
+    expect(block(5)).toMatchObject({ remaining: 60 });
+    expect(W.lastSimulatedAt.value).toBe(1_030_000);
+  });
+
+  it('credits nothing when the clock went backwards', () => {
+    dwarves.value = [dwarf(1, 1, 4)];
+    W.lastSimulatedAt.value = 1_000_000;
+    advanceTo(900_000);
+    expect(block(0)).toMatchObject({ remaining: 120 });
+    expect(W.lastSimulatedAt.value).toBe(900_000);
+  });
+});
+
+describe('awayLines', () => {
+  const none: AwaySummary = {
+    seconds: 3600,
+    capped: false,
+    cronBytes: 0,
+    bufferedBytes: 0,
+    rocksBroken: 0,
+    itemsOnFloor: 0,
+    devicesUncovered: 0,
+  };
+
+  it('has one line per thing that happened, leaving zeros out', () => {
+    expect(awayLines({ ...none, cronBytes: 2048, rocksBroken: 3, devicesUncovered: 1 })).toEqual([
+      'Cron jobs collected 2 kB.',
+      '3 bit-rocks broken.',
+      '1 Device uncovered.',
+    ]);
+    expect(awayLines({ ...none, bufferedBytes: 100, itemsOnFloor: 2 })).toEqual([
+      '100 B waiting in Buffers.',
+      '2 Items waiting on the floor.',
+    ]);
+  });
+
+  it('adds a friendly line when away longer than the cap', () => {
+    const lines = awayLines({ ...none, seconds: CLOCK.maxOfflineSeconds, capped: true, rocksBroken: 1 });
+    expect(lines.at(-1)).toBe('Your dwarves clocked out after 12h. Even data miners need sleep.');
+    expect(awayLines({ ...none, rocksBroken: 1 }).some((l) => l.includes('clocked out'))).toBe(false);
+    // Two long absences on one open summary still clocked out at the cap.
+    const twice = awayLines({ ...none, seconds: 2 * CLOCK.maxOfflineSeconds, capped: true });
+    expect(twice.at(-1)).toBe('Your dwarves clocked out after 12h. Even data miners need sleep.');
+  });
+});

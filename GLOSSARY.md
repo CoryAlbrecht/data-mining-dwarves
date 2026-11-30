@@ -122,6 +122,13 @@ A special chip that lets dwarves travel back up through a Network port.
 **Sneakernet**:
 Carrying the data on a USB stick to the next Computer. The old Computer is left behind and the player starts over with one Level 1 dwarf.
 
+**Time away**:
+Time the game wasn't running in front of the player: closed, in a hidden tab, or a page the phone suspended. It is credited all at once by a **catch-up** when the player comes back, up to a cap.
+The tunable `CLOCK.maxOfflineSeconds` caps it; its name predates the term.
+
+**Catch-up**:
+Crediting Time away in one go, by the live rules one break at a time rather than tick by tick. Long enough Time away ends with the welcome-back summary.
+
 ## Tuning
 
 **Pacing target**:
