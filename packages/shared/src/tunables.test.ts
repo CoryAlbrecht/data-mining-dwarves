@@ -7,8 +7,10 @@ import {
   levelsCacheName,
   GENERATOR_VERSION,
   overridesHash,
+  registeredTunables,
   withOverrides,
 } from './index.ts';
+import * as shared from './index.ts';
 
 describe('withOverrides', () => {
   const defaults = { rockGrowth: 1.6, bytes: { base: 8 }, columns: [2, 3], label: 'x' } as const;
@@ -135,5 +137,16 @@ describe('tests run on the code defaults', () => {
   it('whatever the env files hold', () => {
     expect(DIG_CURVE.rockGrowth).toBe(2.4);
     expect(LEVELS_CACHE).toBe(`dmd-levels-v${GENERATOR_VERSION}`);
+  });
+});
+
+describe('registered tunables', () => {
+  it('are each exported from @dmd/shared under the name they were registered with', () => {
+    const exported: Record<string, unknown> = shared;
+    const registered = registeredTunables();
+    expect(registered.length).toBeGreaterThan(0);
+    for (const [name, value] of registered) {
+      expect(exported[name], `tunable('${name}', …) is not exported as ${name}`).toBe(value);
+    }
   });
 });

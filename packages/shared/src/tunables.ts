@@ -48,7 +48,13 @@ export function envKeyPart(key: string): string {
 }
 
 /** Every variable name the registered tunables answer to, with the default it overrides. */
-const known = new Map<string, number | readonly number[]>();
+const registeredOverrideNames = new Map<string, number | readonly number[]>();
+
+/**
+ * One entry per `tunable` call: the name it was given, with the object it returned. A list, not a
+ * map, so that two calls given the same name both stay in it.
+ */
+const registeredTunableEntries: (readonly [string, object])[] = [];
 
 function parse(name: string, raw: string, fallback: number | readonly number[]): number | number[] {
   if (typeof fallback === 'number') {
@@ -76,18 +82,24 @@ function overridable(v: unknown): v is number | readonly number[] {
   return typeof v === 'number' || (Array.isArray(v) && v.every((x) => typeof x === 'number'));
 }
 
-function apply(path: string, value: unknown, env: Env, register: boolean): unknown {
+function apply(path: string, value: unknown, env: Env): unknown {
   if (overridable(value)) {
-    if (register) known.set(path, value);
     const raw = env[path];
     return raw === undefined ? value : parse(path, raw, value);
   }
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, apply(`${path}__${envKeyPart(k)}`, v, env, register)]),
-    );
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, apply(`${path}__${envKeyPart(k)}`, v, env)]));
   }
   return value;
+}
+
+/** Every variable name under `path` that `apply` would read, with the default it overrides. */
+function* overrideNames(path: string, value: unknown): Generator<[string, number | readonly number[]]> {
+  if (overridable(value)) {
+    yield [path, value];
+  } else if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [k, v] of Object.entries(value)) yield* overrideNames(`${path}__${envKeyPart(k)}`, v);
+  }
 }
 
 /**
@@ -95,7 +107,7 @@ function apply(path: string, value: unknown, env: Env, register: boolean): unkno
  * registers the keys, so tests can call it freely; a malformed value throws, naming the variable.
  */
 export function withOverrides<T extends object>(name: string, defaults: T, env: Env): Tuned<T> {
-  return apply(`${OVERRIDE_PREFIX}${name}`, defaults, env, false) as Tuned<T>;
+  return apply(`${OVERRIDE_PREFIX}${name}`, defaults, env) as Tuned<T>;
 }
 
 /**
@@ -103,7 +115,19 @@ export function withOverrides<T extends object>(name: string, defaults: T, env: 
  * current env's overrides applied, and records its keys for `assertKnownOverrides`.
  */
 export function tunable<T extends object>(name: string, defaults: T): Tuned<T> {
-  return apply(`${OVERRIDE_PREFIX}${name}`, defaults, currentEnv(), true) as Tuned<T>;
+  const path = `${OVERRIDE_PREFIX}${name}`;
+  for (const [k, v] of overrideNames(path, defaults)) registeredOverrideNames.set(k, v);
+  const tuned = apply(path, defaults, currentEnv()) as Tuned<T>;
+  registeredTunableEntries.push([name, tuned]);
+  return tuned;
+}
+
+/**
+ * Every `tunable` call so far, in call order: the name passed to it, with the object it returned.
+ * A test checks each name against the constant it is exported as.
+ */
+export function registeredTunables(): readonly (readonly [string, object])[] {
+  return [...registeredTunableEntries];
 }
 
 /**
@@ -113,11 +137,11 @@ export function tunable<T extends object>(name: string, defaults: T): Tuned<T> {
  */
 export function assertKnownOverrides(env: Env = currentEnv()): void {
   const entries = overridesIn(env);
-  const unknown = entries.map(([k]) => k).filter((k) => !known.has(k));
+  const unknown = entries.map(([k]) => k).filter((k) => !registeredOverrideNames.has(k));
   if (unknown.length) {
     throw new Error(`${unknown.join(', ')}: names no tunable (see "Overriding a tunable" in docs/FORMULAS.md)`);
   }
-  for (const [k, raw] of entries) parse(k, raw, known.get(k)!);
+  for (const [k, raw] of entries) parse(k, raw, registeredOverrideNames.get(k)!);
 }
 
 /**
