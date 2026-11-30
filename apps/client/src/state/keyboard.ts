@@ -3,7 +3,7 @@
  * keyboard focus happens to be. One listener on the page, so moving a dwarf (which remounts its
  * button in another cell) or clicking a dialog button can't break the next keystroke.
  */
-import { WALK_SECONDS, type Direction } from '@dmd/shared';
+import { DIG_CURVE, type Direction } from '@dmd/shared';
 import { closeDialog, moveDwarf, selectDwarf, useAdjacentDevice } from './actions.ts';
 import { dwarves, dialogSubject, selectedDwarf } from './world.ts';
 
@@ -89,7 +89,7 @@ export function handleKeyUp(e: { key: string }) {
   if (held?.key === e.key.toLowerCase()) held = null;
 }
 
-/** Called by the game loop with real seconds: while a direction key is held, step once per WALK_SECONDS. */
+/** Called by the game loop with real seconds: while a direction key is held, step once per DIG_CURVE.walkSeconds. */
 export function walkHeldKey(realDt: number) {
   if (!held) return;
   if (selectedDwarf.value !== held.id || dialogSubject.value) {
@@ -97,8 +97,8 @@ export function walkHeldKey(realDt: number) {
     return;
   }
   held.sinceStep += realDt;
-  while (held && held.sinceStep >= WALK_SECONDS) {
-    held.sinceStep -= WALK_SECONDS;
+  while (held && held.sinceStep >= DIG_CURVE.walkSeconds) {
+    held.sinceStep -= DIG_CURVE.walkSeconds;
     if (!walkOneCell(held.id, held.dir)) held = null;
   }
 }

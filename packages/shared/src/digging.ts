@@ -22,6 +22,8 @@ export const DIG_CURVE = tunable('DIG_CURVE', {
   rockBend: 1.045,
   dwarfGrowth: 2.1,
   strikeSeconds: 1,
+  /** Seconds of game time for a dwarf to walk one cell. */
+  walkSeconds: 0.333,
 } as const);
 
 /**
@@ -68,9 +70,6 @@ export function digSeconds(dwarfLevel: number, rockLevel: number, curve: DigCurv
 
 // ── Grid movement ─────────────────────────────────────────────────────────────
 export type Direction = 'up' | 'left' | 'down' | 'right';
-
-/** Seconds of game time for a dwarf to walk one cell. */
-export const WALK_SECONDS = 0.333;
 
 /**
  * The order an idle dwarf checks its neighbors for the next rock to mine.

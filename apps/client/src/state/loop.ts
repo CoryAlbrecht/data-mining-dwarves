@@ -1,5 +1,5 @@
 import { batch } from '@preact/signals-react';
-import { CLOCK, DIG_CURVE, strikeDamage, WALK_SECONDS } from '@dmd/shared';
+import { CLOCK, DIG_CURVE, strikeDamage } from '@dmd/shared';
 import { dig, produceFor, reachGoal, walkStep } from './actions.ts';
 import { catchUp } from './catchUp.ts';
 import { walkHeldKey } from './keyboard.ts';
@@ -32,12 +32,12 @@ export function tick(dt: number, realDt = dt) {
   batch(() => {
     produceFor(dt);
 
-    // 1. Walk: a held direction key (real time), then dragged paths, one cell per WALK_SECONDS.
+    // 1. Walk: a held direction key (real time), then dragged paths, one cell per DIG_CURVE.walkSeconds.
     walkHeldKey(realDt);
     for (const d of dwarves.value.filter((x) => x.path.length > 0)) {
       let t = (walkClock.get(d.id) ?? 0) + dt;
-      while (t >= WALK_SECONDS) {
-        t -= WALK_SECONDS;
+      while (t >= DIG_CURVE.walkSeconds) {
+        t -= DIG_CURVE.walkSeconds;
         if (!walkStep(d.id)) break;
         const after = dwarves.value.find((x) => x.id === d.id);
         if (!after) break; // merged away

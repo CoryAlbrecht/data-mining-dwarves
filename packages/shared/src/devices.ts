@@ -26,7 +26,14 @@ type Ladder = ReadonlyArray<readonly [name: string, pun: string]>;
 
 export type ProducingKind = Exclude<DeviceKind, 'forge'>;
 
-const LADDERS: Record<ProducingKind, { rate: number; models: Ladder }> = {
+type Ladders = Record<ProducingKind, { readonly rate: number; readonly models: Ladder }>;
+
+/**
+ * Each kind's ladder. `rate` is the oldest model's bytes per second at level 1, and each newer
+ * model doubles it. Only the rates are tunable (`DMD_LADDERS__CPU__RATE`); the model names pass
+ * through untouched (the cast only restores the name tuples that tunable()'s type widens).
+ */
+const LADDERS = tunable('LADDERS', {
   cpu: {
     rate: 1,
     models: [
@@ -93,7 +100,7 @@ const LADDERS: Record<ProducingKind, { rate: number; models: Ladder }> = {
       ['1 GB VRAM', 'From the far future. How did this get here?'],
     ],
   },
-};
+} satisfies Ladders) as Ladders;
 
 const slug = (s: string) =>
   s
@@ -116,7 +123,7 @@ export const FORGE: DeviceModel = {
 
 export const DEVICE_MODELS: readonly DeviceModel[] = [
   FORGE,
-  ...(Object.entries(LADDERS) as [ProducingKind, (typeof LADDERS)['cpu']][]).flatMap(
+  ...(Object.entries(LADDERS) as [ProducingKind, Ladders[ProducingKind]][]).flatMap(
     ([kind, ladder]) =>
       ladder.models.map(
         ([name, pun], i): DeviceModel => ({

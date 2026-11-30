@@ -86,6 +86,7 @@ export function tables(): Table[] {
         ['`rockBend`', DIG_CURVE.rockBend, 'Extra size multiplier per rock Level, compounding (1 = plain exponential)'],
         ['`dwarfGrowth`', DIG_CURVE.dwarfGrowth, 'Strike multiplier per dwarf Level'],
         ['`strikeSeconds`', `${DIG_CURVE.strikeSeconds} s`, 'Time between Strikes'],
+        ['`walkSeconds`', `${DIG_CURVE.walkSeconds} s`, 'Time for a dwarf to walk one cell'],
       ],
     ),
   );

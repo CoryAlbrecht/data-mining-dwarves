@@ -15,7 +15,7 @@ import {
   nextPortTech,
   portCapacity,
   portTech,
-  TAP_DAMAGE,
+  TAP,
   type Block,
   type Direction,
   type LevelDef,
@@ -500,7 +500,7 @@ export function tapCell(depth: number, i: number) {
   if (!lvl || !b) return;
   if (b.kind === 'monster') {
     if (!lvl.exposed.value.has(i)) return;
-    if (b.hp > TAP_DAMAGE) setBlock(lvl, i, { ...b, hp: b.hp - TAP_DAMAGE });
+    if (b.hp > TAP.damage) setBlock(lvl, i, { ...b, hp: b.hp - TAP.damage });
     else {
       const m = MONSTERS[b.monster];
       earn(m.bounty);
