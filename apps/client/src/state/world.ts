@@ -92,6 +92,26 @@ export const dialogSubject = signal<DialogSubject | null>(null);
 export const drag = signal<{ id: number; x: number; y: number } | null>(null);
 export const message = signal<string | null>(null);
 export const loading = signal(false);
+/** Wall-clock time (ms since epoch) the game has been simulated up to. Saved with the game. */
+export const lastSimulatedAt = signal(Date.now());
+
+/** What happened while the player was away, for the welcome-back summary. */
+export interface AwaySummary {
+  /** Time credited, at most CLOCK.maxOfflineSeconds. */
+  seconds: number;
+  /** Away longer than the cap. */
+  capped: boolean;
+  /** Bytes cron jobs collected. */
+  cronBytes: number;
+  /** Bytes waiting in Buffers now. */
+  bufferedBytes: number;
+  rocksBroken: number;
+  /** Items lying on the floor now. */
+  itemsOnFloor: number;
+  devicesUncovered: number;
+}
+/** The welcome-back summary on screen, if any. */
+export const welcomeBack = signal<AwaySummary | null>(null);
 
 // ── Lookups ───────────────────────────────────────────────────────────────────
 export function levelAt(depth: number): LevelState | undefined {

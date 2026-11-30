@@ -48,6 +48,7 @@ import {
   type Dwarf,
   type LevelState,
   type SavedLevel,
+  welcomeBack,
 } from './world.ts';
 
 const DIRS: Direction[] = ['up', 'left', 'down', 'right'];
@@ -528,6 +529,11 @@ export function tapExit(depth: number) {
   dialogSubject.value = { kind: 'port', depth };
 }
 
+/** Close the welcome-back summary. */
+export function dismissWelcomeBack() {
+  welcomeBack.value = null;
+}
+
 /** Close the Device or port dialog, if one is open. */
 export function closeDialog() {
   dialogSubject.value = null;
@@ -632,7 +638,7 @@ export function installDuplex(depth: number) {
 }
 
 /**
- * Fill Device buffers as if `seconds` passed (also used for offline time).
+ * Fill Device buffers as if `seconds` passed (also used by catch-up for time away).
  * A cron job empties an automated Device's Buffer into your bytes each time it fills.
  */
 export function produceFor(seconds: number) {

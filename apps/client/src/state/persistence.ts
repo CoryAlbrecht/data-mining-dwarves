@@ -1,18 +1,18 @@
 import { batch, effect } from '@preact/signals-react';
-import { CLOCK } from '@dmd/shared';
-import { ensureStartingDwarf, loadLevel, produceFor, say } from './actions.ts';
+import { ensureStartingDwarf, loadLevel } from './actions.ts';
+import { advanceTo } from './loop.ts';
 import {
   bytes,
   deviceLevels,
   dwarves,
   dwarvesBought,
   inventory,
+  lastSimulatedAt,
   levels,
   lifetimeBytes,
   type Dwarf,
 } from './world.ts';
-import { migrateSavedLevel, type StoredLevel } from './saveMigrations.ts';
-import { formatBytes } from '../game/format.ts';
+import { migrateLastSimulatedAt, migrateSavedLevel, type StoredLevel } from './saveMigrations.ts';
 
 const KEY = 'dmd-save-v5'; // v5: walls, multi-cell Devices, holes
 
@@ -24,8 +24,12 @@ interface SaveFile {
   inventory: Record<string, number>;
   deviceLevels: Record<string, number>;
   levels: StoredLevel[];
-  savedAt: number;
+  /** Wall-clock time (ms) the saved game was simulated up to. */
+  lastSimulatedAt: number;
 }
+
+/** A save as it may be stored: saves from before lastSimulatedAt have only the time of saving. */
+type StoredSave = Omit<SaveFile, 'lastSimulatedAt'> & { lastSimulatedAt?: number; savedAt?: number };
 
 function write() {
   const save: SaveFile = {
@@ -44,7 +48,7 @@ function write() {
       automated: l.automated.peek(),
       port: l.port.peek(),
     })),
-    savedAt: Date.now(),
+    lastSimulatedAt: lastSimulatedAt.peek(),
   };
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
@@ -53,12 +57,12 @@ function write() {
   }
 }
 
-/** Restore the save (rebuilding the level chain and crediting offline output), then keep it saved. */
+/** Restore the save (rebuilding the level chain and catching up the time away), then keep it saved. */
 export async function initPersistence(): Promise<void> {
-  let save: SaveFile | null = null;
+  let save: StoredSave | null = null;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) save = JSON.parse(raw) as SaveFile;
+    if (raw) save = JSON.parse(raw) as StoredSave;
   } catch {
     // Corrupt or unavailable storage: start fresh.
   }
@@ -67,7 +71,8 @@ export async function initPersistence(): Promise<void> {
     batch(() => {
       bytes.value = save.bytes;
       lifetimeBytes.value = save.lifetimeBytes;
-      dwarves.value = save.dwarves.map((d) => ({ ...d, target: null, path: [], goal: null }));
+      // Each dwarf keeps mining its target (if it still can), but a half-walked path is dropped.
+      dwarves.value = save.dwarves.map((d) => ({ ...d, path: [], goal: null }));
       dwarvesBought.value = save.dwarvesBought;
       inventory.value = save.inventory;
       deviceLevels.value = save.deviceLevels;
@@ -76,17 +81,8 @@ export async function initPersistence(): Promise<void> {
     for (const saved of [...save.levels].sort((a, b) => a.depth - b.depth)) {
       if (!(await loadLevel(saved.depth, migrateSavedLevel(saved)))) break;
     }
-    const away = Math.min(CLOCK.maxOfflineSeconds, (Date.now() - save.savedAt) / 1000);
-    const before = bytes.value;
-    produceFor(away);
-    const gained = bytes.value - before;
-    if (away > 60) {
-      say(
-        gained > 0
-          ? `While you were away, cron jobs collected ${formatBytes(gained)}. Your devices have bytes waiting.`
-          : 'Welcome back! Your devices have bytes waiting to be collected.',
-      );
-    }
+    lastSimulatedAt.value = migrateLastSimulatedAt(save, Date.now());
+    advanceTo(Date.now());
   }
   if (levels.value.length === 0) await loadLevel(1);
   ensureStartingDwarf();

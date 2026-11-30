@@ -651,13 +651,18 @@ The next Computer's Rock curve starts at the handover median (§4), and its hard
 | What | Value | Source |
 | --- | --- | --- |
 | Game tick | 100 ms | `CLOCK.tickMs` in `packages/shared/src/clock.ts` |
-| Catch-up per tick after a backgrounded tab | at most 5 s | `CLOCK.maxCatchUpSeconds` in `packages/shared/src/clock.ts` |
-| Offline production credited on load | at most 8 h | `CLOCK.maxOfflineSeconds` in `packages/shared/src/clock.ts` |
+| Gap between ticks that counts as time away | over 5 s | `CLOCK.maxCatchUpSeconds` in `packages/shared/src/clock.ts` |
+| Time away credited at once | at most 12 h | `CLOCK.maxOfflineSeconds` in `packages/shared/src/clock.ts` |
+| Welcome-back summary | after more than 10 min away | `CLOCK.welcomeBackSeconds` in `packages/shared/src/clock.ts` |
 | Collect minimum | 0.5 B | `ECONOMY.minCollect` in `packages/shared/src/devices.ts` |
 | Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time) | `SPEED` in `apps/client/src/state/loop.ts` |
 
-Offline time credits only Device output (Buffers up to their caps; a cron job earns every full
-Buffer and leaves the remainder in the Buffer). Dwarves don't dig while the game is closed.
+Time away (a reload, a hidden tab, a resumed page) is credited in one catch-up, from the saved
+`lastSimulatedAt`, using the live rules event by event (see DESIGN.md, Time away). Time below 0
+counts as 0. Strikes come every `DIG_CURVE.strikeSeconds` for everyone at once, so a target struck
+by dwarves doing `D` bytes a Strike together breaks after `ceil(remaining / D)` Strikes. Device
+output is the same as live: a Buffer fills to its cap; a cron job earns every full Buffer and
+leaves the remainder. A Device uncovered during the catch-up produces from that moment on.
 
 Bytes are displayed with 1024-based units (`1536 → "1.5 kB"`), in
 `apps/client/src/game/format.ts`.

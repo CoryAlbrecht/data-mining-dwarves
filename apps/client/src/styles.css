@@ -238,6 +238,8 @@ button { font: inherit; color: inherit; }
 .game-dialog .panel { position: relative; padding: 14px; gap: 8px; }
 .game-dialog .muted { color: var(--ink-dim); }
 .game-dialog h3 { padding-right: 2.2em; } /* room for ✕ */
+.welcome-back h3 { padding-right: 0; } /* no ✕: the button closes it */
+.welcome-back ul { margin: 0; padding-left: 1.2em; font-size: 0.8rem; display: grid; gap: 2px; }
 .dialog-close {
   position: absolute;
   top: 6px;

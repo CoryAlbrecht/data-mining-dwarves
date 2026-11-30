@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { migrateSavedLevel, migratePort, type StoredLevel } from './saveMigrations.ts';
+import { migrateLastSimulatedAt, migrateSavedLevel, migratePort, type StoredLevel } from './saveMigrations.ts';
 
 describe('migratePort', () => {
   it('keeps a port saved before technology ids on the same technology', () => {
@@ -44,5 +44,13 @@ describe('migrateSavedLevel', () => {
       ...old,
       port: { tech: 'net:token-ring-2m', level: 4, duplex: false, passed: 1 },
     });
+  });
+});
+
+describe('migrateLastSimulatedAt', () => {
+  it('uses lastSimulatedAt, then an older save\'s savedAt, then now', () => {
+    expect(migrateLastSimulatedAt({ lastSimulatedAt: 5, savedAt: 3 }, 9)).toBe(5);
+    expect(migrateLastSimulatedAt({ savedAt: 3 }, 9)).toBe(3);
+    expect(migrateLastSimulatedAt({}, 9)).toBe(9);
   });
 });

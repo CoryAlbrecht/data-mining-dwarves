@@ -1,8 +1,10 @@
 import { batch } from '@preact/signals-react';
-import { CLOCK, DIG_CURVE, mineOrder, neighbor, strikeDamage, WALK_SECONDS } from '@dmd/shared';
-import { dig, produceFor, reachGoal, updateDwarf, walkStep } from './actions.ts';
+import { CLOCK, DIG_CURVE, strikeDamage, WALK_SECONDS } from '@dmd/shared';
+import { dig, produceFor, reachGoal, walkStep } from './actions.ts';
+import { catchUp } from './catchUp.ts';
 import { walkHeldKey } from './keyboard.ts';
-import { dwarves, EXIT, isMinable, levelAt, levels, underExit, type Dwarf, type LevelState } from './world.ts';
+import { chooseTargets, digKey } from './targets.ts';
+import { dwarves, lastSimulatedAt, levels } from './world.ts';
 
 /** Dev-only fast-forward for playtesting and balancing: http://localhost:5173/?speed=20 */
 const SPEED =
@@ -19,21 +21,6 @@ const strikeClock = new Map<number, { target: number; t: number }>();
 export function resetTimers() {
   walkClock.clear();
   strikeClock.clear();
-}
-
-/** Is `target` something this dwarf can mine from where it stands? */
-function validTarget(lvl: LevelState, d: Dwarf, target: number): boolean {
-  if (target === EXIT) return underExit(lvl.def, d.pos) && lvl.exit.value.buried;
-  const { width, height } = lvl.def;
-  const adjacent = (['up', 'left', 'down', 'right'] as const).some((dir) => neighbor(d.pos, dir, width, height) === target);
-  return adjacent && isMinable(lvl, target);
-}
-
-/** Key for "the same thing being dug": a rock cell, a whole Device, or the port. */
-function digKey(lvl: LevelState, target: number): string {
-  if (target === EXIT) return 'exit';
-  const b = lvl.blocks.value[target];
-  return b?.kind === 'device' ? `d${b.device}` : `c${target}`;
 }
 
 /**
@@ -62,22 +49,8 @@ export function tick(dt: number, realDt = dt) {
       walkClock.set(d.id, t);
     }
 
-    // 2. Idle dwarves start on the next thing next to them: odd Levels check W,A,S,D; even D,S,A,W.
-    //    "Up" from the top row under the port means the port. They never walk or pick things up.
-    for (const d of dwarves.value) {
-      const lvl = levelAt(d.depth);
-      if (!lvl || d.path.length > 0) continue;
-      if (d.target !== null && validTarget(lvl, d, d.target)) continue;
-      const { width, height } = lvl.def;
-      let next: number | null = null;
-      for (const dir of mineOrder(d.level)) {
-        const n = neighbor(d.pos, dir, width, height);
-        if (n === null && dir === 'up' && validTarget(lvl, d, EXIT)) next = EXIT;
-        else if (n !== null && isMinable(lvl, n)) next = n;
-        if (next !== null) break;
-      }
-      if (next !== d.target) updateDwarf(d.id, { target: next });
-    }
+    // 2. Idle dwarves start on the next thing next to them.
+    chooseTargets();
 
     // 3. Strike. Each dwarf removes strikeDamage(Level) bytes per strike. Everyone touching the
     //    same rock, Device or port adds up.
@@ -100,15 +73,39 @@ export function tick(dt: number, realDt = dt) {
   });
 }
 
+/**
+ * Simulate the game up to wall-clock time `now` (ms) from lastSimulatedAt. A short gap is an
+ * ordinary tick; one longer than CLOCK.maxCatchUpSeconds (a reload, a hidden tab, a resumed page)
+ * is time away and goes through catchUp. A clock that went backwards credits nothing.
+ */
+export function advanceTo(now: number) {
+  const gap = (now - lastSimulatedAt.peek()) / 1000;
+  lastSimulatedAt.value = now;
+  if (gap > CLOCK.maxCatchUpSeconds) {
+    catchUp(gap);
+    resetTimers(); // strike and walk timers belonged to before the gap
+  } else if (gap > 0) {
+    tick(gap * SPEED, gap);
+  }
+}
+
 /** Start the game clock. Returns a stop function. */
 export function startLoop(): () => void {
-  let last = performance.now();
+  const sync = () => advanceTo(Date.now());
+  // A hidden tab stands still (browsers throttle its timers anyway); coming back credits the whole
+  // time it was hidden in one catch-up, so the welcome-back summary sees it as one absence.
   const id = setInterval(() => {
-    const now = performance.now();
-    // Cap catch-up after a backgrounded tab; offline time is credited separately.
-    const realDt = Math.min(CLOCK.maxCatchUpSeconds, (now - last) / 1000);
-    tick(realDt * SPEED, realDt);
-    last = now;
+    if (document.visibilityState !== 'hidden') sync();
   }, CLOCK.tickMs);
-  return () => clearInterval(id);
+  // A tab coming back, or a page restored from the back/forward cache, catches up at once.
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') sync();
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  addEventListener('pageshow', sync);
+  return () => {
+    clearInterval(id);
+    document.removeEventListener('visibilitychange', onVisible);
+    removeEventListener('pageshow', sync);
+  };
 }

@@ -205,6 +205,44 @@ Each Level up costs about 1.5× the chips of the one before: 2, 3, 5, 7, 11, …
   on the free cell nearest the Entry.
 - Merge by moving one dwarf onto another of the same Level (see Moving dwarves).
 
+## Time away
+
+Dwarves keep digging while the game is closed or in the background, so long dig times feel idle.
+
+- **Away is away**, whatever caused it: a reload, a hidden tab, a phone resuming the page. The time
+  is credited exactly, with no minimum before it counts. A clock that went backwards credits
+  nothing.
+- **Cap: 12 hours**, for digging and Devices alike. Players shouldn't have to grab the phone the
+  moment they wake up to keep their Mine going. Time past the cap isn't credited (no other limit,
+  and no anti-cheat for now).
+- **One clock.** The game saves the time it has been simulated up to. Any gap longer than a few
+  seconds goes through one catch-up, so no time is credited twice or lost. A hidden tab stands
+  still and catches up when it comes back.
+
+**How catch-up works.** It applies the live rules in time order, one break at a time:
+
+- Each dwarf keeps striking its current target. Dwarves sharing a rock add their Strikes, as live.
+- When a rock breaks, the dwarf moves on to the next **adjacent** rock (or buried Device, or the
+  buried port above it) in its Level's order, W, A, S, D or D, S, A, W, as live. If there is none,
+  it stands idle for the rest of the time. Dwarves never walk on their own; a dwarf that was
+  walking a path stands where it was.
+- A broken rock leaves its loot on the floor as an Item. Items are **not** picked up.
+- **Monsters** stay exactly as they were: no fights, no movement, no new ones.
+- A buried Device uncovered during the catch-up produces from the moment it was uncovered (Buffer
+  fill, and cron job if automated). A port opened during it opens as it does live.
+- Devices already uncovered produce as live: a Buffer fills to its cap; a cron job earns every
+  full Buffer and leaves the remainder.
+- Loot is fixed when the Mine is generated, so breaks during a catch-up need no random rolls.
+
+**Welcome-back summary.** After more than 10 minutes away, a modal, "You data-mined for …", sits
+over everything until dismissed (a phone that locks during a quick errand doesn't get one). It
+has one line each, leaving out lines that would say zero: bytes collected by cron jobs, bytes
+waiting in Buffers, rocks broken, Items waiting on the floor, Devices uncovered. Away longer than
+the cap adds a friendly line: "Your dwarves clocked out after 12h. Even data miners need sleep."
+Nothing in it suggests lost progress.
+
+The numbers are in [`FORMULAS.md` §10](FORMULAS.md#10-time).
+
 ## Network port and the Chain
 
 - Each Mine's network port connects it to the next Mine. You dig it out, then upgrade it with
