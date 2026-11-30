@@ -55,13 +55,19 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - **Placement:** rocks are sorted easiest at the bottom to hardest at the top, then each one has a
   50% chance to swap with a rock in the same row or the next one up or down, so the layers aren't
   perfectly stratified.
-- **Loot odds** for ordinary bit-rocks: 55% bytes, 24% chips for this Mine's producing Devices,
-  3% fork(), 6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
+- **Loot odds** for ordinary bit-rocks: 58% bytes, 24% chips for this Mine's producing Devices,
+  6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
+- **Byte loot** is about 24 B a bytes rock on the first Mine, and grows ×1.5 every Mine.
+- **fork() chips:** every Mine hides 2 to 4 of them, one each in ordinary bit-rocks picked at
+  random.
 - **Chip stacks:** a model chip comes as a stack that grows with the rock's Level, sometimes with
-  one extra. Duplex and cron chips always come one at a time. Over the first two Computers that
-  works out to about 4 chips per producing Device per Mine.
-- **Encrypted bit-rocks** (the treasure chests) come only from the hardest Level and always hold a
-  stack of three times the usual chips, usually for this Mine's Devices.
+  one extra. fork(), duplex and cron chips always come one at a time. With the encrypted
+  bit-rocks and Monsters below, the first two Computers hold about 10 chips per producing Device
+  per Mine.
+- **Encrypted bit-rocks** (the treasure chests): **6 in every Mine**, among the upper half of the
+  rocks. Each is from one Level below to two Levels above the hardest Level on the Rock curve (the
+  port's Level), so some are harder than the port. Each holds 2 to 6 chips (more for a harder
+  one), usually for this Mine's Devices, and 1.5 times a bytes rock's bytes as well.
 - **Rocks show only a tiny Level number**, and what's inside is a surprise. The glyph wears down
   (▓ → ▒ → ░) as it's dug.
 - **Dig bar:** while at least one dwarf is digging a bit-rock, an encrypted bit-rock, a buried
@@ -73,7 +79,10 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   damage.
 - **Hardness:** the port has the hardest Level on the curve, and buried Devices have the
   second-hardest.
-- **Monsters** are scattered at random, never in the bottom 2 rows.
+- **Monsters:** 6 in every Mine, scattered at random, never in the bottom 2 rows. A Monster's
+  **strength** (its HP, in taps) is from the Mine's depth + 3 to depth + 7, so 4 to 8 on the
+  first Mine. Squashing one pays its kind's bounty and 1 to 4 chips (more for a stronger one),
+  picked like an encrypted bit-rock's. The chips go straight into the inventory.
 
 ## Devices in the Mine
 

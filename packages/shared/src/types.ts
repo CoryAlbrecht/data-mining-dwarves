@@ -6,13 +6,15 @@ export interface MonsterDef {
   /** Character drawn for this monster in glyph-based (CRT) levels. */
   glyph: string;
   pun: string;
-  hp: number;
   /** Bytes awarded for squashing it. */
   bounty: number;
 }
 
-/** What breaking a bit-rock gives you. `chip` is any chip id (device model, Port technology, special). */
-export type Loot = { kind: 'bytes'; amount: number } | { kind: 'chip'; chip: string; count: number };
+/**
+ * What breaking a bit-rock gives you. `chip` is any chip id (device model, Port technology, special).
+ * An encrypted bit-rock's chip stack comes with `bytes` as well.
+ */
+export type Loot = { kind: 'bytes'; amount: number } | { kind: 'chip'; chip: string; count: number; bytes?: number };
 
 /** What a cell of a Device does when tapped. */
 export type DeviceRole = 'collect' | 'upgrade' | 'label';
@@ -27,7 +29,8 @@ export type Block =
   /** Loot left by a broken bit-rock. Picked up by tapping it or walking a dwarf onto it. */
   | { kind: 'item'; loot: Loot }
   | { kind: 'rock'; level: number; size: number; remaining: number; loot: Loot; encrypted?: boolean }
-  | { kind: 'monster'; monster: MonsterId; hp: number }
+  /** `loot` is paid on top of the kind's bounty when it's squashed (Mines from before #66 have none). */
+  | { kind: 'monster'; monster: MonsterId; hp: number; loot?: Loot }
   /** One cell of a Device's footprint. `label` numbers the label cells in reading order. */
   | { kind: 'device'; device: number; role: DeviceRole; label: number };
 

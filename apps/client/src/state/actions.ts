@@ -105,13 +105,16 @@ function pickUpItem(lvl: LevelState, i: number) {
   });
 }
 
-function grantLoot(loot: Loot) {
+/** Add loot to the inventory and bytes, and say what it was, after `lead`. */
+function grantLoot(loot: Loot, lead = 'Picked up') {
   if (loot.kind === 'bytes') {
     earn(loot.amount);
-    say(`Picked up ${formatBytes(loot.amount)}.`);
+    say(`${lead} ${formatBytes(loot.amount)}.`);
   } else {
     addChips(loot.chip, loot.count);
-    say(`Picked up ${loot.count > 1 ? `${loot.count} × ` : ''}${chipName(loot.chip)}!`);
+    if (loot.bytes) earn(loot.bytes);
+    const chips = `${loot.count > 1 ? `${loot.count} × ` : ''}${chipName(loot.chip)}`;
+    say(`${lead} ${chips}${loot.bytes ? ` and ${formatBytes(loot.bytes)}` : ''}!`);
   }
 }
 
@@ -499,7 +502,8 @@ export function tapCell(depth: number, i: number) {
     else {
       const m = MONSTERS[b.monster];
       earn(m.bounty);
-      say(`Squashed a ${m.name}! +${formatBytes(m.bounty)}`);
+      if (b.loot) grantLoot(b.loot, `Squashed a ${m.name}! +${formatBytes(m.bounty)}, and it dropped`);
+      else say(`Squashed a ${m.name}! +${formatBytes(m.bounty)}`);
       setBlock(lvl, i, { kind: 'empty' });
     }
     return;

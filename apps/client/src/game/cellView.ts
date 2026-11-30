@@ -62,7 +62,13 @@ export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView
       break;
     case 'item':
       v.glyph = g.item;
-      v.title = `${b.loot.kind === 'bytes' ? formatBytes(b.loot.amount) : 'A chip'}: tap it or walk a dwarf onto it to pick it up`;
+      v.title = `${
+        b.loot.kind === 'bytes'
+          ? formatBytes(b.loot.amount)
+          : b.loot.bytes
+            ? `Chips and ${formatBytes(b.loot.bytes)}`
+            : 'A chip'
+      }: tap it or walk a dwarf onto it to pick it up`;
       v.item = true;
       break;
     case 'rock':

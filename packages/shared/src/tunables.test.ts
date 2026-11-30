@@ -53,9 +53,9 @@ describe('assertKnownOverrides', () => {
       assertKnownOverrides({
         DMD_DIG_CURVE__ROCK_GROWTH: '2.4',
         DMD_ROCK_CURVE__FIRST_MEDIAN: '3.25',
-        DMD_MONSTER_SPAWN__BASE: '0.1',
+        DMD_MONSTER_SPAWN__PER_MINE: '8',
         DMD_PART_PACE__DRAM__PER_LEVEL: '2',
-        DMD_MONSTERS__KERNEL_PANIC__HP: '60',
+        DMD_MONSTERS__KERNEL_PANIC__BOUNTY: '1200',
         DMD_LAYOUT__ENTRY_COLUMNS: '[3]',
         HOME: '/home/dwarf',
       }),

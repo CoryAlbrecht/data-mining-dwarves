@@ -34,7 +34,7 @@ The spread of bit-rock Levels in a Mine: a bell curve around the Mine's median L
 _Avoid_: Base Level (a Mine has no Level)
 
 **Encrypted bit-rock**:
-A bit-rock from the Mine's hardest Level that always holds a stack of chips. It's this game's treasure chest.
+A bit-rock around or above the Mine's hardest Level that always holds a stack of chips and some bytes. It's this game's treasure chest.
 _Avoid_: Chest
 
 **Wall**:
@@ -87,7 +87,7 @@ How many dwarves can be through a Network port at the same time. The port's Leve
 Takes the place of the Network port in the top Wall of a Computer's last Mine. It leads by Sneakernet to the next Computer.
 
 **Monster**:
-A hostile cell (Bug, Worm, Forum Troll…) that the player taps to fight.
+A hostile cell (Bug, Worm, Forum Troll…) that the player taps to fight. Its **strength** is its HP in taps.
 
 ## Progress
 

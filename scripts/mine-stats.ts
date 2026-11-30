@@ -19,7 +19,7 @@ export interface MineStats {
   encrypted: number;
   /** Producing Devices (CPU, DRAM, storage, VRAM) in the Mine. */
   devices: number;
-  /** Chips for those Devices held by the Mine's bit-rocks, per Device. */
+  /** Chips for those Devices held by the Mine's bit-rocks and Monsters, per Device. */
   chipsPerDevice: number;
   /** Share of bit-rocks holding bytes. */
   byteShare: number;
@@ -30,7 +30,10 @@ export function mineStats(def: LevelDef): MineStats {
   let rocks = 0, holes = 0, monsters = 0, encrypted = 0, chips = 0, byteRocks = 0;
   for (const b of def.blocks) {
     if (b.kind === 'empty') holes++;
-    else if (b.kind === 'monster') monsters++;
+    else if (b.kind === 'monster') {
+      monsters++;
+      if (b.loot?.kind === 'chip' && producing.has(b.loot.chip)) chips += b.loot.count;
+    }
     else if (b.kind === 'rock') {
       rocks++;
       if (b.encrypted) encrypted++;
