@@ -15,8 +15,8 @@ Every formula and tunable number in the game, as the code has it today. Terms ar
 
 - **Measure generated Mines** with `npm run mine-stats -- [from] [to]` (default depths 1–12): per
   depth and on average, the Rock curve median, rocks, holes, Monsters, encrypted bit-rocks,
-  producing Devices, chips per producing Device and byte-loot share. Use it before and after any
-  generation change, and for every number a ticket promises.
+  producing Devices, chips per producing Device, byte-loot share and fork() chips (from every
+  source). Use it before and after any generation change, and for every number a ticket promises.
 - **Time a Mine** with `npm run pace-sim -- [from] [to] [--strategy name] [--log]` (default
   depth 1, all four strategies): how long an active player takes to dig out each Mine's port, and
   the dwarves on hand then. See [Pace simulator](#pace-simulator).
@@ -483,7 +483,10 @@ One uniform roll picks the kind:
 | cron | 1.5% | 1 cron job |
 
 fork() chips have no share. Each Mine hides `LOOT.forkChips` = 2–4 of them (evenly), one each
-in ordinary bit-rocks picked at random, in place of what those rocks would have held.
+in ordinary bit-rocks picked at random, in place of what those rocks would have held. Encrypted
+bit-rocks and Monsters add more, since they draw from `localChipPool` (below), which holds
+fork(): over depths 1–200 a Mine holds 6.7 fork() chips in all on average (`npm run mine-stats`
+reports it per Mine).
 
 ### Byte loot
 
@@ -502,7 +505,7 @@ Byte loot depends on **depth**, not on the rock's Level.
 
 ```
 chipCount(r)          = ceil(r / 4) + (1 with 20% chance)      model chips: Device, Port technology
-fork(), duplex, cron  = always 1
+fork(), duplex, cron  = always 1 in an ordinary bit-rock
 ```
 
 <!-- chip-stacks -->
@@ -513,8 +516,9 @@ fork(), duplex, cron  = always 1
 ### Encrypted bit-rocks
 
 ```
-LOOT.encrypted.perMine = 6 in every Mine, picked at random from the upper half of the rocks
-                         (the rocks in placement order, easiest at the bottom)
+LOOT.encrypted.perMine = 6 in every Mine, picked at random from the rocks above the
+                         LOOT.encrypted.placeFrom = 0.5 share of them (the upper half; the
+                         rocks in placement order, easiest at the bottom)
 encryptedLevel         = hardest − 1 … hardest + 2, evenly, at least 1
                          (hardest = the hardest Level on the Rock curve, the port's)
 encryptedChipCount     = 2 … 6 chips, stepping up with the Level   (table below)

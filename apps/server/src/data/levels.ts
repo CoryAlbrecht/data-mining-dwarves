@@ -7,6 +7,7 @@ import {
   deviceFootprint,
   DUPLEX_CHIP,
   encryptedBytes,
+  encryptedCandidates,
   encryptedChipCount,
   encryptedLevel,
   FORGE_ID,
@@ -255,10 +256,9 @@ export function generateLevel(depth: number): LevelDef {
     return { kind: 'bytes', amount: byteLoot(depth, rand()) };
   };
 
-  // Encrypted bit-rocks (the treasure chests): a set number, in the upper half of the rocks,
-  // around the curve's hardest Level and above it.
-  const upper = rockCells.slice(Math.floor(rockCells.length / 2));
-  const encrypted = new Set(shuffle([...upper]).slice(0, LOOT.encrypted.perMine));
+  // Encrypted bit-rocks (the treasure chests): a set number, among the upper rocks
+  // (LOOT.encrypted.placeFrom), around the curve's hardest Level and above it.
+  const encrypted = new Set(shuffle(encryptedCandidates(rockCells)).slice(0, LOOT.encrypted.perMine));
   // fork() chips: a set number, one each in ordinary bit-rocks picked at random.
   const ordinary = rockCells.filter((cell) => !encrypted.has(cell));
   const forkCells = new Set(shuffle(ordinary).slice(0, forkChipCount(rand())));
