@@ -4,7 +4,7 @@
  * `DMD_DIG_CURVE__ROCK_GROWTH=2.4` or, for a nested key, `DMD_LOOT__BYTES__BASE=10`. Keys are the
  * code's keys in SCREAMING_SNAKE_CASE (`rockGrowth` → `ROCK_GROWTH`, `kernel-panic` →
  * `KERNEL_PANIC`). Only numbers and arrays of numbers can be overridden. An array override must be
- * as long as its default, unless the default is wrapped in `anyLength()`; it is never empty.
+ * exactly as long as its default.
  *
  * On the server the variables come from `process.env`; in the client Vite writes every `DMD_*`
  * value in as `__DMD_ENV__` when it starts (apps/client/vite.config.ts).
@@ -50,21 +50,6 @@ export function envKeyPart(key: string): string {
 /** Every variable name the registered tunables answer to, with the default it overrides. */
 const known = new Map<string, number | readonly number[]>();
 
-/**
- * Default arrays marked with `anyLength`. The mark is the array's identity, so `apply` must hand
- * `parse` the default itself, never a copy.
- */
-const anyLengthDefaults = new WeakSet<readonly number[]>();
-
-/**
- * Mark an array tunable whose override may have any length but zero, such as a list of candidates
- * to pick from. An unmarked array's override must have exactly the default's length.
- */
-export function anyLength<const T extends readonly number[]>(defaults: T): T {
-  anyLengthDefaults.add(defaults);
-  return defaults;
-}
-
 function parse(name: string, raw: string, fallback: number | readonly number[]): number | number[] {
   if (typeof fallback === 'number') {
     const n = raw.trim() === '' ? NaN : Number(raw);
@@ -81,9 +66,7 @@ function parse(name: string, raw: string, fallback: number | readonly number[]):
     throw new Error(`${name}=${JSON.stringify(raw)}: expected a JSON array of numbers, e.g. [2,3,4]`);
   }
   // An empty or reshaped array would only fail later, deep in Mine generation: stop here instead.
-  if (anyLengthDefaults.has(fallback)) {
-    if (list.length === 0) throw new Error(`${name}=${JSON.stringify(raw)}: expected at least 1 number`);
-  } else if (list.length !== fallback.length) {
+  if (list.length !== fallback.length) {
     throw new Error(`${name}=${JSON.stringify(raw)}: expected ${fallback.length} numbers, as many as the default`);
   }
   return list as number[];

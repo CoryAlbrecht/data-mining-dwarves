@@ -14,6 +14,7 @@ const FINGERPRINTS: Record<number, string> = {
   6: 'b52f3005970cf7d3604631338310369bcdeb4b260273482a7cd09591a829e0e1',
   7: '392b868bf3a54ef80ebb6625d73b1569be06111a306461e9396c22262537b45b',
   8: 'a4981fa9cd5e0e18c0327773550f19d91a1ba8730f3cfa214b4605444c3938dc',
+  9: 'da221104ce58f5b94e7c17cb04237e90dd0f417b11339b7d9651bc4b92e18bb2',
 };
 
 describe('generateLevel', () => {
@@ -31,6 +32,18 @@ describe('generateLevel', () => {
     const buried = mine.devices.filter((d) => d.buried);
     expect(buried.length).toBeGreaterThan(0);
     for (const d of buried) expect(d.level).toBe(5);
+  });
+
+  it('puts the Entry in any column fork() leaves free, never under fork()', () => {
+    const seen = { left: new Set<number>(), right: new Set<number>() };
+    for (let depth = 1; depth <= 200; depth++) {
+      const mine = generateLevel(depth);
+      const fork = mine.devices.find((d) => d.model === 'fork')!;
+      expect(mine.entry < fork.x || mine.entry >= fork.x + fork.w).toBe(true);
+      seen[fork.x === 0 ? 'left' : 'right'].add(mine.entry);
+    }
+    expect([...seen.left].sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6, 7]);
+    expect([...seen.right].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it(`generates exactly what generator version ${GENERATOR_VERSION} generated`, () => {

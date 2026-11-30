@@ -36,8 +36,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - A **Mine** is a fixed **8 × 12** grid. Cells sit flush against each other, like a text-mode
   screen.
 - The frame around the grid is the **Wall**.
-  - The **Entry** is a 1-cell stretch of the **bottom Wall** in one of the middle columns. Dwarves
-    arrive on the cell just inside it.
+  - The **Entry** is a 1-cell stretch of the **bottom Wall**, in any column fork() doesn't cover,
+    so fork() never blocks it. Dwarves arrive on the cell just inside it.
   - The **Network port** (or the **USB port** on a Computer's last Mine) is a stretch of the
     **top Wall**, 2 cells wide on computer 1, 3 on computer 2 and 4 after that. It's visible
     from the start.

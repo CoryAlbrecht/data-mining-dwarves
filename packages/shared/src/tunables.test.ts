@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  anyLength,
   assertKnownOverrides,
   DIG_CURVE,
   envKeyPart,
@@ -50,15 +49,6 @@ describe('withOverrides', () => {
     );
     expect(() => withOverrides('CURVE', defaults, { DMD_CURVE__COLUMNS: '[1,2,3]' })).toThrow('expected 2 numbers');
   });
-
-  it('lets an anyLength() array take any non-empty length', () => {
-    const loose = { columns: anyLength([2, 3]) };
-    expect(withOverrides('CURVE', loose, { DMD_CURVE__COLUMNS: '[7]' })).toEqual({ columns: [7] });
-    expect(withOverrides('CURVE', loose, { DMD_CURVE__COLUMNS: '[1,2,3]' })).toEqual({ columns: [1, 2, 3] });
-    expect(() => withOverrides('CURVE', loose, { DMD_CURVE__COLUMNS: '[]' })).toThrow(
-      'DMD_CURVE__COLUMNS="[]": expected at least 1 number',
-    );
-  });
 });
 
 describe('envKeyPart', () => {
@@ -79,7 +69,6 @@ describe('assertKnownOverrides', () => {
         DMD_MONSTER_SPAWN__PER_MINE: '8',
         DMD_PART_PACE__DRAM__PER_LEVEL: '2',
         DMD_MONSTERS__KERNEL_PANIC__BOUNTY: '1200',
-        DMD_LAYOUT__ENTRY_COLUMNS: '[3]',
         HOME: '/home/dwarf',
       }),
     ).not.toThrow();
@@ -90,18 +79,13 @@ describe('assertKnownOverrides', () => {
     expect(() => assertKnownOverrides({ DMD_NOPE: '1' })).toThrow('names no tunable');
     // Only numbers are tunable: a Monster's name is not.
     expect(() => assertKnownOverrides({ DMD_MONSTERS__BUG__NAME: 'Moth' })).toThrow('DMD_MONSTERS__BUG__NAME');
+    // The Entry's column is not tunable: it is any column fork() leaves free.
+    expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '[3]' })).toThrow('names no tunable');
   });
 
   it('stops on a value that does not parse as its tunable, naming it', () => {
     expect(() => assertKnownOverrides({ DMD_DIG_CURVE__ROCK_GROWTH: 'steep' })).toThrow(
       'DMD_DIG_CURVE__ROCK_GROWTH="steep": expected a number',
-    );
-    expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '3,4' })).toThrow(
-      'DMD_LAYOUT__ENTRY_COLUMNS="3,4": expected a JSON array of numbers',
-    );
-    expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '["3"]' })).toThrow('DMD_LAYOUT__ENTRY_COLUMNS');
-    expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '[]' })).toThrow(
-      'DMD_LAYOUT__ENTRY_COLUMNS="[]": expected at least 1 number',
     );
   });
 

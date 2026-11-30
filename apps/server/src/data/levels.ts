@@ -155,9 +155,9 @@ export function generateLevel(depth: number): LevelDef {
   };
   devices.push(fork);
 
-  // 2. The Entry: a middle column of the bottom Wall, never under fork().
-  const entryCols = LAYOUT.entryColumns.filter((x) => x < fork.x || x >= fork.x + fork.w);
-  const entry = pick(entryCols);
+  // 2. The Entry: any column of the bottom Wall that fork() leaves free, evenly. Draw from the
+  //    W − fork.w free columns, then step past fork() when it holds the left corner.
+  const entry = Math.floor(rand() * (W - fork.w)) + (forkLeft ? fork.w : 0);
 
   // 3. Producing Devices against the sides, alternating, spread out vertically
   //    between the top clear row and the bottom clear rows.

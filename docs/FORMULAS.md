@@ -36,7 +36,7 @@ To try other numbers without editing code, set an env override and restart `npm 
 - **Name**: `DMD_<OBJECT>__<KEY>`, the exported constant's name and then its key in
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_MONSTERS__KERNEL_PANIC__BOUNTY=1200`.
-  Only numbers can be overridden, and arrays of numbers as JSON (`DMD_LAYOUT__ENTRY_COLUMNS=[3,4]`).
+  Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
   The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LAYOUT`, `LOOT`, `MONSTER_SPAWN`,
   `MONSTERS`, `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. A new one is declared with `tunable()` from
   [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the same rule.
@@ -53,9 +53,8 @@ To try other numbers without editing code, set an env override and restart `npm 
   Presets go in `config/presets/`, and other personal files in `config/<name>.local.env` (also
   git-ignored); put one in front with
   `npx dotenvx run -f config/presets/quick-dig.env -- npm run dev`.
-- **Arrays**: an array override is never empty, and must hold as many numbers as its default.
-  The one exception is a candidate list wrapped in `anyLength()` in the code, which takes any
-  non-empty length; today that is only `LAYOUT.entryColumns`.
+- **Arrays**: an array override must hold exactly as many numbers as its default. No tunable is
+  an array today.
 - **Checks**: a value that is not a number, an array of the wrong length, or a `DMD_*` name that
   names no tunable, stops startup with an error naming it. `npm test` plays the defaults,
   ignoring every override, but checks each committed env file (`config/.env`,
@@ -375,15 +374,22 @@ portSeed  = seed XOR 0x9E3779B9
 ```
 
 The port has its own stream, so retuning the generator never moves it. Any change to what a depth
-generates must bump `GENERATOR_VERSION` (now 8), because the service worker caches Mines forever.
+generates must bump `GENERATOR_VERSION` (now 9), because the service worker caches Mines forever.
 A fingerprint test (`apps/server/src/data/levels.test.ts`) over depths 1–200 fails until it does.
 
 ### fork(), Entry and Devices
 
 - **fork()** goes in the bottom-left corner with `LAYOUT.forkLeftChance = 0.5`, otherwise the
   bottom-right.
-- **Entry column** is picked evenly from `LAYOUT.entryColumns` = columns 2–5 (0-based), leaving
-  out any under fork().
+- **Entry column** is picked evenly from the 6 columns fork() leaves free, so it is never under
+  fork() and may sit against a side Wall:
+
+  ```
+  E = random integer 0 … 8 − 2 − 1 = 0 … 5
+  if fork() is bottom-left: E = E + 2       → columns 2–7
+  otherwise                                 → columns 0–5
+  ```
+
 - **Producing Devices** alternate left and right walls (the first goes on the left with
   `LAYOUT.firstSideLeftChance = 0.5`). They are spread evenly through the rows between
   `LAYOUT.clearTop = 1` and `LAYOUT.clearBottom = 2`:
