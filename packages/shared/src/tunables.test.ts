@@ -68,6 +68,22 @@ describe('assertKnownOverrides', () => {
     // Only numbers are tunable: a Monster's name is not.
     expect(() => assertKnownOverrides({ DMD_MONSTERS__BUG__NAME: 'Moth' })).toThrow('DMD_MONSTERS__BUG__NAME');
   });
+
+  it('stops on a value that does not parse as its tunable, naming it', () => {
+    expect(() => assertKnownOverrides({ DMD_DIG_CURVE__ROCK_GROWTH: 'steep' })).toThrow(
+      'DMD_DIG_CURVE__ROCK_GROWTH="steep": expected a number',
+    );
+    expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '3,4' })).toThrow(
+      'DMD_LAYOUT__ENTRY_COLUMNS="3,4": expected a JSON array of numbers',
+    );
+    expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '["3"]' })).toThrow('DMD_LAYOUT__ENTRY_COLUMNS');
+  });
+
+  it('only checks: the tunables keep their values', () => {
+    const before = DIG_CURVE.rockGrowth;
+    assertKnownOverrides({ DMD_DIG_CURVE__ROCK_GROWTH: String(before + 1) });
+    expect(DIG_CURVE.rockGrowth).toBe(before);
+  });
 });
 
 describe('the Mine cache name', () => {

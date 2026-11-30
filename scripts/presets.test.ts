@@ -1,17 +1,14 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { parse } from '@dotenvx/dotenvx';
 import { describe, expect, it } from 'vitest';
-import { assertKnownOverrides, DIG_CURVE, type DigCurve, digSeconds, envKeyPart, withOverrides } from '../packages/shared/src/index.ts';
+import { DIG_CURVE, type DigCurve, digSeconds, envKeyPart, withOverrides } from '../packages/shared/src/index.ts';
 
+// That each preset names only real tunables, with values that parse: env-files.test.ts.
 const dir = new URL('../config/presets/', import.meta.url);
 const preset = (name: string) => parse(readFileSync(new URL(name, dir), 'utf8'));
 const digTimes = (curve: DigCurve) => [1, 2, 3].flatMap((d) => [1, 3, 5, 7, 9].map((r) => digSeconds(d, r, curve)));
 
 describe('config/presets', () => {
-  it.each(readdirSync(dir).filter((f) => f.endsWith('.env')))('%s names only real tunables', (name) => {
-    expect(() => assertKnownOverrides(preset(name))).not.toThrow();
-  });
-
   // A curve some other file in front might have set, so each preset has something to change.
   const otherCurve = withOverrides('DIG_CURVE', DIG_CURVE, {
     DMD_DIG_CURVE__BASE_SECONDS: '30',
