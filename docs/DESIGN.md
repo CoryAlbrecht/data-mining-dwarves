@@ -5,6 +5,13 @@ confirmed or corrected. Every tunable number lives in `packages/shared`, so bala
 not code. **The formulas and numbers are in [`FORMULAS.md`](FORMULAS.md)**; this page describes the
 rules in words.
 
+**Limits and feel targets.** Numbers about what a generated Mine holds come in two kinds. A plain
+number or range ("6 Monsters", "2 to 6 chips") is a **limit**: every Mine keeps to it. A number
+marked "about", "on average" or "in N% of Mines", or given as odds (a chance per rock), is a
+**feel target**: it is tuned by playtesting so the game feels right over many Mines, and single
+Mines land either side of it. Curve shapes (the Rock curve), the placement swap and hole
+percentages are neither. Keep that wording exact: the tests depend on it (`CODING_STANDARDS.md`).
+
 ## Core loop
 
 1. **Dwarves dig bit-rocks.** Dig time is an equation of dwarf Level vs. rock Level (below).
