@@ -116,7 +116,8 @@ order, oldest-created first within each, and takes the first item that qualifies
 2. spec tickets labelled `ready-for-agent`;
 3. lone tickets labelled `ready-for-agent`.
 
-Items labelled `high-priority` go first: it runs the three queues over them, then over the rest
+Items labelled `high-priority` go first: `/next-work` runs the three queues over them, then over
+the rest
 (**Priority label** in `triage-labels.md`).
 
 - An item qualifies when it has no assignee and no open blocker (see **Count open blockers** in
