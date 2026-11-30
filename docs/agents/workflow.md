@@ -54,17 +54,21 @@ relabelling it also drops its claim (`--remove-assignee @me`), so the next sessi
    issue it closes carries it (for a spec PR, the spec ticket). The branch now lives at
    `origin`, so leave your worktree (**Leaving a worktree**), then stop.
    `/implement` and `/implement-spec` do all of this.
-2. **Reviewer** (`/review-pr`): check the PR out in your own worktree and run
-   `npm run typecheck && npm test && npm run build` (plus CI once it exists), and judge the PR's
-   attachments, if any (**Attachments**). Then post a PR comment whose first line is exactly
-   `Verdict: approve` or `Verdict: changes requested`, followed by the reasons. The verdict is a
-   comment because GitHub refuses a review approval from the account that opened the PR, and
-   every session shares one account.
-3. **Approved**: if `main` has moved, rebase the branch onto it and rerun the checks. Then
-   `gh pr merge --squash` (the commit title is the PR title), delete the branch, leave your
-   worktree (**Leaving a worktree**), and run `git pull --ff-only` in the main checkout. The
-   merge needs no human step, unless the approval rests on the reviewer's own attachment
-   (**Attachments**).
+2. **Reviewer** (`/review-pr`, which holds the exact commands): check the PR out in your own
+   worktree and rebase it locally onto `origin/main`, so the review sees the `main` the PR will
+   merge into; a rebase conflict is the verdict on its own (step 4). On the rebased tree, run
+   `npm run typecheck && npm test && npm run build` (plus CI once it exists), run
+   `/code-review`, and judge the PR's attachments, if any (**Attachments**). An approve verdict
+   then makes the branch merge-ready: if `main` has moved again, rebase again and rerun the
+   checks; push the branch if it was rebased at either point. Finally post a PR comment whose
+   first line is exactly `Verdict: approve` or `Verdict: changes requested`, followed by the
+   base commit the review ran against and the reasons. The verdict is a comment because GitHub
+   refuses a review approval from the account that opened the PR, and every session shares one
+   account.
+3. **Approved**: `gh pr merge --squash` (the commit title is the PR title), delete the branch,
+   leave your worktree (**Leaving a worktree**), and run `git pull --ff-only` in the main
+   checkout. The merge needs no human step, unless the approval rests on the reviewer's own
+   attachment (**Attachments**).
 4. **Changes requested**: set the label to `ready-for-human` and stop. A rebase conflict counts as
    changes requested: the reviewer reports it and leaves it unresolved. The human
    answers in a PR comment or a conversation, then relabels `ready-for-agent`.

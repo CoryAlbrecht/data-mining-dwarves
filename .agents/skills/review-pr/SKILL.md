@@ -32,28 +32,39 @@ than the verdict comment's `createdAt`.
 
 ## 3. Review
 
-1. Work in your own worktree: `EnterWorktree`, then `gh pr checkout <n>` and `npm ci`.
-2. Run `npm run typecheck && npm test && npm run build` (plus CI once it exists). Record each
-   result.
-3. Call the Skill tool with `code-review`. Fixed point: `origin/main`. Spec source: the issues
-   in `closingIssuesReferences`; the Acceptance axis checks every criterion of each. Report the
-   findings and leave the code as it is: fixing is a later session's role.
-   If the PR has an `Attachments needed:` comment, pass the downloaded uploads to `code-review`
-   and judge each one (**Attachments** in `docs/agents/workflow.md`).
-4. The **verdict** is `approve` when every check passed and all three axes approve; anything
-   else is `changes requested`.
-5. An `approve` verdict is made merge-ready before it is posted. `git fetch origin main`; if
+1. Work in your own worktree: `EnterWorktree`, then `gh pr checkout <n>`.
+2. Review against the `main` the PR will merge into, not the one it was cut from. Run
+   `git fetch origin main` and record `git rev-parse origin/main` as the **base commit**. If
    `git merge-base --is-ancestor origin/main HEAD` fails, the branch is behind:
    `git rebase origin/main`.
-   - On a conflict, `git rebase --abort`; the verdict becomes `changes requested`, naming the
-     conflicting files.
-   - After a clean rebase, rerun the three checks; any failure makes the verdict
-     `changes requested`. With all green, `git push --force-with-lease`.
-6. Post the verdict: write the body to a file in the scratchpad, then
+   - On a conflict, list the conflicting files (`git diff --name-only --diff-filter=U`), then
+     `git rebase --abort`. The verdict is `changes requested`, naming those files; skip the
+     checks and the review and go to step 7 of this list.
+3. Run `npm ci` (after the rebase, so the deps match the rebased lockfile), then
+   `npm run typecheck && npm test && npm run build` (plus CI once it exists). Record each result.
+4. Call the Skill tool with `code-review` on the rebased tree. Fixed point: `origin/main`. Spec
+   source: the issues in `closingIssuesReferences`; the Acceptance axis checks every criterion of
+   each. Report the findings and leave the code as it is: fixing is a later session's role.
+   If the PR has an `Attachments needed:` comment, pass the downloaded uploads to `code-review`
+   and judge each one (**Attachments** in `docs/agents/workflow.md`).
+5. The **verdict** is `approve` when every check passed and all three axes approve; anything
+   else is `changes requested`.
+6. An `approve` verdict is made merge-ready before it is posted. `git fetch origin main` again;
+   if `main` has moved past the base commit, rebase onto it as in step 2 (a conflict makes the
+   verdict `changes requested`, naming the files), then rerun `npm ci` and the three checks (any
+   failure makes the verdict `changes requested`). With all green, and only if the branch was
+   rebased in step 2 or here, `git push --force-with-lease`. This is the only push a review
+   makes. The base commit stays the one the review ran against; a rebase here reruns the checks
+   on the new `origin/main` SHA but not `code-review`.
+7. Post the verdict: write the body to a file in the scratchpad, then
    `gh pr comment <n> --body-file <file>`. The first line is exactly `Verdict: approve` or
-   `Verdict: changes requested`. Below it: the reviewed commit SHA, each check's result, and the
-   findings per axis (Standards, Spec, Acceptance), each with the change it asks for.
-7. Act on the verdict (step 4).
+   `Verdict: changes requested`. Below it: the PR's head SHA on GitHub (after any push in
+   step 6), the base commit the review ran against, the `origin/main` SHA the checks were rerun
+   on if step 6 rebased, each check's result (`skipped: rebase conflict` after a step 2
+   conflict), and the findings per axis (Standards, Spec, Acceptance), each with the change it
+   asks for. A rebase conflict at either step is a finding naming the conflicting files; after a
+   step 2 conflict it is the only one.
+8. Act on the verdict (**4. Act on the verdict** below).
 
 ## 4. Act on the verdict
 
