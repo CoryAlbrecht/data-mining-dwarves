@@ -33,7 +33,7 @@ type Ladders = Record<ProducingKind, { readonly rate: number; readonly models: L
  * model doubles it. Only the rates are tunable (`DMD_LADDERS__CPU__RATE`); the model names pass
  * through untouched (the cast only restores the name tuples that tunable()'s type widens).
  */
-const LADDERS = tunable('LADDERS', {
+export const LADDERS = tunable('LADDERS', {
   cpu: {
     rate: 1,
     models: [

@@ -38,11 +38,11 @@ To try other numbers without editing code, set an env override and restart `npm 
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_MONSTERS__KERNEL_PANIC__BOUNTY=1200`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
   The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
-  `MONSTER_SPAWN`, `MONSTERS`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and `TAP`. `LADDERS` is not
-  exported, and only each kind's `rate` in it is a number: `DMD_LADDERS__CPU__RATE=2`. A new one
-  is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then
-  answers to the same rule. The name passed to `tunable()` must be the constant's export name; a
-  test in `tunables.test.ts` fails when they differ.
+  `MONSTER_SPAWN`, `MONSTERS`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and `TAP`. Only each kind's
+  `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new one is declared with
+  `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
+  same rule. The name passed to `tunable()` must be the constant's export name; a test in
+  `tunables.test.ts` fails when they differ.
 - **Fixed**: two constants cannot be overridden. `PORT_TECHS` (each technology's
   `maxDwarfLevel`, in [`network.ts`](../packages/shared/src/network.ts)) is an array of objects,
   which `tunable()` does not walk into; tunables inside arrays of objects wait for the planned
