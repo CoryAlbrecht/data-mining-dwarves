@@ -66,12 +66,13 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - **Loot odds** for ordinary bit-rocks: 58% bytes, 24% chips for this Mine's producing Devices,
   6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
 - **Byte loot** is about 24 B a bytes rock on the first Mine, and grows ×1.5 every Mine.
-- **fork() chips:** every Mine hides 2 to 4 of them, one each in ordinary bit-rocks picked at
-  random.
+- **fork() chips:** every Mine hides 2 to 4 of them in ordinary bit-rocks, one each in rocks
+  picked at random. Encrypted bit-rocks and Monsters can hold fork() chips too, sometimes several
+  at once, so a Mine holds about 7 of them on average.
 - **Chip stacks:** a model chip comes as a stack that grows with the rock's Level, sometimes with
-  one extra. fork(), duplex and cron chips always come one at a time. With the encrypted
-  bit-rocks and Monsters below, the first two Computers hold about 10 chips per producing Device
-  per Mine.
+  one extra. In an ordinary bit-rock, fork(), duplex and cron chips come one at a time. With the
+  encrypted bit-rocks and Monsters below, the first two Computers hold about 10 chips per
+  producing Device per Mine.
 - **Encrypted bit-rocks** (the treasure chests): **6 in every Mine**, among the upper half of the
   rocks. Each is from one Level below to two Levels above the hardest Level on the Rock curve (the
   port's Level), so some are harder than the port. Each holds 2 to 6 chips (more for a harder

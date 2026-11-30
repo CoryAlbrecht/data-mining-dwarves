@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { GENERATOR_VERSION } from '@dmd/shared';
+import { FORGE_ID, GENERATOR_VERSION, LOOT, type LevelDef } from '@dmd/shared';
 import { generateLevel } from './levels.ts';
 
 /**
@@ -16,6 +16,18 @@ const FINGERPRINTS: Record<number, string> = {
   8: 'a4981fa9cd5e0e18c0327773550f19d91a1ba8730f3cfa214b4605444c3938dc',
   9: 'da221104ce58f5b94e7c17cb04237e90dd0f417b11339b7d9651bc4b92e18bb2',
 };
+
+/** fork() chips in a Mine: in ordinary bit-rocks only, and from every source. */
+function forkChips(mine: LevelDef): { ordinary: number; all: number } {
+  let ordinary = 0, all = 0;
+  for (const b of mine.blocks) {
+    const loot = b.kind === 'rock' || b.kind === 'monster' ? b.loot : undefined;
+    if (loot?.kind !== 'chip' || loot.chip !== FORGE_ID) continue;
+    all += loot.count;
+    if (b.kind === 'rock' && !b.encrypted) ordinary += loot.count;
+  }
+  return { ordinary, all };
+}
 
 describe('generateLevel', () => {
   it('is deterministic per depth', () => {
@@ -44,6 +56,22 @@ describe('generateLevel', () => {
     }
     expect([...seen.left].sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6, 7]);
     expect([...seen.right].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('fork() chips: every Mine hides 2 to 4 of them in ordinary bit-rocks', () => {
+    for (let depth = 1; depth <= 200; depth++) {
+      const { ordinary } = forkChips(generateLevel(depth));
+      expect(ordinary).toBeGreaterThanOrEqual(LOOT.forkChips.min);
+      expect(ordinary).toBeLessThanOrEqual(LOOT.forkChips.max);
+    }
+  });
+
+  it('fork() chips: a Mine holds about 7 of them on average', () => {
+    let total = 0;
+    for (let depth = 1; depth <= 200; depth++) total += forkChips(generateLevel(depth)).all;
+    // Measured 6.7 over depths 1–200, counting ordinary and encrypted bit-rocks and Monsters.
+    expect(total / 200).toBeGreaterThan(5);
+    expect(total / 200).toBeLessThan(9);
   });
 
   it(`generates exactly what generator version ${GENERATOR_VERSION} generated`, () => {

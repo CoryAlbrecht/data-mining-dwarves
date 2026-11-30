@@ -12,17 +12,22 @@ export const LOOT = tunable('LOOT', {
   /** Bytes in a bytes bit-rock: base · growth^(depth−1), times a random 0.5–1.5. */
   bytes: { base: 24, growth: 1.5 },
   /**
-   * Encrypted bit-rocks (the treasure chests): this many in each Mine, each from levelFrom to
-   * levelTo Levels around the hardest Level on the Mine's Rock curve (the port's). Each holds bytesTimes a bytes rock's
-   * bytes and a stack of chipsMin–chipsMax chips, more for a harder rock.
+   * Encrypted bit-rocks (the treasure chests): this many in each Mine, picked from the rocks above
+   * the placeFrom share of them (rocks in placement order, easiest at the bottom), each from
+   * levelFrom to levelTo Levels around the hardest Level on the Mine's Rock curve (the port's).
+   * Each holds bytesTimes a bytes rock's bytes and a stack of chipsMin–chipsMax chips, more for a
+   * harder rock.
    */
-  encrypted: { perMine: 6, levelFrom: -1, levelTo: 2, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
+  encrypted: { perMine: 6, placeFrom: 0.5, levelFrom: -1, levelTo: 2, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
   /**
    * How often each chip appears in an encrypted bit-rock's or a Monster's draw: every producing
    * Device's chip this many times, fork() and each Port technology chip once each.
    */
   localChipWeights: { device: 2, fork: 1, portTech: 1 },
-  /** Each Mine hides from min to max fork() chips, one each in ordinary bit-rocks picked at random. */
+  /**
+   * Each Mine hides from min to max fork() chips, one each in ordinary bit-rocks picked at random.
+   * Encrypted bit-rocks and Monsters can hold more (localChipWeights.fork).
+   */
   forkChips: { min: 2, max: 4 },
   /** "Other" chips go at most this many ladder tiers above this Mine's model of the same kind. */
   otherTierWindow: 4,
@@ -114,7 +119,12 @@ export function encryptedBytes(depth: number, roll: number): number {
   return Math.round(LOOT.encrypted.bytesTimes * unroundedByteLoot(depth, roll));
 }
 
-/** fork() chips hidden in one Mine. */
+/** The rocks, in placement order (easiest at the bottom), that encrypted bit-rocks are picked from. */
+export function encryptedCandidates<T>(rocks: readonly T[]): T[] {
+  return rocks.slice(Math.floor(rocks.length * LOOT.encrypted.placeFrom));
+}
+
+/** fork() chips hidden in ordinary bit-rocks in one Mine. */
 export function forkChipCount(roll: number): number {
   return evenPick(LOOT.forkChips.min, LOOT.forkChips.max, roll);
 }
