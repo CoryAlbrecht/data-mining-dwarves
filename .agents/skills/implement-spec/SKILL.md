@@ -29,7 +29,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 4. Use a fresh **implementer subagent** for each ticket, each started with `isolation: "worktree"`. Each implementer subagent:
    - works on a local branch `feat/<spec>-<slug>--<sub>` (`<sub>` is its ticket number), created with `git checkout -B feat/<spec>-<slug>--<sub> feat/<spec>-<slug>` so it is based on the integration branch, then runs `npm ci`;
    - calls the Skill tool with `tdd` to build the ticket;
-   - commits with Conventional Commits subjects naming its ticket, e.g. `feat(hooks): block agent edits in the main checkout (#38)`;
+   - commits with Conventional Commits subjects naming its ticket, e.g. `feat(hooks): block agent edits in the main checkout (#38)`, writing each message to a file in its scratchpad and running `git commit -F <file>` as a Bash call of its own (**Worktrees** in `docs/agents/workflow.md`);
    - merges the integration branch tip into its own branch before reporting done;
    - keeps its branch local, leaving pushing, PRs and issue state to you.
 

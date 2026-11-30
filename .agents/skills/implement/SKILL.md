@@ -16,7 +16,7 @@ Implement the work described by the user in the spec or tickets, on its own bran
 
 5. **Self-check.** Save any attachment the PR needs first (**Attachments** in `docs/agents/workflow.md`). Call the Skill tool with "code-review" on the uncommitted work. Commit only when every reviewer approves; until then, fix the findings and re-review.
 
-6. **Commit.** Commit with a Conventional Commits subject naming the issue (form and scopes: **Branches** in `docs/agents/workflow.md`).
+6. **Commit.** Commit with a Conventional Commits subject naming the issue (form and scopes: **Branches** in `docs/agents/workflow.md`). Write the message to a file in the scratchpad and run `git commit -F <file>` as a Bash call of its own (**Worktrees** in `docs/agents/workflow.md`).
 
 7. **PR.** Push the branch with `git push -u origin HEAD`. Write the body with the Skill tool "pr"; it carries `Closes #<issue>` (one line per closed issue) and, if step 3 picked the type, which type and why. Open it with `gh pr create`, the title in the same Conventional Commits form, then `gh pr edit <n> --add-label ready-for-agent`, adding `high-priority` too when the issue carries it. With attachments, label it `ready-for-human` in place of `ready-for-agent` and hand them over as **Attachments** says.
 
