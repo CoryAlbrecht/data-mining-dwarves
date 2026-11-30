@@ -53,10 +53,14 @@ To try other numbers without editing code, set an env override and restart `npm 
   Presets go in `config/presets/`, and other personal files in `config/<name>.local.env` (also
   git-ignored); put one in front with
   `npx dotenvx run -f config/presets/quick-dig.env -- npm run dev`.
-- **Checks**: a value that is not a number, or a `DMD_*` name that names no tunable, stops startup
-  with an error naming it. `npm test` plays the defaults, ignoring every override, but checks
-  each committed env file (`config/.env`, `config/.env.development`, `config/presets/*.env`) the
-  same way, so renaming or removing a tunable fails the tests until those files follow.
+- **Arrays**: an array override is never empty, and must hold as many numbers as its default.
+  The one exception is a candidate list wrapped in `anyLength()` in the code, which takes any
+  non-empty length; today that is only `LAYOUT.entryColumns`.
+- **Checks**: a value that is not a number, an array of the wrong length, or a `DMD_*` name that
+  names no tunable, stops startup with an error naming it. `npm test` plays the defaults,
+  ignoring every override, but checks each committed env file (`config/.env`,
+  `config/.env.development`, `config/presets/*.env`) the same way, so renaming or removing a
+  tunable fails the tests until those files follow.
 - **Saves**: an override reaches the server, the client and Mine generation alike. The Mine cache
   name carries a hash of the overrides, so new values get freshly generated Mines; saves are not
   converted, so use `?reset` after switching presets.

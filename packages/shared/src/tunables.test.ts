@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anyLength,
   assertKnownOverrides,
   DIG_CURVE,
   envKeyPart,
@@ -35,6 +36,28 @@ describe('withOverrides', () => {
     );
     expect(() => withOverrides('CURVE', defaults, { DMD_CURVE__ROCK_GROWTH: '' })).toThrow('expected a number');
     expect(() => withOverrides('CURVE', defaults, { DMD_CURVE__COLUMNS: '2,3' })).toThrow('DMD_CURVE__COLUMNS');
+  });
+
+  it('stops on an empty array, naming the variable', () => {
+    expect(() => withOverrides('CURVE', defaults, { DMD_CURVE__COLUMNS: '[]' })).toThrow(
+      'DMD_CURVE__COLUMNS="[]": expected 2 numbers',
+    );
+  });
+
+  it('stops on an array whose length differs from the default, naming the variable and length', () => {
+    expect(() => withOverrides('CURVE', defaults, { DMD_CURVE__COLUMNS: '[1]' })).toThrow(
+      'DMD_CURVE__COLUMNS="[1]": expected 2 numbers',
+    );
+    expect(() => withOverrides('CURVE', defaults, { DMD_CURVE__COLUMNS: '[1,2,3]' })).toThrow('expected 2 numbers');
+  });
+
+  it('lets an anyLength() array take any non-empty length', () => {
+    const loose = { columns: anyLength([2, 3]) };
+    expect(withOverrides('CURVE', loose, { DMD_CURVE__COLUMNS: '[7]' })).toEqual({ columns: [7] });
+    expect(withOverrides('CURVE', loose, { DMD_CURVE__COLUMNS: '[1,2,3]' })).toEqual({ columns: [1, 2, 3] });
+    expect(() => withOverrides('CURVE', loose, { DMD_CURVE__COLUMNS: '[]' })).toThrow(
+      'DMD_CURVE__COLUMNS="[]": expected at least 1 number',
+    );
   });
 });
 
@@ -77,6 +100,9 @@ describe('assertKnownOverrides', () => {
       'DMD_LAYOUT__ENTRY_COLUMNS="3,4": expected a JSON array of numbers',
     );
     expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '["3"]' })).toThrow('DMD_LAYOUT__ENTRY_COLUMNS');
+    expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '[]' })).toThrow(
+      'DMD_LAYOUT__ENTRY_COLUMNS="[]": expected at least 1 number',
+    );
   });
 
   it('only checks: the tunables keep their values', () => {

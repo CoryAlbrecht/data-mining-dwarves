@@ -1,6 +1,6 @@
 import { rockSize } from './digging.ts';
 import { portTechAt, type PortTechId } from './network.ts';
-import { overridesHash, tunable } from './tunables.ts';
+import { anyLength, overridesHash, tunable } from './tunables.ts';
 
 /**
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
@@ -42,8 +42,11 @@ export const LAYOUT = tunable('LAYOUT', {
   forkLeftChance: 0.5,
   /** Chance the first producing Device goes on the left wall (they alternate from there). */
   firstSideLeftChance: 0.5,
-  /** Columns of the bottom Wall the Entry can take (any under fork() are skipped). */
-  entryColumns: [2, 3, 4, 5],
+  /**
+   * Columns of the bottom Wall the Entry can take (any under fork() are skipped). A candidate list,
+   * so an override may hold any number of columns.
+   */
+  entryColumns: anyLength([2, 3, 4, 5]),
   /** A buried Device holds one rock's bytes for every this many cells of footprint, rounded up. */
   deviceCellsPerRock: 2,
 } as const);
