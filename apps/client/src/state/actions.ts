@@ -18,6 +18,7 @@ import {
   TAP_DAMAGE,
   type Block,
   type Direction,
+  type LevelDef,
   type Loot,
 } from '@dmd/shared';
 import { api } from '../api/client.ts';
@@ -673,6 +674,26 @@ export function ensureStartingDwarf() {
     dwarves.value = [{ id: 1, level: 1, depth: first.def.depth, pos: arrivalCell(first.def), target: null, ...STOP }];
     selectedDwarf.value = 1;
   }
+}
+
+/**
+ * A brand-new game on Mine `def` alone: one L1 dwarf at its Entry, no bytes, chips or Device
+ * Levels. For headless runs (scripts/pace-sim.ts); the game itself starts from a save or loadLevel.
+ */
+export function startFresh(def: LevelDef) {
+  batch(() => {
+    levels.value = [makeLevelState(def)];
+    dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
+    dwarvesBought.value = 0;
+    inventory.value = {};
+    deviceLevels.value = {};
+    bytes.value = 0;
+    lifetimeBytes.value = 0;
+    selectedDwarf.value = 1;
+    dialogSubject.value = null;
+    message.value = null;
+    loading.value = false;
+  });
 }
 
 /**

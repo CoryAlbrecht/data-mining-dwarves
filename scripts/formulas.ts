@@ -32,6 +32,7 @@ import {
   monsterChipCount,
   monsterFor,
   MONSTERS,
+  PACE_SIM,
   PORT_TECHS,
   PART_PACE,
   placeOf,
@@ -361,6 +362,24 @@ export function tables(): Table[] {
         ],
         ['Collect minimum', `${ECONOMY.minCollect} B`, '`ECONOMY.minCollect` in `packages/shared/src/devices.ts`'],
         ['Dev fast-forward', '`?speed=N` multiplies every tick, except held-key walking (real time)', '`SPEED` in `apps/client/src/state/loop.ts`'],
+      ],
+    ),
+  );
+
+  const pace = (key: keyof typeof PACE_SIM) => `\`PACE_SIM.${key}\` in \`packages/shared/src/pace.ts\``;
+  add(
+    'pace-sim',
+    table(
+      ['Simulated player', 'Time', 'Source'],
+      [
+        ['Tap an Item', `${PACE_SIM.itemTapMs} ms`, pace('itemTapMs')],
+        ['Tap a Monster (once)', `${PACE_SIM.monsterTapMs} ms`, pace('monsterTapMs')],
+        ['Collect a Buffer', `${PACE_SIM.collectMs} ms`, pace('collectMs')],
+        ['fork() a dwarf', `${PACE_SIM.forkMs} ms`, pace('forkMs')],
+        ['Upgrade a Device', `${PACE_SIM.upgradeMs} ms`, pace('upgradeMs')],
+        ['Send a dwarf to a target, or to merge', `${PACE_SIM.sendMs} ms`, pace('sendMs')],
+        ['Keep a moved-aside dwarf off its target', `${fmt(PACE_SIM.benchMs / 1000)} s`, pace('benchMs')],
+        ['Stop a run ("did not finish") after', `${fmt(PACE_SIM.capSeconds / 3600)} h of game time`, pace('capSeconds')],
       ],
     ),
   );

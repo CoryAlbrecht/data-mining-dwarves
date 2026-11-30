@@ -17,6 +17,9 @@ Every formula and tunable number in the game, as the code has it today. Terms ar
   depth and on average, the Rock curve median, rocks, holes, Monsters, encrypted bit-rocks,
   producing Devices, chips per producing Device and byte-loot share. Use it before and after any
   generation change, and for every number a ticket promises.
+- **Time a Mine** with `npm run pace-sim -- [from] [to] [--strategy name] [--log]` (default
+  depth 1, all four strategies): how long an active player takes to dig out each Mine's port, and
+  the dwarves on hand then. See [Pace simulator](#pace-simulator).
 
 Notation: `^` is a power, `·` is multiplication, `U(a–b)` is a uniform random draw between a and b,
 and `ceil`, `floor`, `round` round as usual. "Depth" is a Mine's global number, counted from 1. "C1"
@@ -35,9 +38,9 @@ To try other numbers without editing code, set an env override and restart `npm 
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_MONSTERS__KERNEL_PANIC__BOUNTY=1200`.
   Only numbers can be overridden, and arrays of numbers as JSON (`DMD_LAYOUT__ENTRY_COLUMNS=[3,4]`).
   The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LAYOUT`, `LOOT`, `MONSTER_SPAWN`,
-  `MONSTERS`, `PART_PACE` and `ROCK_CURVE`. A new one is declared with `tunable()` from
+  `MONSTERS`, `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. A new one is declared with `tunable()` from
   [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the same rule.
-- **Where**: `npm run dev` and `npm run mine-stats` load `config/.env.development`, then
+- **Where**: `npm run dev`, `npm run mine-stats` and `npm run pace-sim` load `config/.env.development`, then
   `config/.env`; the first file to set a name wins, and a variable already in the shell beats both.
   The production runs (`npm run build`, `npm start -w @dmd/server`) load only `config/.env`: keep
   it empty so production plays the defaults. Presets go in `config/presets/`, and
@@ -658,6 +661,64 @@ Buffer and leaves the remainder in the Buffer). Dwarves don't dig while the game
 
 Bytes are displayed with 1024-based units (`1536 → "1.5 kB"`), in
 `apps/client/src/game/format.ts`.
+
+### Pace simulator
+
+`npm run pace-sim` ([`scripts/pace-sim.ts`](../scripts/pace-sim.ts)) plays a Mine as an active
+player would and reports how long the port took to dig out. It runs the real client game loop and
+actions in Node, on Mines from the server's generator, in fixed `CLOCK.tickMs` steps, so a run is
+deterministic for a depth and a set of overrides. Each Mine starts fresh: one L1 dwarf, no bytes
+or chips, every Device at Level 1. A run stops at the cap below and reports "did not finish". The
+target for Mine 1 is about 60 minutes, ending with two L3 dwarves or one L4; the simulator reports
+numbers and doesn't check them against it.
+
+The player does one thing at a time while the game keeps ticking, each taking the time below, and
+always does the first thing it can, in this order:
+
+1. send idle dwarves to work, strongest first, by the strategy;
+2. merge two idle dwarves of the same Level (one walks onto the other);
+3. fork() a dwarf whenever it can afford one;
+4. tap an exposed Monster;
+5. collect a Buffer that is full, or that pays for the next fork();
+6. tap an Item to pick it up;
+7. upgrade a Device with chips: fork() first, then the highest-output Device. Port upgrades,
+   Duplex and cron jobs are skipped.
+
+An action takes effect when the player starts it; its time is how long before the player can start
+the next one. A dwarf is idle when it is neither walking nor mining what the player last sent it
+to (a dwarf that has moved on to whatever is next to it, as the game does, counts as idle). Two
+idle dwarves of the same Level are kept for step 2 rather than sent to work, so they merge as soon
+as both are idle. An idle dwarf with nothing it can reach takes over from a weaker dwarf: the
+weaker one is moved to the nearest free cell out of the way and kept off its target for
+`benchMs`. Without that, a weak dwarf mining the port from the only cell under it can hold up the
+whole Mine.
+
+The strategies (ties go to the lowest cell index; every strategy taps exposed Monsters):
+
+- `nearest`: the closest minable cell by walking distance.
+- `port-rush`: the next cell on the cheapest dig path to the port, where a bit-rock costs its
+  remaining bytes and holes and Monsters cost nothing. Extra dwarves take cells next to that path.
+- `hardware-first`: the same toward the nearest buried Device, until none are left, then
+  `port-rush`. A buried goal's distance counts the cells to walk or dig through to reach it.
+- `monster-hunter`: the same toward the nearest Monster that is not exposed yet; when none are
+  left, `nearest`.
+
+<!-- pace-sim -->
+| Simulated player | Time | Source |
+| --- | --- | --- |
+| Tap an Item | 500 ms | `PACE_SIM.itemTapMs` in `packages/shared/src/pace.ts` |
+| Tap a Monster (once) | 250 ms | `PACE_SIM.monsterTapMs` in `packages/shared/src/pace.ts` |
+| Collect a Buffer | 500 ms | `PACE_SIM.collectMs` in `packages/shared/src/pace.ts` |
+| fork() a dwarf | 500 ms | `PACE_SIM.forkMs` in `packages/shared/src/pace.ts` |
+| Upgrade a Device | 500 ms | `PACE_SIM.upgradeMs` in `packages/shared/src/pace.ts` |
+| Send a dwarf to a target, or to merge | 1000 ms | `PACE_SIM.sendMs` in `packages/shared/src/pace.ts` |
+| Keep a moved-aside dwarf off its target | 30 s | `PACE_SIM.benchMs` in `packages/shared/src/pace.ts` |
+| Stop a run ("did not finish") after | 4 h of game time | `PACE_SIM.capSeconds` in `packages/shared/src/pace.ts` |
+
+Output is one row per depth and strategy: the time to the port (`mm:ss`), the dwarves on hand,
+dwarves bought from fork(), bytes earned, and how busy the player was (share of the time spent
+doing things). `--log` adds a timeline of forks, merges, upgrades, Devices uncovered and Monsters
+squashed.
 
 ---
 

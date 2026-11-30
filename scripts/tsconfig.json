@@ -1,7 +1,10 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    // DOM and Vite's types: pace-sim.ts runs the client's game code (apps/client/src/state), which
+    // is written for the browser. Scripts themselves still run in Node.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"]
   },
   "include": ["*.ts"]
 }
