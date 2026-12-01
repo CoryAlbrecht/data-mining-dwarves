@@ -1,4 +1,5 @@
 import type { PointerEvent } from 'react';
+import { glyphClass } from '../fonts/glyphWidth.ts';
 import { selectDwarf, walkTo } from '../state/actions.ts';
 import { drag, EXIT, selectedDwarf, type Dwarf } from '../state/world.ts';
 
@@ -64,7 +65,7 @@ export function DwarfToken({ d, frames, f }: { d: Dwarf; frames: string[]; f: nu
         e.currentTarget.focus();
       }}
     >
-      <span className="glyph">{glyph}</span>
+      <span className={glyphClass(glyph)}>{glyph}</span>
       <small className="tiny">{d.level}</small>
     </button>
   );
