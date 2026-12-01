@@ -105,12 +105,21 @@ export function walkHeldKey(realDt: number) {
   }
 }
 
-/** Listen for game keys on the whole page. Call once at startup. */
-export function startKeyboard(page: EventTarget = document) {
-  page.addEventListener('keydown', (e) => {
+/** Listen for game keys on the whole page. Call once at startup. Returns a stop function. */
+export function startKeyboard(page: EventTarget = document): () => void {
+  const onKeyDown = (e: Event) => {
     if (handleKey(e as KeyboardEvent)) e.preventDefault();
-  });
-  page.addEventListener('keyup', (e) => handleKeyUp(e as KeyboardEvent));
+  };
+  const onKeyUp = (e: Event) => handleKeyUp(e as KeyboardEvent);
   // Switching windows mid-hold means the key-up never arrives here: stop walking.
-  globalThis.addEventListener?.('blur', () => (held = null));
+  const onBlur = () => (held = null);
+  page.addEventListener('keydown', onKeyDown);
+  page.addEventListener('keyup', onKeyUp);
+  globalThis.addEventListener?.('blur', onBlur);
+  return () => {
+    held = null;
+    page.removeEventListener('keydown', onKeyDown);
+    page.removeEventListener('keyup', onKeyUp);
+    globalThis.removeEventListener?.('blur', onBlur);
+  };
 }

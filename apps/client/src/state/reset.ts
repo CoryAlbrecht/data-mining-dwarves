@@ -72,13 +72,18 @@ async function wipeGameData(b: BrowserData) {
   if (failed) throw failed.reason;
 }
 
+/** Whether this is a dev build whose URL asks for a `?reset`. */
+export function resetAsked(href: string, dev: boolean): boolean {
+  return dev && new URL(href).searchParams.has('reset');
+}
+
 /**
  * If this is a dev build and the URL has `?reset`, wipe the game's data and reload at the same
  * URL without the flag. Returns true when it did, and the caller must not start the game.
  */
 export async function resetIfAsked(href: string, dev: boolean, b: BrowserData): Promise<boolean> {
+  if (!resetAsked(href, dev)) return false;
   const url = new URL(href);
-  if (!dev || !url.searchParams.has('reset')) return false;
   try {
     await wipeGameData(b);
   } finally {

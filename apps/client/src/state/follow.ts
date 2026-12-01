@@ -33,10 +33,13 @@ function reveal() {
   scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'auto' });
 }
 
-/** Watch the Selected dwarf and scroll when it lands in another Mine. Call once at startup. */
-export function startFollowing() {
+/**
+ * Watch the Selected dwarf and scroll when it lands in another Mine. Call once at startup. Returns
+ * a stop function.
+ */
+export function startFollowing(): () => void {
   let last: { id: number; depth: number } | null = null;
-  effect(() => {
+  return effect(() => {
     const id = selectedDwarf.value;
     const d = id === null ? undefined : dwarves.value.find((x) => x.id === id);
     const changedMine = !!d && last?.id === d.id && last.depth !== d.depth;

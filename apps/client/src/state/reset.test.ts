@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeStorage } from './fakeStorage.ts';
-import { resetIfAsked, takeFreshStartNotice, type BrowserData } from './reset.ts';
+import { resetAsked, resetIfAsked, takeFreshStartNotice, type BrowserData } from './reset.ts';
 
 /**
  * A browser with an old game in it: a save, an older save, a non-game key, session keys, IndexedDB
@@ -89,6 +89,12 @@ describe('dev ?reset', () => {
     expect(await resetIfAsked('http://host:5173/?speed=10', true, b.browser)).toBe(false);
     expect(b.store.get('dmd-save-v5')).toBe('{"bytes":99}');
     expect(b.reloads).toEqual([]);
+  });
+
+  it('is asked for only by a dev build with the flag, which boot checks before claiming the game', () => {
+    expect(resetAsked('http://host:5173/?speed=10&reset', true)).toBe(true);
+    expect(resetAsked('http://host:5173/?speed=10', true)).toBe(false);
+    expect(resetAsked('https://game.example/?reset', false)).toBe(false);
   });
 
   it('is ignored in a production build', async () => {
