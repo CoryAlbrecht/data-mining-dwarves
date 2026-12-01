@@ -59,9 +59,9 @@ import {
   underExit,
   type Dwarf,
   type LevelState,
-  type SavedLevel,
   welcomeBack,
 } from './world.ts';
+import type { RestoredMine } from './saveMigrations.ts';
 
 const DIRS: Direction[] = ['up', 'left', 'down', 'right'];
 
@@ -157,12 +157,15 @@ function sayMineFetchFailed(err: unknown, fallback: string) {
   say(mineIdMismatchLine(err, import.meta.env.DEV) ?? fallback);
 }
 
-/** Fetch and append a Mine to the Chain (or restore one from a save). */
-export async function loadLevel(depth: number, saved?: SavedLevel): Promise<boolean> {
+/**
+ * Fetch and append a Mine to the Chain, or restore one from a save. A saved Mine that carries its
+ * LevelDef is built from it with no request; one saved without it is fetched, with the save laid on top.
+ */
+export async function loadLevel(depth: number, saved?: RestoredMine): Promise<boolean> {
   if (levelAt(depth)) return true;
   loading.value = true;
   try {
-    const def = await api.level(depth);
+    const def = saved?.def ?? (await api.level(depth));
     const last = levels.value.at(-1)?.def.depth;
     if (!levelAt(depth) && (last === undefined || last === depth - 1)) {
       levels.value = [...levels.value, makeLevelState(def, saved)];

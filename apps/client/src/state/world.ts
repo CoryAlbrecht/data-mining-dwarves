@@ -60,8 +60,14 @@ export interface LevelState {
   exposed: ReadonlySignal<Set<number>>;
 }
 
+/** A Mine as the save holds it: the LevelDef it was generated with, and its state since. */
 export interface SavedLevel {
   depth: number;
+  /**
+   * The Mine as generated when it was first opened. Restoring builds the Mine from this, so a
+   * change to the generator or its tunables never reaches a Mine already played.
+   */
+  def: LevelDef;
   blocks: Block[];
   devices: DigState[];
   exit: DigState;
@@ -69,6 +75,9 @@ export interface SavedLevel {
   automated: number[];
   port: PortState;
 }
+
+/** A Mine's state since it was generated: everything a SavedLevel holds besides its LevelDef. */
+export type MineProgress = Omit<SavedLevel, 'def'>;
 
 // ── Core state ────────────────────────────────────────────────────────────────
 export const bytes = signal(0);
@@ -170,7 +179,7 @@ export function deviceDef(lvl: LevelState, id: number): DeviceDef {
   return lvl.def.devices[id]!;
 }
 
-export function makeLevelState(def: LevelDef, saved?: SavedLevel): LevelState {
+export function makeLevelState(def: LevelDef, saved?: MineProgress): LevelState {
   const n = def.blocks.length;
   const fits = <T,>(xs: T[] | undefined, len: number): xs is T[] => xs?.length === len;
   const blocks = signal(fits(saved?.blocks, n) ? saved.blocks : def.blocks);
