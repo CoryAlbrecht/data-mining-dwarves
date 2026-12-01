@@ -35,6 +35,9 @@ export default defineConfig({
   // restart `npm run dev`.
   define: { __DMD_ENV__: JSON.stringify(Object.fromEntries(overridesIn(env))) },
   ...(env.VITE_CACHE_DIR ? { cacheDir: env.VITE_CACHE_DIR } : {}),
+  // Fonts stay files under /assets, never data: URLs inlined in the CSS: the production CSP's
+  // font-src is 'self' only (docs/adr/0004-strict-same-origin-csp.md).
+  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   // The signals Babel transform injects `@preact/signals-react/runtime` imports that the dep scanner
   // can't see. Pre-bundle them up front, or Vite re-optimizes mid-load and the page can end up with
   // two copies of signals-core (components then never re-render, e.g. stuck on "No signal.").

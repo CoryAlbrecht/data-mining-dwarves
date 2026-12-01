@@ -10,7 +10,7 @@ and logger middleware a small API needs. The cost is Express's larger ecosystem:
 package has to be replaced by a Hono built-in or a few lines of our own.
 
 CORS is off. The client and the API share one origin (Vite proxies `/api` in dev; in production
-one Hono process is to serve both, once it serves the built client), so the browser's same-origin policy is already the strictest
+one Hono process serves both the built client and the API), so the browser's same-origin policy is already the strictest
 setting, and no other website can call the leaderboard or store from a visitor's browser. If a
 second origin ever needs the API, add `hono/cors` with an explicit allow-list of origins, never a
 wildcard.
