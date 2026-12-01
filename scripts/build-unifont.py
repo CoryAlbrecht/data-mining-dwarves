@@ -101,6 +101,7 @@ def write_wide(font: TTFont, cmap: dict) -> None:
     """
     upm = font['head'].unitsPerEm
     hmtx = font['hmtx']
+    # Unifont's advances are exactly half (upm/2) or full (upm); anything past 3/4 is full.
     ranges: list[list[int]] = []
     for cp in sorted(c for c, g in cmap.items() if hmtx[g][0] > upm * 3 // 4):
         if ranges and ranges[-1][1] == cp - 1:

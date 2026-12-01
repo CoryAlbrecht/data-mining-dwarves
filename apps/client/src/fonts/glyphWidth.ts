@@ -15,9 +15,9 @@ function isWideCodePoint(cp: number): boolean {
 }
 
 /**
- * The class for a board glyph's span: `glyph`, plus `glyph-wide` when Unifont draws every
- * character of it full-width. The board stretches glyphs 2× to fill a square cell (Unifont's usual
- * glyph is half-width, 8×16); a full-width one already fills it, so CRT levels skip the stretch.
+ * The class for a Mine cell's glyph span: `glyph`, plus `glyph-wide` when Unifont draws every
+ * character of it full-width. The Mine grid stretches glyphs 2× to fill a square cell (Unifont's
+ * usual glyph is half-width, 8×16); a full-width one already fills it, so CRT levels skip the stretch.
  */
 export function glyphClass(glyph: string): string {
   const cps = [...glyph].map((c) => c.codePointAt(0)!);

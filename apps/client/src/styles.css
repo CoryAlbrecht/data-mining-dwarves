@@ -262,7 +262,7 @@ button { font: inherit; color: inherit; }
 .game-dialog .panel { position: relative; padding: 14px; gap: 8px; }
 .game-dialog .muted { color: var(--ink-dim); }
 .game-dialog h3 { padding-right: 2.2em; } /* room for ✕ */
-/* A Bug's glyph at about the size the board draws it: Unifont's half-width glyphs (⇄, ⍼…) blur into
+/* A Bug's glyph at about the size the board draws it: Unifont's half-width glyphs (⇄, ∞…) blur into
    other shapes at heading size. */
 .game-dialog .bug-glyph { font-size: 2.5em; line-height: 1; vertical-align: middle; }
 .welcome-back h3 { padding-right: 0; } /* no ✕: the button closes it */
