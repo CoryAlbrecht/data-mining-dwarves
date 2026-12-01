@@ -163,7 +163,7 @@ function BugDetails({ lvl, cell }: { lvl: LevelState; cell: number }) {
   return (
     <>
       <h3>
-        {bug.glyph} {bug.name} · L{b.level}
+        <span className="bug-glyph">{bug.glyph}</span> {bug.name} · L{b.level}
       </h3>
       <p className="muted">{bug.description}</p>
     </>
