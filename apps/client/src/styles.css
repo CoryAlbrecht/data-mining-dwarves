@@ -299,7 +299,9 @@ button { font: inherit; color: inherit; }
   position: relative;
   font-family: var(--crt-face), 'DMD Unifont', 'Noto Emoji', monospace;
   font-variant-emoji: text;
-  text-shadow: 0 0 2px var(--phosphor), 0 0 8px color-mix(in srgb, var(--phosphor) 40%, transparent);
+  /* The glow takes each element's own color, so dim text gets a dim glow: a bright glow round dim
+     text outshines the letters and blurs them (#125). */
+  text-shadow: 0 0 2px currentColor, 0 0 8px color-mix(in srgb, currentColor 40%, transparent);
   background: radial-gradient(ellipse at center, #0b1a0e 0%, #050a06 85%);
 }
 .theme-crt button { font-family: inherit; }
