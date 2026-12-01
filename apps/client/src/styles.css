@@ -125,12 +125,13 @@ button { font: inherit; color: inherit; }
 .cell { cursor: pointer; color: var(--ink-dim); }
 .cell-lit { color: var(--ink); }
 .cell-item .glyph { color: var(--gold); }
-/* An Item is a button (Tab, Enter, Space) filling its cell; it shows a ring when focused. */
-.item {
+/* An Item or a Bug is a button (Tab, Enter, Space) filling its cell; it shows a ring when focused. */
+.item, .bug {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   padding: 0; border: 0; background: none; font-size: inherit; cursor: pointer;
 }
-.item:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.bug { color: inherit; font-family: inherit; }
+.item:focus-visible, .bug:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 /* A producing Device fills like a tank: --fill is this cell's share (0..1), eased between ticks. */
 @property --fill { syntax: '<number>'; inherits: false; initial-value: 0; }
 .cell-hardware {
@@ -145,6 +146,29 @@ button { font: inherit; color: inherit; }
 .cell-label .glyph { font-size: 34cqh; letter-spacing: -0.02em; line-height: 32cqh; text-align: center; }
 .cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
 
+/* Floating labels over a fight (+2 chips, −1 Lv, Hold, Fumble!): they rise and fade over
+   FLOATER_SECONDS (state/actions.ts), stacking upwards when several share a cell. */
+.cell-floating { overflow: visible; z-index: 5; }
+.floater {
+  position: absolute;
+  left: 50%;
+  bottom: calc(60% + var(--stack, 0) * 1.2em);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: max(11px, 28cqh);
+  font-weight: bold;
+  color: var(--gold);
+  text-shadow: 0 0 3px #000, 0 0 1px #000;
+  pointer-events: none;
+  animation: float-up 1.5s ease-out forwards;
+}
+@keyframes float-up {
+  0% { opacity: 0; translate: 0 30%; }
+  15% { opacity: 1; translate: 0 0; }
+  70% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -60%; }
+}
+
 /* Dig bar: along the top edge (clear of the tiny number), shrinking to the left as the bytes run down. */
 .dig-bar {
   position: absolute;
@@ -156,7 +180,7 @@ button { font: inherit; color: inherit; }
   pointer-events: none;
 }
 
-/* Tiny number: a bit-rock's Level, a Device's Level, a monster's HP, a dwarf's Level. */
+/* Tiny number: a bit-rock's Level, a Device's Level, a Bug's Level, a dwarf's Level. */
 .tiny {
   position: absolute;
   right: 1px;
@@ -238,6 +262,9 @@ button { font: inherit; color: inherit; }
 .game-dialog .panel { position: relative; padding: 14px; gap: 8px; }
 .game-dialog .muted { color: var(--ink-dim); }
 .game-dialog h3 { padding-right: 2.2em; } /* room for ✕ */
+/* A Bug's glyph at about the size the board draws it: Unifont's half-width glyphs (⇄, ⍼…) blur into
+   other shapes at heading size. */
+.game-dialog .bug-glyph { font-size: 2.5em; line-height: 1; vertical-align: middle; }
 .welcome-back h3 { padding-right: 0; } /* no ✕: the button closes it */
 .welcome-back ul { margin: 0; padding-left: 1.2em; font-size: 0.8rem; display: grid; gap: 2px; }
 .dialog-close {
@@ -276,7 +303,7 @@ button { font: inherit; color: inherit; }
   background: radial-gradient(ellipse at center, #0b1a0e 0%, #050a06 85%);
 }
 .theme-crt button { font-family: inherit; }
-.theme-crt .wall, .theme-crt .cell { font-family: 'DMD Unifont', var(--crt-face), monospace; }
+.theme-crt .wall, .theme-crt .cell, .theme-crt .bug-glyph { font-family: 'DMD Unifont', var(--crt-face), monospace; }
 .theme-crt .tiny, .theme-crt .cell-label .glyph { font-family: var(--crt-face), 'DMD Unifont', monospace; }
 .theme-crt .cell-label .glyph { font-size: 40cqh; }
 .theme-crt .wall .glyph.port-label { font-family: var(--crt-face), 'DMD Unifont', monospace; font-size: min(40cqh, calc(180cqw / var(--chars))); }

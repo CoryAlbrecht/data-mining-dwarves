@@ -1,6 +1,9 @@
 import { batch } from '@preact/signals-react';
 import {
   bufferCap,
+  bugChipCount,
+  bugTurn,
+  combat,
   chipName,
   chipsToUpgrade,
   CRON_CHIP,
@@ -9,14 +12,19 @@ import {
   dwarfPrice,
   ECONOMY,
   FORGE_ID,
+  getBug,
   getDeviceModel,
-  MONSTERS,
+  isRevealedBug,
+  mineChipPool,
   neighbor,
+  neighbors,
   nextPortTech,
   portCapacity,
   portTech,
-  TAP,
   type Block,
+  type BugAttack,
+  type BugBlock,
+  type HiddenBug,
   type Direction,
   type LevelDef,
   type Loot,
@@ -45,6 +53,7 @@ import {
   message,
   selectedDwarf,
   dialogSubject,
+  floaters,
   underExit,
   type Dwarf,
   type LevelState,
@@ -176,10 +185,15 @@ function freeDiggers(lvl: LevelState, matches: (target: number) => boolean) {
   }
 }
 
+/** A Bug that hid in a rock, now in the open: stunned, standing on the rock's loot. */
+function revealBug(bug: HiddenBug, loot: Loot): Block {
+  return { kind: 'bug', ...bug, revealed: true, stunned: true, item: loot };
+}
+
 /**
  * Remove `amount` bytes from what's being mined: a rock cell, a buried Device (via any of its
- * cells), or EXIT (the port). Breaking a rock leaves its loot as an item; a Device or port is
- * uncovered all at once.
+ * cells), or EXIT (the port). Breaking a rock leaves its loot as an item, under the Bug if one hid
+ * in it; a Device or port is uncovered all at once.
  */
 export function dig(lvl: LevelState, target: number, amount: number) {
   batch(() => {
@@ -207,8 +221,9 @@ export function dig(lvl: LevelState, target: number, amount: number) {
       if (remaining > 1e-9) {
         setBlock(lvl, target, { ...b, remaining });
       } else {
-        setBlock(lvl, target, { kind: 'item', loot: b.loot });
+        setBlock(lvl, target, b.bug ? revealBug(b.bug, b.loot) : { kind: 'item', loot: b.loot });
         freeDiggers(lvl, (t) => t === target);
+        if (b.bug) say(`A ${getBug(b.bug.species).name} crawls out of the rubble, stunned!`);
       }
       return;
     }
@@ -236,6 +251,41 @@ export function dig(lvl: LevelState, target: number, amount: number) {
 const STOP = { path: [], goal: null };
 
 /**
+ * One Bug turn in this Mine, after a dwarf's completed step there (DESIGN.md "Moving dwarves").
+ * Bugs on the `skip` cells fought during the step and sit this turn out. Returns the attacks Bugs
+ * made instead of stepping into a dwarf.
+ */
+function takeBugTurn(lvl: LevelState, skip: ReadonlySet<number>): BugAttack[] {
+  const { depth, width, height } = lvl.def;
+  const here = dwarves.value.filter((d) => d.depth === depth).map((d) => d.pos);
+  const { blocks, attacks } = bugTurn({ blocks: lvl.blocks.value, width, height }, here, skip);
+  lvl.blocks.value = blocks;
+  return attacks;
+}
+
+/**
+ * After dwarf `id` completes a step onto its cell in `lvl` (merges too): it attacks every Bug next
+ * to it in cell-index order, then the Bugs that did not fight take their turn, and each Bug attack
+ * from that turn is fought (DESIGN.md "Bugs and combat").
+ */
+function afterStep(lvl: LevelState, id: number) {
+  const { width, height, depth } = lvl.def;
+  const pos = getDwarf(id)!.pos;
+  const foughtBugs = new Set<number>();
+  for (const n of neighbors(pos, width, height).sort((a, b) => a - b)) {
+    if (!getDwarf(id)) break; // crashed
+    const b = lvl.blocks.value[n];
+    if (!isRevealedBug(b)) continue;
+    foughtBugs.add(n);
+    fight(lvl, id, n, 'dwarf');
+  }
+  for (const attack of takeBugTurn(lvl, foughtBugs)) {
+    const target = dwarfAt(depth, attack.dwarf);
+    if (target) fight(lvl, target.id, attack.bug, 'bug');
+  }
+}
+
+/**
  * Try to step dwarf `id` into adjacent cell `n`. A rock or buried Device in the way gets mined
  * instead; a same-level dwarf merges; an item is picked up. Returns true if the dwarf moved.
  */
@@ -249,9 +299,9 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
     updateDwarf(id, { ...STOP, target: n });
     return false;
   }
-  if (b?.kind === 'monster') {
+  if (b?.kind === 'bug') {
     updateDwarf(id, STOP);
-    say(`A ${MONSTERS[b.monster].name} is in the way. Tap it to fight!`);
+    if (b.revealed) fight(lvl, id, n, 'dwarf'); // a bump: no Bug turn
     return false;
   }
   if (b?.kind === 'device') {
@@ -271,8 +321,9 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
         .filter((x) => x.id !== id)
         .map((x) => (x.id === other.id ? { ...x, level: x.level + 1, target: null, ...STOP } : x));
       if (selectedDwarf.value === id) selectedDwarf.value = other.id;
+      say(`Merged into an L${d.level + 1} dwarf!`);
+      afterStep(lvl, other.id);
     });
-    say(`Merged into an L${d.level + 1} dwarf!`);
     return true;
   }
   if (!isWalkable(b)) return false;
@@ -280,6 +331,7 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
   batch(() => {
     updateDwarf(id, { pos: n, target: null, ...(fromPath ? { path: d.path.slice(1) } : STOP) });
     pickUpItem(lvl, n);
+    afterStep(lvl, id);
   });
   return true;
 }
@@ -333,12 +385,13 @@ export function reachGoal(id: number) {
   }
   const adjacent = DIRS.some((dir) => neighbor(d.pos, dir, lvl.def.width, lvl.def.height) === d.goal);
   updateDwarf(id, adjacent && isMinable(lvl, d.goal) ? { target: d.goal, goal: null } : { goal: null });
+  if (adjacent && lvl.blocks.value[d.goal]?.kind === 'bug') stepInto(id, d.goal, false); // dropped on a Bug: bump it
 }
 
 /**
  * Drag-and-drop. Dropped on a hole: walk there. On a same-level dwarf: merge. On a rock or
- * buried Device: walk next to it and mine. On the port's stretch of Wall: walk under it and dig
- * (or go through).
+ * buried Device: walk next to it and mine. On a Bug: walk next to it and attack it. On the port's
+ * stretch of Wall: walk under it and dig (or go through).
  */
 export function walkTo(id: number, depth: number, dest: number) {
   const d = getDwarf(id);
@@ -358,7 +411,7 @@ export function walkTo(id: number, depth: number, dest: number) {
   if (dest === EXIT) {
     goal = EXIT;
     isDest = (c) => underExit(lvl.def, c);
-  } else if (isMinable(lvl, dest)) {
+  } else if (isMinable(lvl, dest) || destBlock?.kind === 'bug') {
     goal = dest;
     // For a buried Device, standing next to any of its cells will do.
     const targets =
@@ -499,22 +552,130 @@ function travelUp(id: number): boolean {
   return true;
 }
 
+// ── Fighting Bugs ─────────────────────────────────────────────────────────────
+/** Where fight dice come from: Math.random live; tests and the pace simulator pass their own. */
+let combatRandom: () => number = Math.random;
+
+/** Roll fights with `rng` (uniform 0–1) from now on. */
+export function setCombatRandom(rng: () => number) {
+  combatRandom = rng;
+}
+
+/** Dwarves in a fight since takeFought last asked about them. Input state for held keys, not game state. */
+const fought = new Set<number>();
+
+/** Was dwarf `id` in a fight since the last call for it? Answers once, then forgets. */
+export function takeFought(id: number): boolean {
+  return fought.delete(id);
+}
+
+/** Real seconds a floating label stays on screen (styles.css times its float to match). */
+export const FLOATER_SECONDS = 1.5;
+let nextFloater = 1;
+
+/** Float `text` over a cell of the Mine at `depth`. */
+function float(depth: number, cell: number, text: string) {
+  floaters.value = [...floaters.value, { id: nextFloater++, depth, cell, text, ttl: FLOATER_SECONDS }];
+}
+
+/** Let `realDt` real seconds pass for the floating labels; the expired ones go. */
+export function ageFloaters(realDt: number) {
+  if (floaters.value.length === 0) return;
+  floaters.value = floaters.value.map((f) => ({ ...f, ttl: f.ttl - realDt })).filter((f) => f.ttl > 1e-9);
+}
+
+/**
+ * The Bug on `cell` is defeated: it pays bugChipCount(`level`) of its chip into the inventory and
+ * leaves the Item it stood on. A Bug migrated from a save made before Bugs carried a chip has none:
+ * it pays one drawn from its Mine's local chip pool, the one encrypted bit-rocks use.
+ */
+function defeatBug(lvl: LevelState, cell: number, level: number): { chips: number; chip: string } {
+  const bug = lvl.blocks.value[cell] as BugBlock;
+  const pool = mineChipPool(lvl.def.depth);
+  const chip = bug.chip ?? pool[Math.min(pool.length - 1, Math.floor(combatRandom() * pool.length))]!;
+  const chips = bugChipCount(level);
+  addChips(chip, chips);
+  setBlock(lvl, cell, bug.item ? { kind: 'item', loot: bug.item } : { kind: 'empty' });
+  return { chips, chip };
+}
+
+/**
+ * Dwarf `id` loses a Level. At Level 1 it crashes instead: it is removed, its Network-port place
+ * is freed and it is no longer selected. If it was the last dwarf anywhere, a free L1 dwarf boots
+ * up at the Entry of the Computer's first Mine. Returns what to add to the status message.
+ */
+function loseLevel(id: number): string {
+  const d = getDwarf(id)!;
+  if (d.level > 1) {
+    updateDwarf(id, { level: d.level - 1 });
+    return '';
+  }
+  dwarves.value = dwarves.value.filter((x) => x.id !== id);
+  if (selectedDwarf.value === id) selectedDwarf.value = null;
+  const above = levelAt(d.depth - 1);
+  if (above) above.port.value = { ...above.port.value, passed: Math.max(0, above.port.value.passed - 1) };
+  const first = levels.value[0];
+  if (dwarves.value.length > 0 || !first) return ' It crashed! (Core dumped.)';
+  const pos = nearestFree(first, arrivalCell(first.def)) ?? arrivalCell(first.def);
+  dwarves.value = [{ id: d.id + 1, level: 1, depth: first.def.depth, pos, target: null, ...STOP }];
+  selectedDwarf.value = d.id + 1;
+  return ` It crashed! A fresh L1 dwarf reboots at Mine ${first.def.depth}'s Entry.`;
+}
+
+/**
+ * One attack between dwarf `id` and the Bug on `cell` (DESIGN.md "Bugs and combat"); `attacker`
+ * says which side started it and so rolls with advantage. The dwarf stops any walk.
+ */
+function fight(lvl: LevelState, id: number, cell: number, attacker: 'dwarf' | 'bug') {
+  const d = getDwarf(id);
+  const bug = lvl.blocks.value[cell];
+  if (!d || bug?.kind !== 'bug') return;
+  const depth = lvl.def.depth;
+  const name = getBug(bug.species).name;
+  const yours = `your L${d.level} dwarf`;
+  fought.add(id);
+  updateDwarf(id, STOP);
+  const byDwarf = attacker === 'dwarf';
+  const result = byDwarf ? combat(d.level, bug.level, combatRandom) : combat(bug.level, d.level, combatRandom);
+
+  if (result === 'hold') {
+    float(depth, byDwarf ? cell : d.pos, 'Hold');
+    say(byDwarf ? `The ${name} holds off ${yours}.` : `${capital(yours)} holds off the ${name}.`);
+    return;
+  }
+  if (result === 'fumble') float(depth, byDwarf ? d.pos : cell, 'Fumble! −1 Lv');
+  if ((result === 'win') === byDwarf) {
+    // The Bug loses: beaten by the dwarf, or fumbling its own attack.
+    if (result === 'fumble' && bug.level > 1) {
+      setBlock(lvl, cell, { ...bug, level: bug.level - 1 });
+      say(`The ${name} trips over its own stack trace: down to L${bug.level - 1}.`);
+      return;
+    }
+    const { chips, chip } = defeatBug(lvl, cell, bug.level);
+    float(depth, cell, `+${chips} chips`);
+    const paid = `+${chips} × ${chipName(chip)}`;
+    say(result === 'win' ? `${capital(yours)} squashed the ${name}! ${paid}.` : `The ${name} segfaults on its own attack! ${paid}.`);
+    return;
+  }
+  // The dwarf loses: beaten by the Bug, or fumbling its own attack.
+  if (result === 'win') float(depth, d.pos, '−1 Lv');
+  const lead = result === 'win' ? `The ${name} bites ${yours}: −1 Lv.` : `${capital(yours)} fumbles against the ${name}: −1 Lv.`;
+  say(lead + loseLevel(id));
+}
+
+function capital(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 // ── Tapping ───────────────────────────────────────────────────────────────────
-/** Tap a cell: pick up an Item, fight a monster, or use a Device spot (collect / upgrade / details). */
+/** Tap a cell: pick up an Item, show a Bug's info card, or use a Device spot (collect / upgrade / details). */
 export function tapCell(depth: number, i: number) {
   const lvl = levelAt(depth);
   const b = lvl?.blocks.value[i];
   if (!lvl || !b) return;
-  if (b.kind === 'monster') {
-    if (!lvl.exposed.value.has(i)) return;
-    if (b.hp > TAP.damage) setBlock(lvl, i, { ...b, hp: b.hp - TAP.damage });
-    else {
-      const m = MONSTERS[b.monster];
-      earn(m.bounty);
-      if (b.loot) grantLoot(b.loot, `Squashed a ${m.name}! +${formatBytes(m.bounty)}, and it dropped`);
-      else say(`Squashed a ${m.name}! +${formatBytes(m.bounty)}`);
-      setBlock(lvl, i, { kind: 'empty' });
-    }
+  if (b.kind === 'bug') {
+    // A tap never attacks: it only shows what the Bug is.
+    if (b.revealed) dialogSubject.value = { kind: 'bug', depth, cell: i };
     return;
   }
   if (b.kind === 'device') {

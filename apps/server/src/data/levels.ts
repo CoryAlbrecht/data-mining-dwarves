@@ -1,4 +1,8 @@
 import {
+  BUG_SPAWN,
+  bugLevelFor,
+  bugSeed,
+  bugSpecies,
   buriedDeviceSize,
   byteLoot,
   chipCount,
@@ -12,7 +16,7 @@ import {
   encryptedLevel,
   FORGE_ID,
   forkChipCount,
-  localChipPool,
+  mineChipPool,
   FORK_FOOTPRINT,
   hardwareFor,
   holeChance,
@@ -22,20 +26,15 @@ import {
   MINE_HEIGHT,
   MINE_WIDTH,
   mineSeed,
-  monsterChipCount,
-  monsterFor,
-  monsterStrength,
-  MONSTER_SPAWN,
   mulberry32,
-  nextPortTech,
   placeOf,
   portSeed,
   portSize,
+  portTechChipsFor,
   portWidth,
   rockLevelCounts,
   rockMedian,
   rockSize,
-  startTech,
   type Block,
   type DeviceDef,
   type DeviceRole,
@@ -43,6 +42,7 @@ import {
   type LevelGlyphs,
   type LevelTheme,
   type Loot,
+  type RockBlock,
 } from '@dmd/shared';
 
 const W = MINE_WIDTH;
@@ -119,6 +119,17 @@ function placeDevice(blocks: Block[], d: DeviceDef) {
   }
 }
 
+const pickWith = <T>(rand: () => number, xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
+
+/** Shuffle `xs` in place with `rand`. */
+function shuffleWith<T>(rand: () => number, xs: T[]): T[] {
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [xs[i], xs[j]] = [xs[j]!, xs[i]!];
+  }
+  return xs;
+}
+
 /**
  * Deterministically generate a Mine. The same depth always yields the same Mine, which keeps
  * leaderboard runs comparable and lets the client cache Mines offline.
@@ -126,14 +137,8 @@ function placeDevice(blocks: Block[], d: DeviceDef) {
 export function generateLevel(depth: number): LevelDef {
   const seed = mineSeed(depth);
   const rand = mulberry32(seed);
-  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
-  const shuffle = <T>(xs: T[]): T[] => {
-    for (let i = xs.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [xs[i], xs[j]] = [xs[j]!, xs[i]!];
-    }
-    return xs;
-  };
+  const pick = <T>(xs: readonly T[]): T => pickWith(rand, xs);
+  const shuffle = <T>(xs: T[]): T[] => shuffleWith(rand, xs);
 
   const place = placeOf(depth);
   const median = rockMedian(depth);
@@ -198,24 +203,13 @@ export function generateLevel(depth: number): LevelDef {
   }
 
   // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Port
-  // technology chips. Encrypted bit-rocks and Monsters draw from them, a producing Device's chip
-  // twice as likely as fork() or a Port technology chip.
+  // technology chips. Encrypted bit-rocks and Bugs draw from them (mineChipPool), a producing
+  // Device's chip twice as likely as fork() or a Port technology chip.
   const deviceIds = hardware.map((d) => d.id);
-  const tech = startTech(place.computer);
-  const nextTech = nextPortTech(tech);
-  const portTechChips = [tech, ...(nextTech && depth >= LOOT.nextTechFromDepth ? [nextTech.id] : [])];
-  const localChips = localChipPool(deviceIds, FORGE_ID, portTechChips);
+  const portTechChips = portTechChipsFor(depth);
+  const localChips = mineChipPool(depth);
 
-  // 5. Monsters: a set number on random free cells, never in the bottom 2 rows.
-  const monster = monsterFor(depth);
-  const free = Array.from({ length: (H - MONSTER_SPAWN.clearBottom) * W }, (_, i) => i).filter((i) => !blocks[i]);
-  for (const cell of shuffle(free).slice(0, MONSTER_SPAWN.perMine)) {
-    const hp = monsterStrength(depth, rand());
-    const loot: Loot = { kind: 'chip', chip: pick(localChips), count: monsterChipCount(depth, hp) };
-    blocks[cell] = { kind: 'monster', monster, hp, loot };
-  }
-
-  // 6. Bit-rocks: Levels from a bell curve, easiest at the bottom, hardest at the top, then
+  // 5. Bit-rocks: Levels from a bell curve, easiest at the bottom, hardest at the top, then
   //    each rock has a 50% chance to swap with one up to 2 rows away.
   const rockCells: number[] = [];
   for (let y = H - 1; y >= 0; y--) {
@@ -274,6 +268,17 @@ export function generateLevel(depth: number): LevelDef {
       const loot: Loot = forkCells.has(cell) ? { kind: 'chip', chip: FORGE_ID, count: 1 } : rockLoot(level);
       blocks[cell] = { kind: 'rock', level, size, remaining: size, loot };
     }
+  }
+
+  // 6. Bugs hide in a set number of ordinary bit-rocks, never in the bottom 2 rows, each at its
+  //    rock's Level (capped at 9) and one of that Level's two species. Drawn from their own stream.
+  const bugRand = mulberry32(bugSeed(seed));
+  const lowest = H - BUG_SPAWN.clearBottom;
+  const hideouts = ordinary.filter((cell) => Math.floor(cell / W) < lowest).sort((a, b) => a - b);
+  for (const cell of shuffleWith(bugRand, hideouts).slice(0, BUG_SPAWN.perMine)) {
+    const rock = blocks[cell] as RockBlock;
+    const level = bugLevelFor(rock.level);
+    rock.bug = { species: bugSpecies(level, bugRand()), level, chip: pickWith(bugRand, localChips) };
   }
 
   // 7. Hardness: buried Devices use the second-hardest ordinary Level; the port the hardest. Bigger

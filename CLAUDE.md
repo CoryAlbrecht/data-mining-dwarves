@@ -1,7 +1,7 @@
 # Data Mining Dwarves
 
 A parody idle dig-and-merge game with roguelike touches. Theme: dwarves "data mining" for chips.
-Puns are encouraged everywhere: chip names, monsters, level themes, UI copy.
+Puns are encouraged everywhere: chip names, Bugs, level themes, UI copy.
 
 - Game rules: `docs/DESIGN.md`. Read it before changing a rule.
 - Formulas and tunable numbers: `docs/FORMULAS.md`; the code for them lives in `packages/shared`.

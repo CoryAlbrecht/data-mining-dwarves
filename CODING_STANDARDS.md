@@ -20,7 +20,7 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
   states about what a generated Mine holds needs a test that runs `generateLevel` over depths
   1–200 at least (a Mine's seed comes from its depth, so the sample is depths) and checks the
   Mines it returns. Testing only the formula that picks the number is a finding. A chip count
-  covers every source: ordinary bit-rocks, encrypted bit-rocks and chips from Monsters. What the
+  covers every source: ordinary bit-rocks, encrypted bit-rocks and chips from Bugs. What the
   test asserts depends on the kind of number, as DESIGN.md's "Limits and feel targets" defines:
   - **Limit:** it holds in every sampled Mine, with bounds read from the tunables in
     `packages/shared`, not literal numbers.

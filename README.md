@@ -14,7 +14,7 @@ better performance.
 ```
 apps/client      React 19 + Vite 8 PWA. Most of the gameplay runs here.
 apps/server      Hono API: levels, level art, leaderboards, store.
-packages/shared  Types and game rules (chips, merging, monsters, RNG) used by both apps.
+packages/shared  Types and game rules (chips, merging, Bugs, RNG) used by both apps.
 ```
 
 ## Getting started

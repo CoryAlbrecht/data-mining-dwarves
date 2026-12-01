@@ -1,4 +1,4 @@
-import { bufferCap, getDeviceModel, MONSTERS, secondsToDig, type Block } from '@dmd/shared';
+import { bufferCap, getBug, getDeviceModel, secondsToDig, type Block } from '@dmd/shared';
 import { EXIT, levelIn, type Dwarf, type LevelState } from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
 import { deviceLabels, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
@@ -33,6 +33,8 @@ export interface CellView {
   fill?: number;
   /** An Item lies here: the grid draws a button that picks it up (tap, click, Enter or Space). */
   item?: true;
+  /** A revealed Bug is here: the grid draws a button that opens its info card. */
+  bug?: true;
   /** Dig bar: the fraction (remaining / size) left of what's being dug; set only while a dwarf digs it. */
   digBar?: number;
 }
@@ -77,11 +79,15 @@ export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView
       if (beingDug(lvl, ctx, (t) => t === i)) v.digBar = b.remaining / b.size;
       v.title = `${b.encrypted ? 'Encrypted bit-rock' : 'Bit-rock'}, Level ${b.level}: ${formatBytes(b.remaining)} left (${formatDuration(secondsToDig(1, b.remaining))} for one L1 dwarf)`;
       break;
-    case 'monster':
-      v.glyph = MONSTERS[b.monster].glyph;
-      v.tiny = b.hp;
-      v.title = `${MONSTERS[b.monster].name}: ${MONSTERS[b.monster].pun} Tap to fight.`;
+    case 'bug': {
+      if (!b.revealed) break;
+      const bug = getBug(b.species);
+      v.glyph = bug.glyph;
+      v.tiny = b.level;
+      v.title = `${bug.name}, Level ${b.level}: tap for details`;
+      v.bug = true;
       break;
+    }
     case 'device':
       deviceCell(lvl, b, ctx, v, i);
       break;

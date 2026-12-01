@@ -6,8 +6,8 @@
  *   npm run pace-sim -- 1 1 --strategy port-rush --log one strategy, with a timeline
  *
  * It drives the real client game loop (`tick()`) and actions in Node, on Mines from the server's
- * generator, in fixed CLOCK.tickMs steps, so a run is deterministic for a depth and a config. Each
- * Mine starts fresh: one L1 dwarf, no bytes or chips, every Device at Level 1. A run ends when the
+ * generator, in fixed CLOCK.tickMs steps, with fight dice seeded from the Mine's seed, so a run is
+ * deterministic for a depth and a config. Each Mine starts fresh: one L1 dwarf, no bytes or chips, every Device at Level 1. A run ends when the
  * port is dug out, or after PACE_SIM.capSeconds of game time ("did not finish").
  *
  * The simulated player does one thing at a time while the game keeps ticking, and each thing costs
@@ -15,10 +15,9 @@
  *   1. send idle dwarves to work (by the strategy below)
  *   2. merge two idle dwarves of the same Level: one walks onto the other
  *   3. fork() a dwarf, whenever it can afford one
- *   4. tap exposed Monsters
- *   5. collect a Buffer that is full, or that pays for the next fork()
- *   6. tap Items to pick them up
- *   7. upgrade a Device with chips: fork() first, then the highest-output Device
+ *   4. collect a Buffer that is full, or that pays for the next fork()
+ *   5. tap Items to pick them up
+ *   6. upgrade a Device with chips: fork() first, then the highest-output Device
  * A dwarf is idle when it is not walking and not mining what the player last sent it to. A dwarf
  * that has gone on to mine whatever is next to it, as the game does, still counts as idle.
  *
@@ -27,7 +26,6 @@
  *   port-rush       the next cell on the cheapest dig path to the port (a cell costs its remaining
  *                   bytes); extra dwarves take cells next to that path
  *   hardware-first  the same toward the nearest buried Device, then port-rush
- *   monster-hunter  the same toward the nearest Monster that is not exposed yet, then nearest
  * ("Nearest" for a buried goal counts the cells to walk or dig through to reach it.)
  *
  * Two idle dwarves of the same Level are kept for a merge rather than sent to work, so a merge
@@ -47,6 +45,7 @@ import {
   ECONOMY,
   FORGE_ID,
   getDeviceModel,
+  mulberry32,
   neighbor,
   PACE_SIM,
   type LevelDef,
@@ -58,7 +57,7 @@ import * as A from '../apps/client/src/state/actions.ts';
 import { resetTimers, tick } from '../apps/client/src/state/loop.ts';
 import * as W from '../apps/client/src/state/world.ts';
 
-export const STRATEGIES = ['nearest', 'port-rush', 'hardware-first', 'monster-hunter'] as const;
+export const STRATEGIES = ['nearest', 'port-rush', 'hardware-first'] as const;
 export type Strategy = (typeof STRATEGIES)[number];
 
 export interface PaceEvent {
@@ -82,7 +81,7 @@ export interface PaceResult {
   bytesEarned: number;
   /** Share of the time the player spent doing things, 0–1. */
   busy: number;
-  /** Forks, merges, Devices uncovered and Monsters squashed, in order. */
+  /** Forks, merges and Devices uncovered, in order. */
   events: PaceEvent[];
 }
 
@@ -106,6 +105,7 @@ async function serveAndStart(def: LevelDef) {
 /** Play Mine `def` as an active player with `strategy`, and report how long the port took. */
 export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceResult> {
   await serveAndStart(def);
+  A.setCombatRandom(mulberry32(def.seed));
   const lvl = W.levelAt(def.depth)!;
   const { width, height, depth } = def;
   const cells = width * height;
@@ -175,7 +175,7 @@ export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceR
   /**
    * Cells on the cheapest dig path from the dwarf's reach to the nearest of `goals` (cells, or
    * EXIT), nearest the dwarf first, or null with no way there. A bit-rock costs its remaining bytes;
-   * holes and Monsters (the player taps those) cost nothing. Devices can't be dug through.
+   * holes and Items cost nothing. Devices and Bugs can't be gone through.
    */
   function digPath(dist: Map<number, number>, goals: Set<number>): number[] | null {
     const cost = new Map<number, number>();
@@ -187,7 +187,8 @@ export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceR
       const b = lvl.blocks.value[n];
       if (b?.kind === 'rock') return b.remaining;
       if (b?.kind === 'device') return goals.has(n) && W.isMinable(lvl, n) ? lvl.devices.value[b.device]!.remaining : Infinity;
-      return 0; // a hole, an Item or a Monster
+      if (b?.kind === 'bug') return Infinity;
+      return 0; // a hole or an Item
     };
     for (;;) {
       let best: number | null = null;
@@ -272,14 +273,8 @@ export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceR
     const portRush = () => towardTargets(dist, claimed, new Set([EXIT])) ?? nearestTargets(dist, claimed);
     if (strategy === 'nearest') return nearestTargets(dist, claimed);
     if (strategy === 'port-rush') return portRush();
-    if (strategy === 'hardware-first') {
-      const buried = new Set(Array.from({ length: cells }, (_, c) => c).filter((c) => deviceAt(c) !== null && W.isMinable(lvl, c)));
-      return (buried.size && towardTargets(dist, claimed, buried)) || portRush();
-    }
-    const hidden = new Set(
-      lvl.blocks.value.flatMap((b, c) => (b.kind === 'monster' && !lvl.exposed.value.has(c) ? [c] : [])),
-    );
-    return (hidden.size && towardTargets(dist, claimed, hidden)) || nearestTargets(dist, claimed);
+    const buried = new Set(Array.from({ length: cells }, (_, c) => c).filter((c) => deviceAt(c) !== null && W.isMinable(lvl, c)));
+    return (buried.size && towardTargets(dist, claimed, buried)) || portRush();
   }
 
   /** Is `target` one that dwarf `id` was moved off to make room, and must leave alone for now? */
@@ -387,15 +382,7 @@ export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceR
         return PACE_SIM.forkMs;
       }
     }
-    // 4. Squash exposed Monsters.
-    for (const c of [...lvl.exposed.value].sort((a, b) => a - b)) {
-      const b = lvl.blocks.value[c];
-      if (b?.kind !== 'monster') continue;
-      A.tapCell(depth, c);
-      if (lvl.blocks.value[c]?.kind !== 'monster') log(`squashed a ${b.monster} in cell ${c}`);
-      return PACE_SIM.monsterTapMs;
-    }
-    // 5. Collect a full Buffer, or one that pays for the next fork().
+    // 4. Collect a full Buffer, or one that pays for the next fork().
     for (const [id, dd] of def.devices.entries()) {
       const model = getDeviceModel(dd.model);
       if (model.baseRate === 0 || lvl.devices.value[id]?.buried || lvl.automated.value.includes(id)) continue;
@@ -407,13 +394,13 @@ export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceR
         return PACE_SIM.collectMs;
       }
     }
-    // 6. Pick up Items.
+    // 5. Pick up Items.
     const item = lvl.blocks.value.findIndex((b) => b.kind === 'item');
     if (item >= 0) {
       A.tapCell(depth, item);
       return PACE_SIM.itemTapMs;
     }
-    // 7. Upgrade: fork() first, then the highest-output Device uncovered here.
+    // 6. Upgrade: fork() first, then the highest-output Device uncovered here.
     const uncovered = [...new Set(def.devices.filter((dd, id) => !lvl.devices.value[id]?.buried).map((dd) => dd.model))];
     const output = (m: string) => (m === FORGE_ID ? Infinity : deviceRate(getDeviceModel(m), W.levelOf(m)));
     for (const m of uncovered.sort((a, b) => output(b) - output(a) || (a < b ? -1 : 1))) {

@@ -85,16 +85,29 @@ describe('catchUp: digging', () => {
     expect(get(1)).toMatchObject({ pos: 4, target: null });
   });
 
-  it('leaves loot on the floor and Monsters as they were', () => {
+  it('leaves loot on the floor and Bugs as they were', () => {
     const lvl = levelAt(1)!;
-    const bug = { kind: 'monster', monster: 'bug', hp: 2 } as const;
+    const bug = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: false } as const;
     A.setBlock(lvl, 0, bug);
-    dwarves.value = [dwarf(1, 1, 4)]; // the Monster above is skipped: it digs 5
+    dwarves.value = [dwarf(1, 1, 4)]; // the Bug above is skipped: it digs 5
     const summary = catchUp(1000);
     expect(block(0)).toEqual(bug);
     expect(block(5)).toEqual({ kind: 'item', loot: { kind: 'bytes', amount: 50 } });
     expect(W.bytes.value).toBe(0);
     expect(summary).toMatchObject({ rocksBroken: 1, itemsOnFloor: 1 });
+  });
+
+  it('reveals a Bug hiding in a rock it breaks, stunned and standing on the loot, and never moves it', () => {
+    const loot = { kind: 'bytes', amount: 50 } as const;
+    A.setBlock(levelAt(1)!, 5, {
+      kind: 'rock', level: 1, size: 120, remaining: 120, loot,
+      bug: { species: 'typo-locust', level: 1, chip: 'fork' },
+    });
+    dwarves.value = [dwarf(1, 1, 4)];
+    const summary = catchUp(10_000);
+    expect(block(5)).toEqual({ kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'fork', item: loot });
+    expect(get(1)).toMatchObject({ pos: 4, target: null });
+    expect(summary).toMatchObject({ rocksBroken: 2 });
   });
 
   it('does not move a dwarf that was walking a path', () => {

@@ -8,7 +8,7 @@ describe('mine-stats', () => {
       const def = generateLevel(depth);
       const s = mineStats(def);
       const deviceCells = def.devices.reduce((a, d) => a + d.w * d.h, 0);
-      expect(s.rocks + s.holes + s.monsters + deviceCells).toBe(def.width * def.height);
+      expect(s.rocks + s.holes + deviceCells).toBe(def.width * def.height);
       expect(s.encrypted).toBeLessThanOrEqual(s.rocks);
       expect(s.byteShare).toBeGreaterThanOrEqual(0);
       expect(s.byteShare).toBeLessThanOrEqual(1);

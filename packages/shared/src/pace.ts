@@ -8,8 +8,6 @@ import { tunable } from './tunables.ts';
 export const PACE_SIM = tunable('PACE_SIM', {
   /** Tapping an Item to pick it up. */
   itemTapMs: 500,
-  /** One tap on a Monster. */
-  monsterTapMs: 250,
   /** Collecting a Device's Buffer. */
   collectMs: 500,
   /** Buying a dwarf from fork(). */

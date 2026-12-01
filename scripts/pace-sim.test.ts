@@ -6,8 +6,8 @@ import type { Block, LevelDef } from '@dmd/shared';
  *
  *   ╔══╡▒▒╞══╗   port over columns 2–3 (240 B)
  *   ║ 0  1  2  3  4  5║  R R R R R R      R = 120 B bit-rock holding 30 B
- *   ║ 6  7  8  9 10 11║  R M R R C C      M = a 2-tap Bug holding 2 fork() chips; C = buried 4004 CPU (120 B)
- *   ║12 13 14 15 16 17║  R R R R R R
+ *   ║ 6  7  8  9 10 11║  R B R R C C      B = a Bug; C = buried 4004 CPU (120 B)
+ *   ║12 13 14 15 16 17║  R R K R R R      K = bit-rock holding 2 fork() chips
  *   ║18 19 20 21 22 23║  F F . . . .      F = fork(), uncovered
  *   ║24 25 26 27 28 29║  F F . . . .
  *   ╚═══╡ ╞══╝   Entry under column 3 → dwarves arrive on cell 27
@@ -27,9 +27,9 @@ function fixture(): LevelDef {
     entry: 3,
     blocks: [
       rock(), rock(), rock(), rock(), rock(), rock(),
-      rock(), { kind: 'monster', monster: 'bug', hp: 2, loot: { kind: 'chip', chip: 'fork', count: 2 } }, rock(), rock(),
+      rock(), { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'fork' }, rock(), rock(),
       { kind: 'device', device: 1, role: 'collect', label: -1 }, { kind: 'device', device: 1, role: 'label', label: 0 },
-      rock(), rock(), rock(), rock(), rock(), rock(),
+      rock(), rock(), { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'chip', chip: 'fork', count: 2 } }, rock(), rock(), rock(),
       fork('collect'), fork('upgrade'), empty(), empty(), empty(), empty(),
       fork('label', 0), fork('label', 1), empty(), empty(), empty(), empty(),
     ],
@@ -76,12 +76,12 @@ describe('pace-sim', () => {
     expect(b).toEqual(a);
   });
 
-  it('plays the Monster, the fork() chips and fork() itself', async () => {
-    const r = await sim.simulate(fixture(), 'monster-hunter');
+  it('plays the fork() chips and fork() itself with a Bug in the Mine', async () => {
+    const r = await sim.simulate(fixture(), 'nearest');
     const text = r.events.map((e) => e.text);
-    expect(text).toContain('squashed a bug in cell 7');
     expect(text).toContain('upgraded fork() to Level 2');
     expect(r.bought).toBeGreaterThan(0);
+    expect(r.finished).toBe(true);
   });
 
   it('follows env overrides, as the game does', async () => {

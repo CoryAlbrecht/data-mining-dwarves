@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bufferCap, getDeviceModel, PORT_TECHS, type Block, type LevelDef } from '@dmd/shared';
+import { bufferCap, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
 import { dig, produceFor } from '../state/actions.ts';
 import { deviceLevels, EXIT, levels, makeLevelState, type Dwarf, type LevelState } from '../state/world.ts';
 import { cellView, portView, type ViewContext } from './cellView.ts';
@@ -16,8 +16,7 @@ import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
  *
  * Depth 4 is the last Mine of computer 1, so it has a USB port instead.
  */
-type Rock = Extract<Block, { kind: 'rock' }>;
-const rock = (over: Partial<Rock> = {}): Rock => ({ kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 50 }, ...over });
+const rock = (over: Partial<RockBlock> = {}): RockBlock => ({ kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 50 }, ...over });
 const empty = (): Block => ({ kind: 'empty' });
 
 function fixture(depth = 1): LevelDef {
@@ -67,7 +66,7 @@ function uncovered(model = 'cpu:4004-cpu'): LevelState {
   return makeLevelState(def);
 }
 
-describe('cellView: rocks, items and monsters', () => {
+describe('cellView: rocks, items and Bugs', () => {
   it('shows a bit-rock as its wear glyph with its Level as the tiny number', () => {
     const lvl = makeLevelState(fixture());
     const v = cellView(lvl, 1, ctx());
@@ -110,11 +109,11 @@ describe('cellView: rocks, items and monsters', () => {
     expect(cellView(lvl, 8, ctx()).title).toBe('A chip: tap it or walk a dwarf onto it to pick it up');
   });
 
-  it('draws a monster with its HP', () => {
+  it('draws a Bug with its Level, as a button that opens its info card', () => {
     const def = fixture();
-    def.blocks[5] = { kind: 'monster', monster: 'bug', hp: 4 };
+    def.blocks[5] = { kind: 'bug', species: 'heisenbug-moth', level: 8, revealed: true, stunned: true };
     expect(cellView(makeLevelState(def), 5, ctx())).toMatchObject({
-      glyph: 'ж', tiny: 4, title: "Bug: It's not a feature. Tap to fight.",
+      glyph: '∿', tiny: 8, title: 'Heisenbug Moth, Level 8: tap for details', bug: true,
     });
   });
 

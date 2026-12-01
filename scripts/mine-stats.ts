@@ -7,7 +7,7 @@
  * One row per depth, then the average.
  */
 import { pathToFileURL } from 'node:url';
-import { FORGE_ID, rockMedian, type LevelDef } from '@dmd/shared';
+import { bugChipCount, FORGE_ID, rockMedian, type LevelDef } from '@dmd/shared';
 import { generateLevel } from '../apps/server/src/data/levels.ts';
 
 export interface MineStats {
@@ -15,32 +15,31 @@ export interface MineStats {
   median: number;
   rocks: number;
   holes: number;
-  monsters: number;
+  /** Bugs hidden in the Mine's bit-rocks (counted among `rocks` too). */
+  bugs: number;
   encrypted: number;
   /** Producing Devices (CPU, DRAM, storage, VRAM) in the Mine. */
   devices: number;
-  /** Chips for those Devices held by the Mine's bit-rocks and Monsters, per Device. */
+  /** Chips for those Devices held by the Mine's bit-rocks and Bugs, per Device. */
   chipsPerDevice: number;
   /** Share of bit-rocks holding bytes. */
   byteShare: number;
-  /** fork() chips in the Mine, from every source: ordinary and encrypted bit-rocks and Monsters. */
+  /** fork() chips in the Mine, from every source: ordinary and encrypted bit-rocks and Bugs. */
   forkChips: number;
 }
 
 export function mineStats(def: LevelDef): MineStats {
   const producing = new Set(def.devices.filter((d) => d.model !== FORGE_ID).map((d) => d.model));
-  let rocks = 0, holes = 0, monsters = 0, encrypted = 0, chips = 0, byteRocks = 0, forkChips = 0;
+  let rocks = 0, holes = 0, bugs = 0, encrypted = 0, chips = 0, byteRocks = 0, forkChips = 0;
   for (const b of def.blocks) {
     if (b.kind === 'empty') holes++;
-    else if (b.kind === 'monster') {
-      monsters++;
-      if (b.loot?.kind === 'chip') {
-        if (producing.has(b.loot.chip)) chips += b.loot.count;
-        else if (b.loot.chip === FORGE_ID) forkChips += b.loot.count;
-      }
-    }
     else if (b.kind === 'rock') {
       rocks++;
+      if (b.bug) {
+        bugs++;
+        if (producing.has(b.bug.chip)) chips += bugChipCount(b.bug.level);
+        else if (b.bug.chip === FORGE_ID) forkChips += bugChipCount(b.bug.level);
+      }
       if (b.encrypted) encrypted++;
       if (b.loot.kind === 'bytes') byteRocks++;
       else if (producing.has(b.loot.chip)) chips += b.loot.count;
@@ -52,7 +51,7 @@ export function mineStats(def: LevelDef): MineStats {
     median: rockMedian(def.depth),
     rocks,
     holes,
-    monsters,
+    bugs,
     encrypted,
     devices: producing.size,
     chipsPerDevice: producing.size ? chips / producing.size : 0,
@@ -66,7 +65,7 @@ const COLUMNS: [keyof MineStats, string, number, number][] = [
   ['median', 'Median', 2, 2],
   ['rocks', 'Rocks', 0, 1],
   ['holes', 'Holes', 0, 1],
-  ['monsters', 'Monsters', 0, 1],
+  ['bugs', 'Bugs', 0, 1],
   ['encrypted', 'Encrypted', 0, 1],
   ['devices', 'Devices', 0, 1],
   ['chipsPerDevice', 'Chips/Device', 2, 2],

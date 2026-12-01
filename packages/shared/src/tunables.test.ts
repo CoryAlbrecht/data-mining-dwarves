@@ -78,9 +78,9 @@ describe('assertKnownOverrides', () => {
       assertKnownOverrides({
         DMD_DIG_CURVE__ROCK_GROWTH: '2.4',
         DMD_ROCK_CURVE__FIRST_MEDIAN: '3.25',
-        DMD_MONSTER_SPAWN__PER_MINE: '8',
+        DMD_BUG_SPAWN__PER_MINE: '8',
+        DMD_BUG_SPAWN__CHIPS_PER_LEVEL: '1',
         DMD_PART_PACE__DRAM__PER_LEVEL: '2',
-        DMD_MONSTERS__KERNEL_PANIC__BOUNTY: '1200',
         HOME: '/home/dwarf',
       }),
     ).not.toThrow();
@@ -89,13 +89,13 @@ describe('assertKnownOverrides', () => {
   it('stops on a key that names no tunable, naming it', () => {
     expect(() => assertKnownOverrides({ DMD_DIG_CURVE__ROCK_GROWHT: '2' })).toThrow('DMD_DIG_CURVE__ROCK_GROWHT');
     expect(() => assertKnownOverrides({ DMD_NOPE: '1' })).toThrow('names no tunable');
-    // Only numbers are tunable: a Monster's name is not.
-    expect(() => assertKnownOverrides({ DMD_MONSTERS__BUG__NAME: 'Moth' })).toThrow('DMD_MONSTERS__BUG__NAME');
+    // The Bug roster is fixed: neither a Bug's name nor its Level is tunable.
+    expect(() => assertKnownOverrides({ DMD_BUGS__TYPO_LOCUST__LEVEL: '2' })).toThrow('DMD_BUGS__TYPO_LOCUST__LEVEL');
     // The Entry's column is not tunable: it is any column fork() leaves free.
     expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '[3]' })).toThrow('names no tunable');
   });
 
-  it('accepts each Device ladder rate, the walk time and tap damage (#79)', () => {
+  it('accepts each Device ladder rate and the walk time (#79)', () => {
     expect(() =>
       assertKnownOverrides({
         DMD_LADDERS__CPU__RATE: '2',
@@ -103,9 +103,10 @@ describe('assertKnownOverrides', () => {
         DMD_LADDERS__STORAGE__RATE: '0.5',
         DMD_LADDERS__VRAM__RATE: '0.5',
         DMD_DIG_CURVE__WALK_SECONDS: '0.2',
-        DMD_TAP__DAMAGE: '2',
       }),
     ).not.toThrow();
+    // A tap never damages a Bug, so tap damage is no longer a tunable.
+    expect(() => assertKnownOverrides({ DMD_TAP__DAMAGE: '2' })).toThrow('names no tunable');
     // A ladder's model names are not tunable.
     expect(() => assertKnownOverrides({ DMD_LADDERS__CPU__MODELS: '[]' })).toThrow('names no tunable');
   });

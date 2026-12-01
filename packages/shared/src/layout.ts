@@ -6,7 +6,7 @@ import { overridesHash, tunable } from './tunables.ts';
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 9;
+export const GENERATOR_VERSION = 10;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -80,6 +80,14 @@ export function mineSeed(depth: number): number {
  */
 export function portSeed(seed: number): number {
   return seed ^ 0x9e3779b9;
+}
+
+/**
+ * Seed of the hidden Bugs' own random stream (which rocks, species, chips). Keeping it apart means
+ * retuning Bugs never reshuffles rocks or loot, and retuning those moves Bugs only with their rocks.
+ */
+export function bugSeed(seed: number): number {
+  return seed ^ 0x85ebca6b;
 }
 
 /** Bytes in a buried Device of footprint w×h at rock Level `level`. Bigger masses take more diggers. */

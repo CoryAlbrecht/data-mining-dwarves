@@ -6,7 +6,7 @@ not code. **The formulas and numbers are in [`FORMULAS.md`](FORMULAS.md)**; this
 rules in words.
 
 **Limits and feel targets.** Numbers about what a generated Mine holds come in two kinds. A plain
-number or range ("6 Monsters", "2 to 6 chips") is a **limit**: every Mine keeps to it. A number
+number or range ("6 Bugs", "2 to 6 chips") is a **limit**: every Mine keeps to it. A number
 marked "about", "on average" or "in N% of Mines", or given as odds (a chance per rock), is a
 **feel target**: it is tuned by playtesting so the game feels right over many Mines, and single
 Mines land either side of it. Curve shapes (the Rock curve), the placement swap and hole
@@ -67,11 +67,11 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
 - **Byte loot** is about 24 B a bytes rock on the first Mine, and grows ×1.5 every Mine.
 - **fork() chips:** every Mine hides 2 to 4 of them in ordinary bit-rocks, one each in rocks
-  picked at random. Encrypted bit-rocks and Monsters can hold fork() chips too, sometimes several
-  at once, so a Mine holds about 7 of them on average.
+  picked at random. Encrypted bit-rocks and Bugs can hold fork() chips too, sometimes several
+  at once, so a Mine holds about 8 of them on average.
 - **Chip stacks:** a model chip comes as a stack that grows with the rock's Level, sometimes with
   one extra. In an ordinary bit-rock, fork(), duplex and cron chips come one at a time. With the
-  encrypted bit-rocks and Monsters below, the first two Computers hold about 10 chips per
+  encrypted bit-rocks and Bugs below, the first two Computers hold about 10 chips per
   producing Device per Mine.
 - **Encrypted bit-rocks** (the treasure chests): **6 in every Mine**, among the upper half of the
   rocks. Each is from one Level below to two Levels above the hardest Level on the Rock curve (the
@@ -88,10 +88,19 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   damage.
 - **Hardness:** the port has the hardest Level on the curve, and buried Devices have the
   second-hardest.
-- **Monsters:** 6 in every Mine, scattered at random, never in the bottom 2 rows. A Monster's
-  **strength** (its HP, in taps) is from the Mine's depth + 3 to depth + 7, so 4 to 8 on the
-  first Mine. Squashing one pays its kind's bounty and 1 to 4 chips (more for a stronger one),
-  picked like an encrypted bit-rock's. The chips go straight into the inventory.
+- **Bugs:** 6 in every Mine, each hiding in an ordinary bit-rock picked at random: never an
+  encrypted bit-rock, a Device or the port, and never in the bottom 2 rows. A hidden Bug is
+  invisible: its rock looks and digs like any other. When the rock breaks, the Bug appears in
+  that cell, **stunned**. Each is one of 18 species on the roster, two at each Level 1 to 9
+  (`npm run formulas` lists them in FORMULAS.md). A Bug's Level is its rock's Level, capped at
+  9, and its species is a 50/50 pick between the two at that Level. Each holds one chip, picked
+  like an encrypted bit-rock's; defeating a Bug of Level B pays `ceil(B/2 + 1)` of it. A
+  species' description is flavour only: every Bug follows the same rules.
+- **A Bug's rock still drops its loot.** The Item lies under the Bug, out of reach: no tap or
+  dwarf can pick it up while the Bug stands on it. It stays on the cell when the Bug moves off
+  or is defeated, and is picked up as usual from then on.
+- **Old saves:** a Mine saved before Bugs gets each of its old foes turned into a revealed,
+  stunned Bug at the Mine's rock median Level, rounded and capped at 9, of a random species.
 
 ## Devices in the Mine
 
@@ -179,7 +188,72 @@ rock keeps its remaining size if the dwarves leave. The constants are in `DIG_CU
   dwarf nearby, and it leaves the selected dwarf where it is.
 - Moving a dwarf **onto a same-Level dwarf merges them** into one dwarf of the next Level. A
   different-Level dwarf blocks the way.
-- Monsters block cells. The player taps them to fight; dwarves don't fight.
+- Bugs block cells: a dwarf can't walk into one. Trying to (by key, or a drag dropped on the
+  Bug) is an **attack** instead (see Bugs and combat). **Tapping or clicking a Bug** (or Tabbing
+  to it and pressing Enter or Space) shows its info card: its name, Level and description. A tap
+  never attacks.
+- **Bugs move when dwarves do.** Each completed one-cell step by any dwarf, including the step
+  that merges, is one **Bug turn** for that dwarf's Mine only. A drag of 5 cells is 5 Bug turns.
+  Bumping into something, digging, idling and catch-up are never Bug turns. On a turn, the
+  revealed Bugs act one at a time in cell-index order:
+  - A **stunned** Bug shakes off its stun instead of moving.
+  - Any other Bug takes one orthogonal step along the shortest walkable path to the nearest
+    dwarf, by path length. Ties go to the lowest cell index: first between dwarves, then between
+    equally short steps.
+  - Bugs walk through holes and over Items. They can't enter rocks, Devices, the Walls, the port
+    or another Bug's cell, and they can't walk through a dwarf. A Bug with no path stays put.
+  - A Bug whose step would enter a dwarf's cell stays put instead: that is a Bug **attack**.
+  - A Bug that fought during this step (below) sits the turn out: no move, and a stunned Bug
+    stays stunned.
+  - A Bug never picks an Item up. Stepping onto one, the Bug stands on it (as on its rock's loot)
+    and it is out of reach; when the Bug steps off, the Item stays on the cell it left.
+
+## Bugs and combat
+
+Dwarves and Bugs fight. An **attack** starts in one of three ways:
+
+- a dwarf completes a step onto a cell next to a Bug (the step that merges counts, for the merged
+  dwarf): it attacks each Bug next to it, one at a time in cell-index order;
+- a dwarf tries to move into a Bug's cell: a **bump**, by key or by a drag dropped on the Bug (the
+  dwarf walks next to it first). A bump is not a Bug turn;
+- a Bug's move would take it into a dwarf's cell (see Moving dwarves).
+
+A tap never attacks, and nothing fights during a catch-up. Within one dwarf step the dwarf's
+attacks come first, then the Bug turn; a Bug that fought during the step skips its move.
+Arriving in a Mine through a port or the Entry is not a step, so it starts no attack.
+
+**The roll.** The attacker always has **advantage**: it rolls two d20 and keeps the higher, then
+adds 2 for each Level it has over the defender (or loses 2 for each it has under). The defender
+rolls one d20.
+
+- **Win:** the attacker's total is higher than the defender's roll.
+- **Fumble:** the attacker's total is at most the defender's roll − 10.
+- **Hold:** anything else.
+
+Equal Levels give about 64% Win, 31% Hold and 5% Fumble. The dice, Level weight, fumble margin and
+advantage are the `COMBAT` tunables, and the odds for each Level difference are in
+[`FORMULAS.md` §12](FORMULAS.md#12-combat).
+
+**Results.**
+
+- **Win against a Bug:** it is defeated and pays `ceil(B/2 + 1)` of its chip (B = its Level)
+  straight into the inventory. The Item it stood on stays on the cell.
+- **Win against a dwarf:** the dwarf loses 1 Level.
+- **Fumble:** the attacker loses 1 Level. A Bug that fumbles to Level 0 is defeated and still pays
+  its chips, counted at its Level before the fumble.
+- **Hold:** nothing changes.
+- A Bug from a save made before Bugs carried a chip has none: when defeated it pays a chip drawn
+  from its Mine's local chip pool, the same pool encrypted bit-rocks draw from.
+
+**Crash.** A Level 1 dwarf that loses a Level **crashes** and is removed. Its place through the
+Network port above its Mine is freed, and it is no longer selected. If that was the player's last
+dwarf anywhere, a free Level 1 dwarf boots up at the Entry of the current Computer's first Mine
+(on the free cell nearest it, if the Entry cell is taken), and is selected.
+
+**On screen.** Every dwarf in an attack stops its drag or held-key walk. A floating label rises
+over the defender: `+N chips`, `−1 Lv` or `Hold`. On a Fumble, `Fumble! −1 Lv` rises over the
+attacker instead; a Bug that fumbles itself to death also shows the `+N chips` it pays. A one-line
+status message tells the story.
 
 ## Devices and hardware progression
 
@@ -236,7 +310,8 @@ Dwarves keep digging while the game is closed or in the background, so long dig 
   it stands idle for the rest of the time. Dwarves never walk on their own; a dwarf that was
   walking a path stands where it was.
 - A broken rock leaves its loot on the floor as an Item. Items are **not** picked up.
-- **Monsters** stay exactly as they were: no fights, no movement, no new ones.
+- **Bugs** never move or fight during a catch-up. A rock that breaks during it reveals its hidden
+  Bug, stunned, exactly as live, and the Bug stays stunned until it is back live.
 - A buried Device uncovered during the catch-up produces from the moment it was uncovered (Buffer
   fill, and cron job if automated). A port opened during it opens as it does live.
 - Devices already uncovered produce as live: a Buffer fills to its cap; a cron job earns every
