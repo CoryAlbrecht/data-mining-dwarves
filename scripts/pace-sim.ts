@@ -6,8 +6,8 @@
  *   npm run pace-sim -- 1 1 --strategy port-rush --log one strategy, with a timeline
  *
  * It drives the real client game loop (`tick()`) and actions in Node, on Mines from the server's
- * generator, in fixed CLOCK.tickMs steps, so a run is deterministic for a depth and a config. Each
- * Mine starts fresh: one L1 dwarf, no bytes or chips, every Device at Level 1. A run ends when the
+ * generator, in fixed CLOCK.tickMs steps, with fight dice seeded from the Mine's seed, so a run is
+ * deterministic for a depth and a config. Each Mine starts fresh: one L1 dwarf, no bytes or chips, every Device at Level 1. A run ends when the
  * port is dug out, or after PACE_SIM.capSeconds of game time ("did not finish").
  *
  * The simulated player does one thing at a time while the game keeps ticking, and each thing costs
@@ -45,6 +45,7 @@ import {
   ECONOMY,
   FORGE_ID,
   getDeviceModel,
+  mulberry32,
   neighbor,
   PACE_SIM,
   type LevelDef,
@@ -104,6 +105,7 @@ async function serveAndStart(def: LevelDef) {
 /** Play Mine `def` as an active player with `strategy`, and report how long the port took. */
 export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceResult> {
   await serveAndStart(def);
+  A.setCombatRandom(mulberry32(def.seed));
   const lvl = W.levelAt(def.depth)!;
   const { width, height, depth } = def;
   const cells = width * height;

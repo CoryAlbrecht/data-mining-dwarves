@@ -36,14 +36,15 @@ function open(b: Block | undefined): boolean {
  * Items) to the nearest dwarf by path length; ties go to the lowest cell index, first for the
  * dwarf, then for the step. A Bug with no path stays put. A Bug whose step would enter a dwarf's
  * cell stays put and is reported in `attacks`. A Bug carries the Item it stands on as its `item`
- * and leaves it behind when it steps off. Deterministic: no randomness.
+ * and leaves it behind when it steps off. A Bug on a cell in `skip` (one that fought during this
+ * dwarf step) does nothing at all this turn, keeping any stun. Deterministic: no randomness.
  */
-export function bugTurn(mine: BugTurnMine, dwarves: readonly number[]): BugTurn {
+export function bugTurn(mine: BugTurnMine, dwarves: readonly number[], skip: ReadonlySet<number> = new Set()): BugTurn {
   const { width, height } = mine;
   let blocks = mine.blocks;
   const attacks: BugAttack[] = [];
   const dwarfCells = new Set(dwarves);
-  const order = blocks.flatMap((b, i) => (b.kind === 'bug' && b.revealed ? [i] : []));
+  const order = blocks.flatMap((b, i) => (b.kind === 'bug' && b.revealed && !skip.has(i) ? [i] : []));
 
   const write = (i: number, b: Block) => {
     if (blocks === mine.blocks) blocks = blocks.slice();

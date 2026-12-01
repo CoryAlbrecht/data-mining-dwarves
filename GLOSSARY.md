@@ -97,6 +97,18 @@ _Avoid_: Monster
 **Stunned**:
 A Bug that has just appeared and skips its next move.
 
+**Attack**:
+One fight between a dwarf and a Bug, rolled once. A dwarf attacks by stepping next to a Bug or bumping into it; a Bug attacks when its move would enter a dwarf's cell. A tap never attacks. The attacker always has **advantage**: it rolls two dice and keeps the higher.
+_Avoid_: Hit, combat round
+
+**Win / Hold / Fumble**:
+How an attack ends. On a Win the defender loses (a Bug is defeated, a dwarf loses a Level); on a Hold nothing changes; on a Fumble the attacker loses a Level.
+_Avoid_: Miss, crit
+
+**Crash**:
+A Level 1 dwarf losing a Level: it is removed from the game. If it was the last dwarf, a free Level 1 dwarf appears at the first Mine's Entry.
+_Avoid_: Death, dying
+
 ## Progress
 
 **Level**:

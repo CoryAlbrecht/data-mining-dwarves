@@ -1,3 +1,7 @@
+import { hardwareFor, placeOf } from './computers.ts';
+import { FORGE_ID } from './devices.ts';
+import { startTech } from './layout.ts';
+import { nextPortTech } from './network.ts';
 import { tunable } from './tunables.ts';
 
 /**
@@ -100,6 +104,19 @@ export function localChipPool(deviceChips: readonly string[], forkChip: string, 
   const w = LOOT.localChipWeights;
   const repeat = (xs: readonly string[], n: number) => Array.from({ length: n }, () => xs).flat();
   return [...repeat(deviceChips, w.device), ...repeat([forkChip], w.fork), ...repeat(portTechChips, w.portTech)];
+}
+
+/**
+ * The local chip pool of the Mine at `depth`: its producing Devices' chips, fork() and its Port
+ * technology chips (the next technology too, from LOOT.nextTechFromDepth). The generator picks
+ * encrypted bit-rocks' and Bugs' chips from it; a Bug with no chip (from a save before #66) gets
+ * one picked from it when it is defeated.
+ */
+export function mineChipPool(depth: number): string[] {
+  const tech = startTech(placeOf(depth).computer);
+  const next = nextPortTech(tech);
+  const portTechChips = [tech, ...(next && depth >= LOOT.nextTechFromDepth ? [next.id] : [])];
+  return localChipPool(hardwareFor(depth).map((d) => d.id), FORGE_ID, portTechChips);
 }
 
 /** Level of an encrypted bit-rock in a Mine whose Rock curve tops out at `hardest` (the port's Level). */

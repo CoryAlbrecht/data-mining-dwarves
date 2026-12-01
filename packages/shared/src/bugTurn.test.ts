@@ -182,3 +182,11 @@ describe('a Bug turn', () => {
     expect(bugTurn(m, m.dwarves).blocks).toBe(m.blocks);
   });
 });
+
+describe('a Bug that fought this step', () => {
+  it('skips its move, stun and all, while the others act', () => {
+    const m = mine('B.D.', 'b...', '...B');
+    const result = bugTurn(m, m.dwarves, new Set([0, 4]));
+    expect(draw(result.blocks, m.width)).toEqual(['B...', 'b..B', '....']);
+  });
+});

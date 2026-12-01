@@ -146,6 +146,29 @@ button { font: inherit; color: inherit; }
 .cell-label .glyph { font-size: 34cqh; letter-spacing: -0.02em; line-height: 32cqh; text-align: center; }
 .cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
 
+/* Floating labels over a fight (+2 chips, −1 Lv, Hold, Fumble!): they rise and fade over
+   FLOATER_SECONDS (state/actions.ts), stacking upwards when several share a cell. */
+.cell-floating { overflow: visible; z-index: 5; }
+.floater {
+  position: absolute;
+  left: 50%;
+  bottom: calc(60% + var(--stack, 0) * 1.2em);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: max(11px, 28cqh);
+  font-weight: bold;
+  color: var(--gold);
+  text-shadow: 0 0 3px #000, 0 0 1px #000;
+  pointer-events: none;
+  animation: float-up 1.5s ease-out forwards;
+}
+@keyframes float-up {
+  0% { opacity: 0; translate: 0 30%; }
+  15% { opacity: 1; translate: 0 0; }
+  70% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -60%; }
+}
+
 /* Dig bar: along the top edge (clear of the tiny number), shrinking to the left as the bytes run down. */
 .dig-bar {
   position: absolute;

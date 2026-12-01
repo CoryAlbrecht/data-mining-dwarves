@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { BUG_SPAWN, bugChipCount, FORGE_ID, GENERATOR_VERSION, getBug, LOOT, MAX_BUG_LEVEL, type LevelDef } from '@dmd/shared';
+import { BUG_SPAWN, bugChipCount, FORGE_ID, GENERATOR_VERSION, getBug, LOOT, MAX_BUG_LEVEL, mineChipPool, type LevelDef } from '@dmd/shared';
 import { generateLevel } from './levels.ts';
 
 /**
@@ -87,6 +87,18 @@ describe('generateLevel', () => {
         expect(Math.floor(cell / mine.width)).toBeLessThan(mine.height - BUG_SPAWN.clearBottom);
         expect(bug.level).toBe(Math.min(MAX_BUG_LEVEL, rock.level));
         expect(getBug(bug.species).level).toBe(bug.level);
+      }
+    }
+  });
+
+  it("Bugs: draw their chip from the same pool as encrypted bit-rocks, which mineChipPool gives for the depth", () => {
+    for (let depth = 1; depth <= 200; depth++) {
+      const mine = generateLevel(depth);
+      const pool = new Set(mineChipPool(depth));
+      for (const b of mine.blocks) {
+        if (b.kind !== 'rock') continue;
+        if (b.bug) expect(pool).toContain(b.bug.chip);
+        if (b.encrypted && b.loot.kind === 'chip') expect(pool).toContain(b.loot.chip);
       }
     }
   });

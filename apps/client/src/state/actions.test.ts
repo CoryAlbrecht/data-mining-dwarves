@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deviceRate, getDeviceModel } from '@dmd/shared';
+import { deviceRate, getDeviceModel, mineChipPool } from '@dmd/shared';
 import { empty, fixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
@@ -30,6 +30,9 @@ beforeEach(async () => {
   inventory.value = {};
   W.bytes.value = 0;
   message.value = null;
+  A.setCombatRandom(() => {
+    throw new Error('no fight expected');
+  });
   await A.loadLevel(1);
   await A.loadLevel(2);
 });
@@ -145,6 +148,8 @@ describe('moving and mining', () => {
   it('keeps a dwarf from walking into a Bug', () => {
     A.setBlock(levelAt(1)!, 4, { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true });
     dwarves.value = [dwarf(1, 1, 8)];
+    const holdDice = [10, 2, 10].map((f) => (f - 0.5) / 20); // the bump is an attack: a Hold
+    A.setCombatRandom(() => holdDice.shift()!);
     A.moveDwarf(1, 'up');
     expect(get(1)!.pos).toBe(8);
     expect(message.value).toContain('Typo Locust');
@@ -579,5 +584,185 @@ describe('Device and port dialogs', () => {
     expect(W.selectedDwarf.value).toBe(1);
     press('d');
     expect(get(1)!.pos).toBe(10); // keys work again
+  });
+});
+
+describe('dwarves and Bugs fight', () => {
+  const BUG = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: false, chip: 'fork' } as const;
+  const DUCK = { ...BUG, species: 'rubber-duck-herald' } as const;
+  const LOOT = { kind: 'bytes', amount: 50 } as const;
+  /** Scripted d20 faces, in the order they are rolled: the attacker's two dice, then the defender's. */
+  const dice = (...faces: number[]) => {
+    const q = faces.map((f) => (f - 0.5) / 20);
+    A.setCombatRandom(() => {
+      if (!q.length) throw new Error('out of dice');
+      return q.shift()!;
+    });
+  };
+  const WIN = [4, 11, 10]; // at equal Levels: 11 > 10
+  const HOLD = [10, 2, 10]; // 10 = 10
+  const FUMBLE = [5, 1, 20]; // 5 ≤ 20 − 10
+  const cell = (i: number, depth = 1) => levelAt(depth)!.blocks.value[i];
+  const labels = () => W.floaters.value.map(({ depth, cell, text }) => ({ depth, cell, text }));
+
+  beforeEach(() => {
+    W.floaters.value = [];
+    W.selectedDwarf.value = null;
+    dice(); // no fight expected unless a test scripts one
+  });
+
+  it('a dwarf stepping next to a Bug attacks it; a Win defeats it, pays its chips and leaves its Item', () => {
+    A.setBlock(levelAt(1)!, 8, { ...BUG, stunned: true, item: LOOT });
+    dwarves.value = [dwarf(1, 1, 10)];
+    dice(...WIN);
+    A.moveDwarf(1, 'left');
+    expect(get(1)!.pos).toBe(9);
+    expect(cell(8)).toEqual({ kind: 'item', loot: LOOT });
+    expect(inventory.value.fork).toBe(2); // ceil(1/2 + 1)
+    expect(labels()).toEqual([{ depth: 1, cell: 8, text: '+2 chips' }]);
+    expect(message.value).toContain('Typo Locust');
+  });
+
+  it('attacks each Bug next to the new cell, in cell-index order', () => {
+    A.setBlock(levelAt(1)!, 5, { ...BUG, stunned: true });
+    A.setBlock(levelAt(1)!, 8, { ...DUCK, stunned: true });
+    dwarves.value = [dwarf(1, 1, 10)];
+    dice(...HOLD, ...WIN); // Hold against 5, then Win against 8
+    A.moveDwarf(1, 'left');
+    expect(cell(5)).toMatchObject({ kind: 'bug', stunned: true });
+    expect(cell(8)).toEqual({ kind: 'empty' });
+    expect(labels()).toEqual([
+      { depth: 1, cell: 5, text: 'Hold' },
+      { depth: 1, cell: 8, text: '+2 chips' },
+    ]);
+  });
+
+  it('a Bug that fought during the step skips its move', () => {
+    A.setBlock(levelAt(1)!, 8, BUG);
+    dwarves.value = [dwarf(1, 1, 10)];
+    dice(...HOLD); // one fight only: a Bug attack after it would run out of dice
+    A.moveDwarf(1, 'left');
+    expect(cell(8)).toEqual(BUG);
+  });
+
+  it('bumping into a Bug by key attacks it, and is not a Bug turn', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    A.setBlock(levelAt(1)!, 11, DUCK);
+    dwarves.value = [dwarf(1, 1, 8)];
+    dice(...HOLD);
+    A.moveDwarf(1, 'up');
+    expect(get(1)!.pos).toBe(8);
+    expect(cell(4)).toEqual(BUG);
+    expect(cell(11)).toEqual(DUCK);
+    expect(labels()).toEqual([{ depth: 1, cell: 4, text: 'Hold' }]);
+  });
+
+  it('a drag dropped on a Bug next to the dwarf attacks it', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8)];
+    dice(...WIN);
+    A.walkTo(1, 1, 4);
+    expect(cell(4)).toEqual({ kind: 'empty' });
+    expect(get(1)).toMatchObject({ pos: 8, path: [], goal: null });
+  });
+
+  it('a drag dropped on a farther Bug walks up to it, attacks, and stops there', () => {
+    A.setBlock(levelAt(1)!, 4, { ...BUG, stunned: true });
+    dwarves.value = [dwarf(1, 1, 10)];
+    A.walkTo(1, 1, 4);
+    expect(get(1)!.path).toEqual([9, 8]);
+    dice(...HOLD);
+    run(2);
+    expect(get(1)).toMatchObject({ pos: 8, path: [], goal: null });
+  });
+
+  it('a fumbling dwarf loses a Level', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 2, 8)];
+    dice(...FUMBLE); // 5 + 2 = 7 ≤ 20 − 10
+    A.moveDwarf(1, 'up');
+    expect(get(1)!.level).toBe(1);
+    expect(cell(4)).toEqual(BUG);
+    expect(labels()).toEqual([{ depth: 1, cell: 8, text: 'Fumble! −1 Lv' }]);
+  });
+
+  it("a Bug whose move would enter a dwarf's cell attacks it; a Win costs the dwarf a Level", () => {
+    A.setBlock(levelAt(1)!, 8, BUG);
+    dwarves.value = [dwarf(1, 2, 9), dwarf(2, 1, 11)];
+    dice(15, 1, 10); // 15 − 2 = 13 > 10
+    A.moveDwarf(2, 'left'); // 11 → 10: a Bug turn, and the Bug at 8 goes for dwarf 1 at 9
+    expect(get(1)!.level).toBe(1);
+    expect(cell(8)).toEqual(BUG);
+    expect(labels()).toEqual([{ depth: 1, cell: 9, text: '−1 Lv' }]);
+  });
+
+  it('a Bug that fumbles itself to Level 0 is defeated and pays chips for its Level before', () => {
+    A.setBlock(levelAt(1)!, 8, { ...BUG, item: LOOT });
+    dwarves.value = [dwarf(1, 1, 9), dwarf(2, 1, 11)];
+    dice(...FUMBLE);
+    A.moveDwarf(2, 'left');
+    expect(cell(8)).toEqual({ kind: 'item', loot: LOOT });
+    expect(inventory.value.fork).toBe(2); // ceil(1/2 + 1), not Level 0's 1
+    expect(labels()).toEqual([{ depth: 1, cell: 8, text: 'Fumble! −1 Lv' }]);
+    expect(get(1)!.level).toBe(1);
+  });
+
+  it("a Bug from an old save with no chip pays one from its Mine's local chip pool", () => {
+    const { chip: _, ...noChip } = BUG;
+    A.setBlock(levelAt(1)!, 4, noChip);
+    dwarves.value = [dwarf(1, 1, 8)];
+    dice(...WIN, 1); // the draw after the dice picks the chip
+    A.moveDwarf(1, 'up');
+    const paid = Object.entries(inventory.value);
+    expect(paid).toHaveLength(1);
+    expect(mineChipPool(1)).toContain(paid[0]![0]);
+    expect(paid[0]![1]).toBe(2);
+  });
+
+  it('a Level 1 dwarf that loses a Level crashes: removed, its port place freed, no longer selected', () => {
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, passed: 1 };
+    A.setBlock(levelAt(2)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8, 2), dwarf(2, 1, 11)];
+    W.selectedDwarf.value = 1;
+    dice(...FUMBLE);
+    A.moveDwarf(1, 'up');
+    expect(get(1)).toBeUndefined();
+    expect(levelAt(1)!.port.value.passed).toBe(0);
+    expect(W.selectedDwarf.value).toBeNull();
+    expect(dwarves.value.map((d) => d.id)).toEqual([2]);
+    expect(message.value).toMatch(/crash/i);
+  });
+
+  it("a crash of the last dwarf anywhere gives a free Level 1 dwarf at the first Mine's Entry", () => {
+    A.setBlock(levelAt(2)!, 4, BUG);
+    dwarves.value = [dwarf(7, 1, 8, 2)];
+    dice(...FUMBLE);
+    A.moveDwarf(7, 'up');
+    expect(dwarves.value).toEqual([expect.objectContaining({ level: 1, depth: 1, pos: 9 })]);
+  });
+
+  it('a held key stops walking when its dwarf fights', () => {
+    K.handleKeyUp({ key: 'd' });
+    A.setBlock(levelAt(1)!, 11, { ...BUG, stunned: true });
+    dwarves.value = [dwarf(1, 1, 8)];
+    W.selectedDwarf.value = 1;
+    press('d'); // 8 → 9: no Bug next to it; the Bug shakes off its stun
+    expect(get(1)!.pos).toBe(9);
+    dice(...HOLD);
+    tick(0.34); // 9 → 10, next to the Bug at 11: a fight
+    expect(get(1)!.pos).toBe(10);
+    tick(1);
+    expect(get(1)!.pos).toBe(10);
+    K.handleKeyUp({ key: 'd' });
+  });
+
+  it('floating labels fade after a few seconds', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8)];
+    dice(...HOLD);
+    A.moveDwarf(1, 'up');
+    expect(W.floaters.value).toHaveLength(1);
+    tick(5);
+    expect(W.floaters.value).toHaveLength(0);
   });
 });

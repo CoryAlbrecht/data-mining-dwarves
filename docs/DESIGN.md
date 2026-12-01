@@ -94,7 +94,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   that cell, **stunned**. Each is one of 18 species on the roster, two at each Level 1 to 9
   (`npm run formulas` lists them in FORMULAS.md). A Bug's Level is its rock's Level, capped at
   9, and its species is a 50/50 pick between the two at that Level. Each holds one chip, picked
-  like an encrypted bit-rock's; defeating a Bug of Level B will pay `ceil(B/2 + 1)` of it. A
+  like an encrypted bit-rock's; defeating a Bug of Level B pays `ceil(B/2 + 1)` of it. A
   species' description is flavour only: every Bug follows the same rules.
 - **A Bug's rock still drops its loot.** The Item lies under the Bug, out of reach: no tap or
   dwarf can pick it up while the Bug stands on it. It stays on the cell when the Bug moves off
@@ -188,9 +188,10 @@ rock keeps its remaining size if the dwarves leave. The constants are in `DIG_CU
   dwarf nearby, and it leaves the selected dwarf where it is.
 - Moving a dwarf **onto a same-Level dwarf merges them** into one dwarf of the next Level. A
   different-Level dwarf blocks the way.
-- Bugs block cells: a dwarf can't walk into one. **Tapping or clicking a Bug** (or Tabbing to it
-  and pressing Enter or Space) shows its info card: its name, Level and description. A tap never
-  harms a Bug.
+- Bugs block cells: a dwarf can't walk into one. Trying to (by key, or a drag dropped on the
+  Bug) is an **attack** instead (see Bugs and combat). **Tapping or clicking a Bug** (or Tabbing
+  to it and pressing Enter or Space) shows its info card: its name, Level and description. A tap
+  never attacks.
 - **Bugs move when dwarves do.** Each completed one-cell step by any dwarf, including the step
   that merges, is one **Bug turn** for that dwarf's Mine only. A drag of 5 cells is 5 Bug turns.
   Bumping into something, digging, idling and catch-up are never Bug turns. On a turn, the
@@ -202,8 +203,56 @@ rock keeps its remaining size if the dwarves leave. The constants are in `DIG_CU
   - Bugs walk through holes and over Items. They can't enter rocks, Devices, the Walls, the port
     or another Bug's cell, and they can't walk through a dwarf. A Bug with no path stays put.
   - A Bug whose step would enter a dwarf's cell stays put instead: that is a Bug **attack**.
+  - A Bug that fought during this step (below) sits the turn out: no move, and a stunned Bug
+    stays stunned.
   - A Bug never picks an Item up. Stepping onto one, the Bug stands on it (as on its rock's loot)
     and it is out of reach; when the Bug steps off, the Item stays on the cell it left.
+
+## Bugs and combat
+
+Dwarves and Bugs fight. An **attack** starts in one of three ways:
+
+- a dwarf completes a step onto a cell next to a Bug (the step that merges counts, for the merged
+  dwarf): it attacks each Bug next to it, one at a time in cell-index order;
+- a dwarf tries to move into a Bug's cell: a **bump**, by key or by a drag dropped on the Bug (the
+  dwarf walks next to it first). A bump is not a Bug turn;
+- a Bug's move would take it into a dwarf's cell (see Moving dwarves).
+
+A tap never attacks, and nothing fights during a catch-up. Within one dwarf step the dwarf's
+attacks come first, then the Bug turn; a Bug that fought during the step skips its move.
+Arriving in a Mine through a port or the Entry is not a step, so it starts no attack.
+
+**The roll.** The attacker always has **advantage**: it rolls two d20 and keeps the higher, then
+adds 2 for each Level it has over the defender (or loses 2 for each it has under). The defender
+rolls one d20.
+
+- **Win:** the attacker's total is higher than the defender's roll.
+- **Fumble:** the attacker's total is at most the defender's roll − 10.
+- **Hold:** anything else.
+
+Equal Levels give about 64% Win, 31% Hold and 5% Fumble. The dice, Level weight, fumble margin and
+advantage are the `COMBAT` tunables, and the odds for each Level difference are in
+[`FORMULAS.md` §12](FORMULAS.md#12-combat).
+
+**Results.**
+
+- **Win against a Bug:** it is defeated and pays `ceil(B/2 + 1)` of its chip (B = its Level)
+  straight into the inventory. The Item it stood on stays on the cell.
+- **Win against a dwarf:** the dwarf loses 1 Level.
+- **Fumble:** the attacker loses 1 Level. A Bug that fumbles to Level 0 is defeated and still pays
+  its chips, counted at its Level before the fumble.
+- **Hold:** nothing changes.
+- A Bug from a save made before Bugs carried a chip has none: when defeated it pays a chip drawn
+  from its Mine's local chip pool, the same pool encrypted bit-rocks draw from.
+
+**Crash.** A Level 1 dwarf that loses a Level **crashes** and is removed. Its place through the
+Network port above its Mine is freed, and it is no longer selected. If that was the player's last
+dwarf anywhere, a free Level 1 dwarf boots up at the Entry of the current Computer's first Mine
+(on the free cell nearest it, if the Entry cell is taken), and is selected.
+
+**On screen.** Every dwarf in an attack stops its drag or held-key walk. A floating label rises
+over the defender: `+N chips`, `−1 Lv` or `Hold`. On a Fumble, `Fumble! −1 Lv` rises over the
+attacker instead. A one-line status message tells the story.
 
 ## Devices and hardware progression
 

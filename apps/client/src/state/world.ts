@@ -94,6 +94,18 @@ export const dialogSubject = signal<DialogSubject | null>(null);
 /** A dwarf being dragged with mouse or touch, and where the pointer is. */
 export const drag = signal<{ id: number; x: number; y: number } | null>(null);
 export const message = signal<string | null>(null);
+
+/** A floating label over one cell, such as a fight's `+2 chips`, until its time runs out. */
+export interface Floater {
+  id: number;
+  depth: number;
+  cell: number;
+  text: string;
+  /** Real seconds left on screen. */
+  ttl: number;
+}
+/** The floating labels on screen, oldest first. */
+export const floaters = signal<Floater[]>([]);
 export const loading = signal(false);
 /** Wall-clock time (ms since epoch) the game has been simulated up to. Saved with the game. */
 export const lastSimulatedAt = signal(Date.now());

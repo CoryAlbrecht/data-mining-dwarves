@@ -4,7 +4,7 @@
  * button in another cell) or clicking a dialog button can't break the next keystroke.
  */
 import { DIG_CURVE, type Direction } from '@dmd/shared';
-import { closeDialog, moveDwarf, selectDwarf, useAdjacentDevice } from './actions.ts';
+import { closeDialog, moveDwarf, selectDwarf, takeFought, useAdjacentDevice } from './actions.ts';
 import { dwarves, dialogSubject, selectedDwarf } from './world.ts';
 
 const MOVES: Record<string, Direction> = {
@@ -35,13 +35,15 @@ let held: HeldKey | null = null;
 
 /**
  * Move the dwarf one cell. True if it walked to a new cell; false if it started mining whatever it
- * bumped into, was blocked, or merged away. Only a real step keeps a held key walking.
+ * bumped into, was blocked, merged away or fought a Bug. Only a real step keeps a held key walking.
  */
 function walkOneCell(id: number, dir: Direction): boolean {
   const find = () => dwarves.value.find((d) => d.id === id);
   const before = find();
+  takeFought(id); // forget fights from before this key
   moveDwarf(id, dir);
   const after = find();
+  if (takeFought(id)) return false;
   return !!before && !!after && after.target === null && (after.pos !== before.pos || after.depth !== before.depth);
 }
 
@@ -92,8 +94,8 @@ export function handleKeyUp(e: { key: string }) {
 /** Called by the game loop with real seconds: while a direction key is held, step once per DIG_CURVE.walkSeconds. */
 export function walkHeldKey(realDt: number) {
   if (!held) return;
-  if (selectedDwarf.value !== held.id || dialogSubject.value) {
-    held = null; // deselected (Escape), another dwarf picked, or a dialog opened: stop
+  if (selectedDwarf.value !== held.id || dialogSubject.value || takeFought(held.id)) {
+    held = null; // deselected (Escape), another dwarf picked, a dialog opened, or a Bug attacked: stop
     return;
   }
   held.sinceStep += realDt;

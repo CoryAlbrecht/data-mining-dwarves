@@ -37,7 +37,7 @@ To try other numbers without editing code, set an env override and restart `npm 
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
-  The tunable objects are `BUG_SPAWN`, `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
+  The tunable objects are `BUG_SPAWN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
   `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. Only each kind's
   `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new one is declared with
   `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
@@ -464,7 +464,10 @@ cells. A Bug carries the Item it steps onto as its own `item` and leaves it on t
 off.
 
 A Bug holds one chip id, picked from the same pool as an encrypted bit-rock's
-([§6](#encrypted-bit-rocks)); defeating it will pay `bugChipCount` of that chip. A tap never
+([§6](#encrypted-bit-rocks), `mineChipPool(depth)` in [`loot.ts`](../packages/shared/src/loot.ts));
+defeating it pays `bugChipCount` of that chip ([§12](#12-combat)). A Bug from a save made before
+Bugs held chips has none, and pays a chip drawn from `mineChipPool` of its Mine's depth instead,
+with the fight's random source. A tap never
 harms a Bug: it only shows the Bug's info card. A Mine saved before Bugs has its old foes turned
 into revealed, stunned Bugs at `bugLevelFor` of its rock median, each of a random species.
 Source: `BUG_SPAWN` and `BUGS` (the roster, fixed, not tunable) in
@@ -758,7 +761,9 @@ weaker one is moved to the nearest free cell out of the way and kept off its tar
 `benchMs`. Without that, a weak dwarf mining the port from the only cell under it can hold up the
 whole Mine.
 
-The strategies (ties go to the lowest cell index; Bugs block every path, and none of them fights):
+The strategies (ties go to the lowest cell index; Bugs block every path, and no strategy seeks a
+fight, but a dwarf walking past a Bug fights it as in the game, with dice seeded from the Mine's
+seed, `mulberry32(def.seed)`, so runs stay deterministic):
 
 - `nearest`: the closest minable cell by walking distance.
 - `port-rush`: the next cell on the cheapest dig path to the port, where a bit-rock costs its
@@ -815,3 +820,54 @@ decisions. Change the tuning in `packages/shared`, then update this page.
    Level 9 while the Rock curve keeps climbing, so deep Mines' Bugs pay the same 6 chips.
 7. **Serial carries only up to L4.** C1 starts on Serial, so an L5 dwarf can't leave a C1 Mine
    until that port is rewired to Ethernet.
+
+---
+
+## 12. Combat
+
+Source: `COMBAT`, `combat` and `combatOdds` in [`combat.ts`](../packages/shared/src/combat.ts); the
+client resolves attacks in [`actions.ts`](../apps/client/src/state/actions.ts) (`fight`).
+
+```
+dieSides = 20     levelWeight = 2     fumbleMargin = 10     advantage = 1 (on)
+
+attacker total = max(dN, dN) + levelWeight · (attacker Level − defender Level)
+                 (one dN when advantage = 0)
+defender roll  = dN
+
+Win     if total > defender roll
+Fumble  if total ≤ defender roll − fumbleMargin
+Hold    otherwise
+```
+
+The attacker is whoever started the attack: the dwarf that stepped next to a Bug or bumped into
+it, or the Bug whose move would have entered the dwarf's cell. Dice come from an injected random
+source: `Math.random` in the game, scripted or seeded in tests and the pace simulator. They are
+drawn in order: the attacker's die (or two), then the defender's.
+
+```
+Win     → the defender loses: a Bug is defeated and pays bugChipCount(B) = ceil(B/2 + 1) chips;
+          a dwarf loses 1 Level
+Fumble  → the attacker loses 1 Level; a Bug at Level 0 is defeated and pays bugChipCount of its
+          Level before the fumble
+Hold    → nothing
+a dwarf below Level 1 crashes (removed; if none are left, a free L1 dwarf at the first Mine's Entry)
+```
+
+Odds of each result by the attacker's Level lead, from every roll (`combatOdds`):
+
+<!-- combat-odds -->
+| Attacker − defender Levels | Win | Hold | Fumble |
+| --- | --- | --- | --- |
+| −4 | 26.7% | 47% | 26.4% |
+| −3 | 35.3% | 46% | 18.7% |
+| −2 | 44.5% | 42.8% | 12.7% |
+| −1 | 54.2% | 37.7% | 8.1% |
+| 0 | 64.1% | 31.1% | 4.8% |
+| +1 | 73.6% | 23.8% | 2.6% |
+| +2 | 81.3% | 17.6% | 1.1% |
+| +3 | 87.3% | 12.3% | 0.4% |
+| +4 | 91.9% | 8.1% | 0.1% |
+
+A floating label shows each result for `FLOATER_SECONDS = 1.5` real seconds (a display constant in
+`actions.ts`, not a rule).

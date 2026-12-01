@@ -16,7 +16,7 @@ import {
   encryptedLevel,
   FORGE_ID,
   forkChipCount,
-  localChipPool,
+  mineChipPool,
   FORK_FOOTPRINT,
   hardwareFor,
   holeChance,
@@ -203,13 +203,13 @@ export function generateLevel(depth: number): LevelDef {
   }
 
   // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Port
-  // technology chips. Encrypted bit-rocks and Bugs draw from them, a producing Device's chip
-  // twice as likely as fork() or a Port technology chip.
+  // technology chips. Encrypted bit-rocks and Bugs draw from them (mineChipPool), a producing
+  // Device's chip twice as likely as fork() or a Port technology chip.
   const deviceIds = hardware.map((d) => d.id);
   const tech = startTech(place.computer);
   const nextTech = nextPortTech(tech);
   const portTechChips = [tech, ...(nextTech && depth >= LOOT.nextTechFromDepth ? [nextTech.id] : [])];
-  const localChips = localChipPool(deviceIds, FORGE_ID, portTechChips);
+  const localChips = mineChipPool(depth);
 
   // 5. Bit-rocks: Levels from a bell curve, easiest at the bottom, hardest at the top, then
   //    each rock has a 50% chance to swap with one up to 2 rows away.

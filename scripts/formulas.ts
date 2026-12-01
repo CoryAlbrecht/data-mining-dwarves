@@ -11,6 +11,7 @@ import {
   bufferCap,
   chipCount,
   chipsToUpgrade,
+  combatOdds,
   CLOCK,
   computerLength,
   deviceRate,
@@ -359,6 +360,19 @@ export function tables(): Table[] {
         ['Keep a moved-aside dwarf off its target', `${fmt(PACE_SIM.benchMs / 1000)} s`, pace('benchMs')],
         ['Stop a run ("did not finish") after', `${fmt(PACE_SIM.capSeconds / 3600)} h of game time`, pace('capSeconds')],
       ],
+    ),
+  );
+
+  // ── 12. Combat ──
+  // Exact odds of each result by how many Levels the attacker has over the defender.
+  add(
+    'combat-odds',
+    table(
+      ['Attacker − defender Levels', 'Win', 'Hold', 'Fumble'],
+      range(-4, 4).map((delta) => {
+        const o = combatOdds(delta);
+        return [delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '0', pct(o.win), pct(o.hold), pct(o.fumble)];
+      }),
     ),
   );
 

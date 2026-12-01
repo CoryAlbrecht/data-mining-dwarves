@@ -1,6 +1,6 @@
 import { batch } from '@preact/signals-react';
 import { CLOCK, DIG_CURVE, strikeDamage } from '@dmd/shared';
-import { dig, produceFor, reachGoal, walkStep } from './actions.ts';
+import { ageFloaters, dig, produceFor, reachGoal, walkStep } from './actions.ts';
 import { catchUp } from './catchUp.ts';
 import { walkHeldKey } from './keyboard.ts';
 import { chooseTargets, digKey } from './targets.ts';
@@ -31,6 +31,7 @@ export function resetTimers() {
 export function tick(dt: number, realDt = dt) {
   batch(() => {
     produceFor(dt);
+    ageFloaters(realDt);
 
     // 1. Walk: a held direction key (real time), then dragged paths, one cell per DIG_CURVE.walkSeconds.
     walkHeldKey(realDt);

@@ -3,7 +3,7 @@ import { cellView, portView, type CellView, type ViewContext } from '../game/cel
 import type { PortLabel } from '../game/labels.ts';
 import { tapCell, tapExit } from '../state/actions.ts';
 import { frame } from '../state/clock.ts';
-import { deviceLevels, dwarves, type LevelState } from '../state/world.ts';
+import { deviceLevels, dwarves, floaters, type LevelState } from '../state/world.ts';
 import { DwarfToken } from './DwarfToken.tsx';
 
 function Wall({ glyph, className = '', ...rest }: { glyph: string } & HTMLAttributes<HTMLDivElement>) {
@@ -87,12 +87,13 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
 function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext }) {
   const v = cellView(lvl, i, ctx);
   const depth = lvl.def.depth;
+  const labels = floaters.value.filter((f) => f.depth === depth && f.cell === i);
   return (
     <div
       role="gridcell"
       data-depth={depth}
       data-cell={i}
-      className={v.classes.join(' ')}
+      className={[...v.classes, ...(labels.length ? ['cell-floating'] : [])].join(' ')}
       style={v.fill === undefined ? undefined : ({ '--fill': v.fill } as CSSProperties)}
       title={v.title || undefined}
       onClick={() => tapCell(depth, i)}
@@ -112,6 +113,12 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
         </>
       )}
       <DigBar v={v} />
+      {labels.map((f, k) => (
+        // Newest lowest; older labels sit above it.
+        <span key={f.id} className="floater" style={{ '--stack': labels.length - 1 - k } as CSSProperties} aria-live="polite">
+          {f.text}
+        </span>
+      ))}
     </div>
   );
 }
