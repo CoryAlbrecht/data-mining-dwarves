@@ -194,7 +194,7 @@ rock keeps its remaining size if the dwarves leave. The constants are in `DIG_CU
   never attacks.
 - **Bugs move when dwarves do.** Each completed one-cell step by any dwarf, including the step
   that merges, is one **Bug turn** for that dwarf's Mine only. A drag of 5 cells is 5 Bug turns.
-  Bumping into something, digging, idling and catch-up are never Bug turns. On a turn, the
+  Bumping into something, digging and catch-up are never Bug turns. On a turn, the
   revealed Bugs act one at a time in cell-index order:
   - A **stunned** Bug shakes off its stun instead of moving.
   - Any other Bug takes one orthogonal step along the shortest walkable path to the nearest
@@ -207,6 +207,13 @@ rock keeps its remaining size if the dwarves leave. The constants are in `DIG_CU
     stays stunned.
   - A Bug never picks an Item up. Stepping onto one, the Bug stands on it (as on its rock's loot)
     and it is out of reach; when the Bug steps off, the Item stays on the cell it left.
+- **Bugs also move when dwarves stand still.** While the game is in the foreground, a Mine
+  with no dwarf step for **5 seconds** takes an **idle Bug turn**, and another every 5 seconds
+  after, until a dwarf steps there again (which starts the count over). An idle Bug turn is an
+  ordinary Bug turn, attacks included, except that stunned Bugs sit it out and stay stunned: only
+  a dwarf's step shakes a stun off. So a Bug no longer trails a lone dwarf at a distance: it
+  closes in once the dwarf stops, even to dig. A hidden tab, a closed game and catch-up take no
+  idle Bug turns. The wait is the `BUG_TURN` tunable.
 
 ## Bugs and combat
 

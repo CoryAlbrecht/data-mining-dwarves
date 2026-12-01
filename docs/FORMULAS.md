@@ -37,7 +37,7 @@ To try other numbers without editing code, set an env override and restart `npm 
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
-  The tunable objects are `BUG_SPAWN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
+  The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
   `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. Only each kind's
   `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new one is declared with
   `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
@@ -463,6 +463,12 @@ A path never passes through rocks, Devices, other Bugs or dwarves, and the Walls
 cells. A Bug carries the Item it steps onto as its own `item` and leaves it on the cell it steps
 off.
 
+**Idle Bug turns.** While the game runs in the foreground (each live tick, never in a catch-up),
+each Mine counts the game seconds since its last dwarf step. Every `BUG_TURN.idleSeconds = 5` of
+them runs `idleBugTurn` once: `bugTurn` with every stunned Bug in `skip`, so stunned Bugs keep
+their stun and only the others move and attack. The count is not saved: a page load or a
+catch-up starts it again from 0. Source: `BUG_TURN` in [`bugTurn.ts`](../packages/shared/src/bugTurn.ts).
+
 A Bug holds one chip id, picked from the same pool as an encrypted bit-rock's
 ([§6](#encrypted-bit-rocks), `mineChipPool(depth)` in [`loot.ts`](../packages/shared/src/loot.ts));
 defeating it pays `bugChipCount` of that chip ([§12](#12-combat)). A Bug from a save made before
@@ -762,8 +768,9 @@ weaker one is moved to the nearest free cell out of the way and kept off its tar
 whole Mine.
 
 The strategies (ties go to the lowest cell index; Bugs block every path, and no strategy seeks a
-fight, but a dwarf walking past a Bug fights it as in the game, with dice seeded from the Mine's
-seed, `mulberry32(def.seed)`, so runs stay deterministic):
+fight, but a dwarf walking past a Bug fights it as in the game, and Bugs take idle Bug turns as in
+the foreground game, with dice seeded from the Mine's seed, `mulberry32(def.seed)`, so runs stay
+deterministic):
 
 - `nearest`: the closest minable cell by walking distance.
 - `port-rush`: the next cell on the cheapest dig path to the port, where a bit-rock costs its

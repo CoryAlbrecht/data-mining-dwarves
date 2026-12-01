@@ -1,6 +1,6 @@
 import { batch } from '@preact/signals-react';
 import { CLOCK, DIG_CURVE, strikeDamage } from '@dmd/shared';
-import { ageFloaters, dig, produceFor, reachGoal, walkStep } from './actions.ts';
+import { ageFloaters, dig, idleBugs, produceFor, reachGoal, resetBugIdle, walkStep } from './actions.ts';
 import { catchUp } from './catchUp.ts';
 import { walkHeldKey } from './keyboard.ts';
 import { chooseTargets, digKey } from './targets.ts';
@@ -17,10 +17,14 @@ const SPEED =
 const walkClock = new Map<number, number>();
 const strikeClock = new Map<number, { target: number; t: number }>();
 
-/** Forget every dwarf's walk and strike timers, as a fresh page load does. For headless runs. */
+/**
+ * Forget every dwarf's walk and strike timers and every Mine's idle Bug clock, as a fresh page
+ * load does. For headless runs, and after a catch-up.
+ */
 export function resetTimers() {
   walkClock.clear();
   strikeClock.clear();
+  resetBugIdle();
 }
 
 /**
@@ -71,6 +75,9 @@ export function tick(dt: number, realDt = dt) {
       }
       for (const { target, amount } of damage.values()) dig(lvl, target, amount);
     }
+
+    // 4. Bugs in a Mine with no dwarf step for BUG_TURN.idleSeconds take an idle turn.
+    idleBugs(dt);
   });
 }
 
