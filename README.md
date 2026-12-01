@@ -44,6 +44,10 @@ checks), run `npm run serve:private`; stop it with `npm run serve:private -- sto
 with a bare `stop`). To move your
 own `npm run dev` instead, set `CLIENT_PORT`, `API_PORT` and `VITE_CACHE_DIR`.
 
+The API server logs to stdout only: readable colored text in dev, JSON lines when
+`NODE_ENV=production`. Set `LOG_LEVEL` to one of `error`, `warn`, `info` (the default), `http`,
+`verbose`, `debug` or `silly`; any other value stops startup.
+
 To playtest on a phone or tablet, connect it to the same network and open the `Network:` URL that
 `npm run dev` prints (e.g. `http://192.168.1.20:5173/`). Only the client is exposed; it proxies
 `/api` to the API server, which stays on localhost. If the page doesn't load, allow port 5173
