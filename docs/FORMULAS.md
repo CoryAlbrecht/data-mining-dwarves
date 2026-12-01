@@ -335,8 +335,8 @@ w(L)  = (1 − share) · BELL centred on low  +  share · BELL centred on low+1
   so Level 1 gets 7 of every 64 rocks.
 - For `n` rocks, each Level gets `floor(w(L) · n)` rocks, and the leftover rocks go to the
   Levels with the largest remainders, so the counts add up to exactly `n`.
-- The curve shares Levels among whatever cells are still rocks after holes, Devices and
-  Bugs have been placed. The encrypted bit-rocks then take their own Levels
+- The curve shares Levels among whatever cells are still rocks after holes and Devices have
+  been placed (Bugs hide in rocks, so they take none). The encrypted bit-rocks then take their own Levels
   ([§6](#encrypted-bit-rocks)), so the curve's counts hold for the other rocks.
 
 Example spreads for a Mine of 60 rocks (Level: count):
@@ -431,20 +431,25 @@ holeChance(r) = 0.60 + (0.12 − 0.60) · (r − 1) / 10      r = row from the b
 
 ### Bugs
 
-Every Mine has `BUG_SPAWN.perMine = 6` Bugs, on cells picked at random from those that aren't a
-Device or hole, outside the bottom `BUG_SPAWN.clearBottom = 2` rows. They start revealed and
-stunned. Every Bug in a Mine has the same Level, and its species is a 50/50 pick between the two
-species at that Level:
+Every Mine has `BUG_SPAWN.perMine = 6` Bugs, each hidden in an ordinary bit-rock: never an
+encrypted bit-rock, a Device or the port, and never in the bottom `BUG_SPAWN.clearBottom = 2`
+rows. The generator lays every rock first, then shuffles the eligible rocks (in cell-index order)
+and hides a Bug in the first 6. Each Bug's Level comes from its rock's Level, and its species is a
+50/50 pick between the two at that Level. Placement, species and chip all come from the Bugs' own
+seeded stream, `mulberry32(bugSeed(mineSeed(depth)))` with `bugSeed(seed) = seed ^ 0x85ebca6b`
+([`layout.ts`](../packages/shared/src/layout.ts)), so retuning Bugs never reshuffles rocks or loot.
 
 ```
-bugLevelForMedian(median) = min(9, max(1, round(median)))     (the Mine's rock median)
-bugChipCount(B)           = ceil(B · chipsPerLevel + chipsBase) = ceil(B/2 + 1)
+bugLevelFor(L)   = min(9, max(1, round(L)))     (L = the rock's Level)
+bugChipCount(B)  = ceil(B · chipsPerLevel + chipsBase) = ceil(B/2 + 1)
 ```
+
+A Bug appears, stunned, when its rock breaks, standing on the rock's loot Item.
 
 A Bug holds one chip id, picked from the same pool as an encrypted bit-rock's
 ([§6](#encrypted-bit-rocks)); defeating it will pay `bugChipCount` of that chip. A tap never
 harms a Bug: it only shows the Bug's info card. A Mine saved before Bugs has its old foes turned
-into revealed, stunned Bugs at `bugLevelForMedian` of its rock median, each of a random species.
+into revealed, stunned Bugs at `bugLevelFor` of its rock median, each of a random species.
 Source: `BUG_SPAWN` and `BUGS` (the roster, fixed, not tunable) in
 [`bugs.ts`](../packages/shared/src/bugs.ts).
 
@@ -485,7 +490,7 @@ One uniform roll picks the kind:
 fork() chips have no share. Each Mine hides `LOOT.forkChips` = 2–4 of them (evenly), one each
 in ordinary bit-rocks picked at random, in place of what those rocks would have held. Encrypted
 bit-rocks and Bugs add more, since they draw from `localChipPool` (below), which holds
-fork(): over depths 1–200 a Mine holds 8.1 fork() chips in all on average (`npm run mine-stats`
+fork(): over depths 1–200 a Mine holds 8.3 fork() chips in all on average (`npm run mine-stats`
 reports it per Mine).
 
 ### Byte loot

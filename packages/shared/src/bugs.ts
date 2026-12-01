@@ -86,9 +86,12 @@ export function bugSpecies(level: number, roll: number): BugId {
   return at[Math.min(at.length - 1, Math.floor(roll * at.length))]!.id as BugId;
 }
 
-/** A Bug Level from a Mine's rock median: rounded, and kept within the roster's Levels. */
-export function bugLevelForMedian(median: number): number {
-  return Math.max(1, Math.min(MAX_BUG_LEVEL, Math.round(median)));
+/**
+ * A Bug Level from a rock Level (a hidden Bug takes its rock's), or from a Mine's rock median (an
+ * old Monster in a saved Mine): rounded, and kept within the roster's Levels.
+ */
+export function bugLevelFor(level: number): number {
+  return Math.max(1, Math.min(MAX_BUG_LEVEL, Math.round(level)));
 }
 
 /** Chips a Bug of `level` pays when defeated: ceil(level/2 + 1). */

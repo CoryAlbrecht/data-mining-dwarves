@@ -73,6 +73,23 @@ describe('moving and mining', () => {
     expect(get(1)!.pos).toBe(4);
   });
 
+  it('reveals a Bug hiding in a rock when the rock breaks: stunned, standing on the loot', () => {
+    const loot = { kind: 'bytes', amount: 50 } as const;
+    A.setBlock(levelAt(1)!, 5, {
+      kind: 'rock', level: 1, size: 120, remaining: 120, loot,
+      bug: { species: 'typo-locust', level: 1, chip: 'fork' },
+    });
+    dwarves.value = [dwarf(1, 1, 4)];
+    A.moveDwarf(1, 'right');
+    run(20);
+    expect(levelAt(1)!.blocks.value[5]).toEqual({
+      kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'fork', item: loot,
+    });
+    expect(get(1)!.pos).toBe(4);
+    expect(get(1)!.target).not.toBe(5);
+    expect(W.bytes.value).toBe(0);
+  });
+
   it('digs a buried Device as one mass from any side, then it is solid', () => {
     dwarves.value = [dwarf(1, 2, 10), dwarf(2, 2, 11)]; // even Levels: D,S,A,W — force them up
     A.moveDwarf(1, 'up');

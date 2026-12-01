@@ -15,6 +15,7 @@ export interface MineStats {
   median: number;
   rocks: number;
   holes: number;
+  /** Bugs hidden in the Mine's bit-rocks (counted among `rocks` too). */
   bugs: number;
   encrypted: number;
   /** Producing Devices (CPU, DRAM, storage, VRAM) in the Mine. */
@@ -32,15 +33,13 @@ export function mineStats(def: LevelDef): MineStats {
   let rocks = 0, holes = 0, bugs = 0, encrypted = 0, chips = 0, byteRocks = 0, forkChips = 0;
   for (const b of def.blocks) {
     if (b.kind === 'empty') holes++;
-    else if (b.kind === 'bug') {
-      bugs++;
-      if (b.chip) {
-        if (producing.has(b.chip)) chips += bugChipCount(b.level);
-        else if (b.chip === FORGE_ID) forkChips += bugChipCount(b.level);
-      }
-    }
     else if (b.kind === 'rock') {
       rocks++;
+      if (b.bug) {
+        bugs++;
+        if (producing.has(b.bug.chip)) chips += bugChipCount(b.bug.level);
+        else if (b.bug.chip === FORGE_ID) forkChips += bugChipCount(b.bug.level);
+      }
       if (b.encrypted) encrypted++;
       if (b.loot.kind === 'bytes') byteRocks++;
       else if (producing.has(b.loot.chip)) chips += b.loot.count;

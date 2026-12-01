@@ -88,13 +88,17 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   damage.
 - **Hardness:** the port has the hardest Level on the curve, and buried Devices have the
   second-hardest.
-- **Bugs:** 6 in every Mine, scattered at random, never in the bottom 2 rows. They start
-  revealed and **stunned**. Each is one of 18 species on the roster, two at each Level 1 to 9
-  (`npm run formulas` lists them in FORMULAS.md). Every Bug in a Mine has the Mine's rock
-  median Level, rounded and capped at 9, and its species is a 50/50 pick between the two at that
-  Level. Each holds one chip, picked like an encrypted bit-rock's; defeating a Bug of Level B
-  will pay `ceil(B/2 + 1)` of it. A species' description is flavour only: every Bug follows the
-  same rules.
+- **Bugs:** 6 in every Mine, each hiding in an ordinary bit-rock picked at random: never an
+  encrypted bit-rock, a Device or the port, and never in the bottom 2 rows. A hidden Bug is
+  invisible: its rock looks and digs like any other. When the rock breaks, the Bug appears in
+  that cell, **stunned**. Each is one of 18 species on the roster, two at each Level 1 to 9
+  (`npm run formulas` lists them in FORMULAS.md). A Bug's Level is its rock's Level, capped at
+  9, and its species is a 50/50 pick between the two at that Level. Each holds one chip, picked
+  like an encrypted bit-rock's; defeating a Bug of Level B will pay `ceil(B/2 + 1)` of it. A
+  species' description is flavour only: every Bug follows the same rules.
+- **A Bug's rock still drops its loot.** The Item lies under the Bug, out of reach: no tap or
+  dwarf can pick it up while the Bug stands on it. It stays on the cell when the Bug moves off
+  or is defeated, and is picked up as usual from then on.
 - **Old saves:** a Mine saved before Bugs gets each of its old foes turned into a revealed,
   stunned Bug at the Mine's rock median Level, rounded and capped at 9, of a random species.
 
@@ -243,7 +247,8 @@ Dwarves keep digging while the game is closed or in the background, so long dig 
   it stands idle for the rest of the time. Dwarves never walk on their own; a dwarf that was
   walking a path stands where it was.
 - A broken rock leaves its loot on the floor as an Item. Items are **not** picked up.
-- **Bugs** stay exactly as they were: they never move or fight during a catch-up.
+- **Bugs** never move or fight during a catch-up. A rock that breaks during it reveals its hidden
+  Bug, stunned, exactly as live, and the Bug stays stunned until it is back live.
 - A buried Device uncovered during the catch-up produces from the moment it was uncovered (Buffer
   fill, and cron job if automated). A port opened during it opens as it does live.
 - Devices already uncovered produce as live: a Buffer fills to its cap; a cron job earns every

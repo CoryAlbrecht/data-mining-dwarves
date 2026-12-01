@@ -16,6 +16,7 @@ import {
   portCapacity,
   portTech,
   type Block,
+  type HiddenBug,
   type Direction,
   type LevelDef,
   type Loot,
@@ -175,10 +176,15 @@ function freeDiggers(lvl: LevelState, matches: (target: number) => boolean) {
   }
 }
 
+/** A Bug that hid in a rock, now in the open: stunned, standing on the rock's loot. */
+function revealBug(bug: HiddenBug, loot: Loot): Block {
+  return { kind: 'bug', ...bug, revealed: true, stunned: true, item: loot };
+}
+
 /**
  * Remove `amount` bytes from what's being mined: a rock cell, a buried Device (via any of its
- * cells), or EXIT (the port). Breaking a rock leaves its loot as an item; a Device or port is
- * uncovered all at once.
+ * cells), or EXIT (the port). Breaking a rock leaves its loot as an item, under the Bug if one hid
+ * in it; a Device or port is uncovered all at once.
  */
 export function dig(lvl: LevelState, target: number, amount: number) {
   batch(() => {
@@ -206,8 +212,9 @@ export function dig(lvl: LevelState, target: number, amount: number) {
       if (remaining > 1e-9) {
         setBlock(lvl, target, { ...b, remaining });
       } else {
-        setBlock(lvl, target, { kind: 'item', loot: b.loot });
+        setBlock(lvl, target, b.bug ? revealBug(b.bug, b.loot) : { kind: 'item', loot: b.loot });
         freeDiggers(lvl, (t) => t === target);
+        if (b.bug) say(`A ${getBug(b.bug.species).name} crawls out of the rubble, stunned!`);
       }
       return;
     }

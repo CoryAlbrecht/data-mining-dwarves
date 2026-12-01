@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, getBug, MINE_ID, minePath, mineId, rockMedian, type LevelDef } from '@dmd/shared';
+import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, getBug, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
 import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
@@ -135,7 +135,7 @@ describe('bit-rock loot', () => {
     for (let depth = 1; depth <= 12; depth++) {
       const lvl = await mine(depth);
       const producing = new Set(lvl.devices.filter((d) => d.model !== 'fork').map((d) => d.model));
-      const bugLoot = lvl.blocks.flatMap((b) => (b.kind === 'bug' && b.chip ? [{ chip: b.chip, count: bugChipCount(b.level) }] : []));
+      const bugLoot = lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.bug ? [{ chip: b.bug.chip, count: bugChipCount(b.bug.level) }] : []));
       chips += [...chipLoot(lvl), ...bugLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
       devices += producing.size;
     }
@@ -195,16 +195,17 @@ describe('encrypted bit-rocks', () => {
 });
 
 describe('Bugs', () => {
-  it('puts 6 in each Mine, revealed and stunned, at the rock median capped at 9, each paying a local chip', async () => {
+  it('hides 6 in ordinary bit-rocks of each Mine, at the rock Level capped at 9, each paying a local chip', async () => {
     for (const depth of [1, 2, 5, 13, 25, 60]) {
       const lvl = await mine(depth);
-      const bugs = lvl.blocks.flatMap((b) => (b.kind === 'bug' ? [b] : []));
-      expect(bugs).toHaveLength(BUG_SPAWN.perMine);
-      for (const b of bugs) {
-        expect(b.level).toBe(Math.min(9, Math.round(rockMedian(depth))));
-        expect(getBug(b.species).level).toBe(b.level);
-        expect(b).toMatchObject({ revealed: true, stunned: true });
-        expect(localChip(lvl, b.chip!)).toBe(true);
+      expect(lvl.blocks.some((b) => b.kind === 'bug')).toBe(false);
+      const hidden = lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.bug ? [{ rock: b, bug: b.bug }] : []));
+      expect(hidden).toHaveLength(BUG_SPAWN.perMine);
+      for (const { rock, bug } of hidden) {
+        expect(rock.encrypted).toBeFalsy();
+        expect(bug.level).toBe(Math.min(9, rock.level));
+        expect(getBug(bug.species).level).toBe(bug.level);
+        expect(localChip(lvl, bug.chip)).toBe(true);
       }
     }
   });

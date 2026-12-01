@@ -9,6 +9,14 @@ export type Loot = { kind: 'bytes'; amount: number } | { kind: 'chip'; chip: str
 /** What a cell of a Device does when tapped. */
 export type DeviceRole = 'collect' | 'upgrade' | 'label';
 
+/** A Bug hiding in a bit-rock: what it will be once the rock breaks. */
+export interface HiddenBug {
+  species: BugId;
+  level: number;
+  /** The chip it pays when defeated. */
+  chip: string;
+}
+
 /**
  * A cell in a Mine. Bit-rocks have a Level, a size in bytes, and `remaining` bytes that dwarves
  * chip down to 0. Device cells point at a Device; the Device holds the shared state.
@@ -18,12 +26,17 @@ export type Block =
   | { kind: 'empty' }
   /** Loot left by a broken bit-rock. Picked up by tapping it or walking a dwarf onto it. */
   | { kind: 'item'; loot: Loot }
-  | { kind: 'rock'; level: number; size: number; remaining: number; loot: Loot; encrypted?: boolean }
+  /**
+   * A bit-rock. `bug` is a Bug hiding in it: invisible until the rock breaks, when it appears in
+   * this cell, stunned, standing on the rock's loot.
+   */
+  | { kind: 'rock'; level: number; size: number; remaining: number; loot: Loot; encrypted?: boolean; bug?: HiddenBug }
   /**
    * A Bug (GLOSSARY.md): one of the roster's `species`, at its own `level`. A `stunned` Bug skips
    * its next move. `chip` is the chip it pays when defeated (a Mine from before #66 may have none).
+   * `item` is the loot of the rock it hid in, lying under it until the Bug leaves the cell.
    */
-  | { kind: 'bug'; species: BugId; level: number; revealed: boolean; stunned: boolean; chip?: string }
+  | { kind: 'bug'; species: BugId; level: number; revealed: boolean; stunned: boolean; chip?: string; item?: Loot }
   /** One cell of a Device's footprint. `label` numbers the label cells in reading order. */
   | { kind: 'device'; device: number; role: DeviceRole; label: number };
 

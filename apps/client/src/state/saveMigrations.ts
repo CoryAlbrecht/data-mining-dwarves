@@ -1,5 +1,5 @@
 import {
-  bugLevelForMedian,
+  bugLevelFor,
   bugSpecies,
   portTechAt,
   rockMedian,
@@ -33,7 +33,7 @@ export function migratePort(port: StoredPort): PortState {
  */
 function migrateBlock(b: StoredBlock, depth: number, roll: () => number): Block {
   if (b.kind !== 'monster') return b;
-  const level = bugLevelForMedian(rockMedian(depth));
+  const level = bugLevelFor(rockMedian(depth));
   const bug: Block = { kind: 'bug', species: bugSpecies(level, roll()), level, revealed: true, stunned: true };
   return b.loot?.kind === 'chip' ? { ...bug, chip: b.loot.chip } : bug;
 }

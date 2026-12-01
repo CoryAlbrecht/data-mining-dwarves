@@ -82,6 +82,14 @@ export function portSeed(seed: number): number {
   return seed ^ 0x9e3779b9;
 }
 
+/**
+ * Seed of the hidden Bugs' own random stream (which rocks, species, chips). Keeping it apart means
+ * retuning Bugs never reshuffles rocks or loot, and retuning those moves Bugs only with their rocks.
+ */
+export function bugSeed(seed: number): number {
+  return seed ^ 0x85ebca6b;
+}
+
 /** Bytes in a buried Device of footprint w×h at rock Level `level`. Bigger masses take more diggers. */
 export function buriedDeviceSize(level: number, w: number, h: number): number {
   return rockSize(level) * Math.ceil((w * h) / LAYOUT.deviceCellsPerRock);

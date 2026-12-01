@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUGS, bugChipCount, bugLevelForMedian, bugSpecies, bugsAtLevel } from './bugs.ts';
+import { BUGS, bugChipCount, bugLevelFor, bugSpecies, bugsAtLevel } from './bugs.ts';
 
 describe('the Bug roster', () => {
   it('holds the 18 Bugs of #84, two at each Level 1–9', () => {
@@ -36,11 +36,11 @@ describe('the Bug roster', () => {
   });
 
   it('takes a Mine-wide Bug Level from the rock median, rounded and capped at 9', () => {
-    expect(bugLevelForMedian(3)).toBe(3);
-    expect(bugLevelForMedian(3.5)).toBe(4);
-    expect(bugLevelForMedian(4.4)).toBe(4);
-    expect(bugLevelForMedian(12)).toBe(9);
-    expect(bugLevelForMedian(0.2)).toBe(1);
+    expect(bugLevelFor(3)).toBe(3);
+    expect(bugLevelFor(3.5)).toBe(4);
+    expect(bugLevelFor(4.4)).toBe(4);
+    expect(bugLevelFor(12)).toBe(9);
+    expect(bugLevelFor(0.2)).toBe(1);
   });
 
   it('pays ceil(B/2 + 1) chips for a Bug of Level B', () => {

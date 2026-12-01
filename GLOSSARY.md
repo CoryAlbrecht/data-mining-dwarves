@@ -91,7 +91,7 @@ How many dwarves can be through a Network port at the same time. The port's Leve
 Takes the place of the Network port in the top Wall of a Computer's last Mine. It leads by Sneakernet to the next Computer.
 
 **Bug**:
-A hostile creature in a Mine, one of the 18 species on the roster, with its own Level. Tapping it shows its info card; it never harms it.
+A hostile creature in a Mine, one of the 18 species on the roster, with its own Level. It hides in a bit-rock and appears when the rock breaks. Tapping it shows its info card; it never harms it.
 _Avoid_: Monster
 
 **Stunned**:
