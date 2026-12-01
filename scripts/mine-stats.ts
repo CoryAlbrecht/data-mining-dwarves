@@ -7,8 +7,9 @@
  * One row per depth, then the average.
  */
 import { pathToFileURL } from 'node:url';
-import { bugChipCount, FORGE_ID, rockMedian, type LevelDef } from '@dmd/shared';
+import { FORGE_ID, rockMedian, type LevelDef } from '@dmd/shared';
 import { generateLevel } from '../apps/server/src/data/levels.ts';
+import { byteLootOf, countChips, producingModels } from '../apps/server/src/data/mineCounts.ts';
 
 export interface MineStats {
   depth: number;
@@ -31,25 +32,18 @@ export interface MineStats {
 }
 
 export function mineStats(def: LevelDef): MineStats {
-  const producing = new Set(def.devices.filter((d) => d.model !== FORGE_ID).map((d) => d.model));
-  let rocks = 0, holes = 0, bugs = 0, encrypted = 0, chips = 0, byteRocks = 0, bytes = 0, forkChips = 0;
+  const producing = producingModels(def);
+  const bytes = byteLootOf(def);
+  let rocks = 0, holes = 0, bugs = 0, encrypted = 0;
   for (const b of def.blocks) {
     if (b.kind === 'empty') holes++;
     else if (b.kind === 'rock') {
       rocks++;
-      if (b.bug) {
-        bugs++;
-        if (producing.has(b.bug.chip)) chips += bugChipCount(b.bug.level);
-        else if (b.bug.chip === FORGE_ID) forkChips += bugChipCount(b.bug.level);
-      }
+      if (b.bug) bugs++;
       if (b.encrypted) encrypted++;
-      if (b.loot.kind === 'bytes') {
-        byteRocks++;
-        bytes += b.loot.amount;
-      } else if (producing.has(b.loot.chip)) chips += b.loot.count;
-      else if (b.loot.chip === FORGE_ID) forkChips += b.loot.count;
     }
   }
+  const chips = countChips(def, (chip) => producing.has(chip)).all;
   return {
     depth: def.depth,
     median: rockMedian(def.depth),
@@ -59,9 +53,9 @@ export function mineStats(def: LevelDef): MineStats {
     encrypted,
     devices: producing.size,
     chipsPerDevice: producing.size ? chips / producing.size : 0,
-    byteShare: rocks ? byteRocks / rocks : 0,
-    byteLoot: byteRocks ? bytes / byteRocks : 0,
-    forkChips,
+    byteShare: rocks ? bytes.length / rocks : 0,
+    byteLoot: bytes.length ? bytes.reduce((a, x) => a + x, 0) / bytes.length : 0,
+    forkChips: countChips(def, (chip) => chip === FORGE_ID).all,
   };
 }
 

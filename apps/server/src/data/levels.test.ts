@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   BUG_SPAWN,
-  bugChipCount,
   byteLoot,
   CRON_CHIP,
   deviceFootprint,
@@ -12,6 +11,7 @@ import {
   FORK_FOOTPRINT,
   GENERATOR_VERSION,
   getBug,
+  HARDWARE_PACE,
   getDeviceModel,
   LAYOUT,
   ladder,
@@ -31,6 +31,7 @@ import {
   type RockBlock,
 } from '@dmd/shared';
 import { generateLevel } from './levels.ts';
+import { byteLootOf, countChips, producingModels, rocksOf } from './mineCounts.ts';
 
 /**
  * Players cache Mines forever under a name that includes GENERATOR_VERSION. This fingerprint of
@@ -56,42 +57,10 @@ const MINES: readonly LevelDef[] = DEPTHS.map(generateLevel);
 
 const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
 
-/** A Mine's bit-rocks with their cells. */
-function rocksOf(mine: LevelDef): { rock: RockBlock; cell: number }[] {
-  return mine.blocks.flatMap((b, cell) => (b.kind === 'rock' ? [{ rock: b, cell }] : []));
-}
-
-/** Chips in a Mine that `matches` picks, from each source and in all. */
-interface ChipCount {
-  ordinary: number;
-  encrypted: number;
-  bugs: number;
-  all: number;
-}
-
-/**
- * Count the chips `matches` picks (by chip id) across every source in a Mine: ordinary bit-rocks,
- * encrypted bit-rocks, and the chips its Bugs pay when defeated.
- */
-function countChips(mine: LevelDef, matches: (chip: string) => boolean): ChipCount {
-  const counts = { ordinary: 0, encrypted: 0, bugs: 0, all: 0 };
-  for (const { rock } of rocksOf(mine)) {
-    if (rock.bug && matches(rock.bug.chip)) counts.bugs += bugChipCount(rock.bug.level);
-    if (rock.loot.kind === 'chip' && matches(rock.loot.chip)) counts[rock.encrypted ? 'encrypted' : 'ordinary'] += rock.loot.count;
-  }
-  counts.all = counts.ordinary + counts.encrypted + counts.bugs;
-  return counts;
-}
-
 /** Levels the Mine's Rock curve hands out, hardest first. */
 function curveLevels(mine: LevelDef): number[] {
   const counts = rockLevelCounts(rocksOf(mine).length, rockMedian(mine.depth));
   return counts.map(([level]) => level).sort((a, b) => b - a);
-}
-
-/** Model ids of the Mine's producing Devices (every Device but fork()). */
-function producingModels(mine: LevelDef): Set<string> {
-  return new Set(mine.devices.map((d) => d.model).filter((id) => id !== FORGE_ID));
 }
 
 /** The Mine's producing Devices' model of `kind`, if it has one. */
@@ -100,11 +69,11 @@ function modelOf(mine: LevelDef, kind: ProducingKind) {
 }
 
 /** The sample's Mines grouped by Computer, each in order. */
-function byComputer(): LevelDef[][] {
+const BY_COMPUTER: readonly LevelDef[][] = (() => {
   const groups: LevelDef[][] = [];
   for (const mine of MINES) (groups[mine.computer] ??= []).push(mine);
   return groups;
-}
+})();
 
 describe('generateLevel', () => {
   it('is deterministic per depth', () => {
@@ -298,14 +267,13 @@ describe('Mine limits (DESIGN.md)', () => {
   it('CPU: fixed for a whole computer. Each new computer jumps it 2 or 3 models', () => {
     const top = ladder('cpu').length - 1;
     let previous: number | undefined;
-    for (const mines of byComputer()) {
+    for (const mines of BY_COMPUTER) {
       const tiers = new Set(mines.map((m) => modelOf(m, 'cpu')!.tier));
       expect(tiers.size).toBe(1);
       const [tier] = tiers;
-      // cpuTier holds the 2-or-3 step as code, not as a tunable.
       if (previous !== undefined) {
-        expect(tier).toBeGreaterThanOrEqual(Math.min(top, previous + 2));
-        expect(tier).toBeLessThanOrEqual(Math.min(top, previous + 3));
+        expect(tier).toBeGreaterThanOrEqual(Math.min(top, previous + HARDWARE_PACE.cpuJump.min));
+        expect(tier).toBeLessThanOrEqual(Math.min(top, previous + HARDWARE_PACE.cpuJump.max));
       }
       previous = tier;
     }
@@ -318,7 +286,7 @@ describe('Mine limits (DESIGN.md)', () => {
   function expectPartPace(kind: 'dram' | 'vram') {
     const top = ladder(kind).length - 1;
     const { perLevel } = PART_PACE[kind];
-    for (const mines of byComputer()) {
+    for (const mines of BY_COMPUTER) {
       const tiers = mines.map((m) => modelOf(m, kind)?.tier);
       for (let i = 0; i < tiers.length; i++) {
         for (const k of [1, 2]) {
@@ -336,8 +304,9 @@ describe('Mine limits (DESIGN.md)', () => {
   });
 
   it('VRAM: first appears in the 3rd Mine, then grows at half a model per Mine', () => {
-    expect(MINES.slice(0, 2).map((m) => modelOf(m, 'vram'))).toEqual([undefined, undefined]);
-    for (const mine of MINES.slice(2)) expect(modelOf(mine, 'vram')).toBeDefined();
+    const first = HARDWARE_PACE.vramFirstIndex;
+    for (const mine of MINES.slice(0, first)) expect(modelOf(mine, 'vram')).toBeUndefined();
+    for (const mine of MINES.slice(first)) expect(modelOf(mine, 'vram')).toBeDefined();
     expectPartPace('vram');
   });
 });
@@ -356,11 +325,7 @@ describe('Mine feel targets (DESIGN.md)', () => {
 
   it('Byte loot is about 24 B a bytes rock on the first Mine, and grows ×1.5 every Mine', () => {
     // Each bytes rock over the target for its depth: base · growth^(depth−1).
-    const ratios = MINES.flatMap((m) =>
-      rocksOf(m).flatMap(({ rock }) =>
-        rock.loot.kind === 'bytes' ? [rock.loot.amount / (LOOT.bytes.base * LOOT.bytes.growth ** (m.depth - 1))] : [],
-      ),
-    );
+    const ratios = MINES.flatMap((m) => byteLootOf(m).map((amount) => amount / (LOOT.bytes.base * LOOT.bytes.growth ** (m.depth - 1))));
     // Measured 1.01: bytes rocks hold 1.01 times the target for their depth, on average.
     expect(mean(ratios)).toBeGreaterThan(0.9);
     expect(mean(ratios)).toBeLessThan(1.1);
@@ -407,7 +372,7 @@ describe('Mine feel targets (DESIGN.md)', () => {
   it('Storage: a bit slower, about 3 models every 4 Mines', () => {
     const top = ladder('storage').length - 1;
     const steps: number[] = [];
-    for (const mines of byComputer()) {
+    for (const mines of BY_COMPUTER) {
       const tiers = mines.map((m) => modelOf(m, 'storage')!.tier);
       for (let i = 1; i < tiers.length; i++) if (tiers[i]! < top) steps.push(tiers[i]! - tiers[i - 1]!);
     }

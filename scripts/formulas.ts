@@ -26,6 +26,7 @@ import {
   bugChipCount,
   bugsAtLevel,
   hardwareFor,
+  HARDWARE_PACE,
   MAX_BUG_LEVEL,
   holeChance,
   ladder,
@@ -273,6 +274,17 @@ export function tables(): Table[] {
       ['Chips', (x) => fmt(x.need)],
       ['Running total from L1', (x) => fmt(x.total)],
     ]),
+  );
+  add(
+    'hardware-pace',
+    table(
+      ['Constant (`HARDWARE_PACE`)', 'Value', 'Meaning'],
+      [
+        ['`cpuJump.min`', HARDWARE_PACE.cpuJump.min, 'Fewest models the CPU jumps on a new Computer'],
+        ['`cpuJump.max`', HARDWARE_PACE.cpuJump.max, 'Most models the CPU jumps on a new Computer'],
+        ['`vramFirstIndex`', HARDWARE_PACE.vramFirstIndex, "0-based index of C1's first Mine with VRAM"],
+      ],
+    ),
   );
   add(
     'part-pace',
