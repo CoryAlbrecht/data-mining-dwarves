@@ -4,6 +4,7 @@ export * from './chips.ts';
 export * from './devices.ts';
 export * from './digging.ts';
 export * from './bugs.ts';
+export * from './bugTurn.ts';
 export * from './network.ts';
 export * from './rng.ts';
 export * from './computers.ts';

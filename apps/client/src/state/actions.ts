@@ -1,6 +1,7 @@
 import { batch } from '@preact/signals-react';
 import {
   bufferCap,
+  bugTurn,
   chipName,
   chipsToUpgrade,
   CRON_CHIP,
@@ -16,6 +17,7 @@ import {
   portCapacity,
   portTech,
   type Block,
+  type BugAttack,
   type HiddenBug,
   type Direction,
   type LevelDef,
@@ -242,6 +244,18 @@ export function dig(lvl: LevelState, target: number, amount: number) {
 const STOP = { path: [], goal: null };
 
 /**
+ * One Bug turn in this Mine, after a dwarf's completed step there (DESIGN.md "Moving dwarves").
+ * Returns the attacks Bugs made instead of stepping into a dwarf.
+ */
+function takeBugTurn(lvl: LevelState): BugAttack[] {
+  const { depth, width, height } = lvl.def;
+  const here = dwarves.value.filter((d) => d.depth === depth).map((d) => d.pos);
+  const { blocks, attacks } = bugTurn({ blocks: lvl.blocks.value, width, height }, here);
+  lvl.blocks.value = blocks;
+  return attacks;
+}
+
+/**
  * Try to step dwarf `id` into adjacent cell `n`. A rock or buried Device in the way gets mined
  * instead; a same-level dwarf merges; an item is picked up. Returns true if the dwarf moved.
  */
@@ -277,6 +291,7 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
         .filter((x) => x.id !== id)
         .map((x) => (x.id === other.id ? { ...x, level: x.level + 1, target: null, ...STOP } : x));
       if (selectedDwarf.value === id) selectedDwarf.value = other.id;
+      takeBugTurn(lvl);
     });
     say(`Merged into an L${d.level + 1} dwarf!`);
     return true;
@@ -286,6 +301,7 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
   batch(() => {
     updateDwarf(id, { pos: n, target: null, ...(fromPath ? { path: d.path.slice(1) } : STOP) });
     pickUpItem(lvl, n);
+    takeBugTurn(lvl);
   });
   return true;
 }

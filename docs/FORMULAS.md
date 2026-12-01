@@ -446,6 +446,23 @@ bugChipCount(B)  = ceil(B · chipsPerLevel + chipsBase) = ceil(B/2 + 1)
 
 A Bug appears, stunned, when its rock breaks, standing on the rock's loot Item.
 
+**Bug turns.** Every completed one-cell dwarf step (merges included) runs `bugTurn` once for that
+dwarf's Mine ([`bugTurn.ts`](../packages/shared/src/bugTurn.ts)). It has no randomness and no
+tunables. The revealed Bugs act in cell-index order, each seeing the moves of the Bugs before it:
+
+```
+stunned           → stunned = false, no move
+otherwise         d(c) = breadth-first path length from the Bug over holes and Items
+                  target = the dwarf with the least d, then the lowest cell index
+                  step   = the lowest-index neighbour one cell closer to target along a shortest path
+                  step is target's cell → attack { bug, dwarf }, no move
+                  no target reachable   → no move
+```
+
+A path never passes through rocks, Devices, other Bugs or dwarves, and the Walls and port are not
+cells. A Bug carries the Item it steps onto as its own `item` and leaves it on the cell it steps
+off.
+
 A Bug holds one chip id, picked from the same pool as an encrypted bit-rock's
 ([§6](#encrypted-bit-rocks)); defeating it will pay `bugChipCount` of that chip. A tap never
 harms a Bug: it only shows the Bug's info card. A Mine saved before Bugs has its old foes turned

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deviceRate, getDeviceModel } from '@dmd/shared';
-import { empty } from './testMine.ts';
+import { empty, fixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
   const { fixture } = await import('./testMine.ts');
@@ -172,6 +172,75 @@ describe('moving and mining', () => {
     expect(get(1)).toMatchObject({ pos: 8, target: null });
     tick(0.01); // 0.67 s
     expect(get(1)).toMatchObject({ pos: 4, target: 0 });
+  });
+});
+
+describe('Bugs step toward the nearest dwarf after each dwarf step', () => {
+  const BUG = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: false } as const;
+
+  /**
+   * An 8×3 Mine in depth 1's place: a Bug at the start of a corridor along the top row that only
+   * opens into the bottom row at its far end.
+   *
+   *   B . . . . . . .
+   *   # # # # # # # .
+   *   . . . . . . . .
+   */
+  function corridor() {
+    const blocks = [
+      BUG, empty(), empty(), empty(), empty(), empty(), empty(), empty(),
+      rock(), rock(), rock(), rock(), rock(), rock(), rock(), empty(),
+      empty(), empty(), empty(), empty(), empty(), empty(), empty(), empty(),
+    ];
+    const def = { ...fixture(1), width: 8, height: 3, blocks, devices: [] };
+    levels.value = [W.makeLevelState(def), ...levels.value.slice(1)];
+  }
+
+  it('a 5-cell drag is 5 Bug turns', () => {
+    corridor();
+    dwarves.value = [dwarf(1, 1, 17)];
+    A.walkTo(1, 1, 22);
+    expect(get(1)!.path).toHaveLength(5);
+    run(2);
+    expect(get(1)!.pos).toBe(22);
+    expect(levelAt(1)!.blocks.value[5]).toEqual(BUG);
+    expect(levelAt(1)!.blocks.value.filter((b) => b.kind === 'bug')).toHaveLength(1);
+  });
+
+  it('a key step is a Bug turn, and so is a step that merges', () => {
+    corridor();
+    dwarves.value = [dwarf(1, 1, 16), dwarf(2, 1, 18)];
+    A.moveDwarf(1, 'right');
+    expect(levelAt(1)!.blocks.value[1]).toEqual(BUG);
+    A.moveDwarf(1, 'right'); // merges into dwarf 2
+    expect(dwarves.value).toHaveLength(1);
+    expect(levelAt(1)!.blocks.value[2]).toEqual(BUG);
+  });
+
+  it('only Bugs in the Mine where the dwarf stepped move', () => {
+    A.setBlock(levelAt(2)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8), dwarf(2, 1, 11, 2)];
+    A.moveDwarf(1, 'right');
+    expect(levelAt(2)!.blocks.value[4]).toEqual(BUG);
+  });
+
+  it('a blocked step, digging and idling are not Bug turns', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 11)];
+    A.moveDwarf(1, 'down'); // into the bottom Wall
+    A.moveDwarf(1, 'up'); // the buried Device: starts digging instead
+    run(3);
+    expect(levelAt(1)!.blocks.value[4]).toEqual(BUG);
+  });
+
+  it('a stunned Bug only shakes off its stun on its first turn', () => {
+    A.setBlock(levelAt(1)!, 4, { ...BUG, stunned: true });
+    dwarves.value = [dwarf(1, 1, 10)];
+    A.moveDwarf(1, 'right');
+    expect(levelAt(1)!.blocks.value[4]).toEqual(BUG);
+    A.moveDwarf(1, 'left');
+    expect(levelAt(1)!.blocks.value[8]).toEqual(BUG);
+    expect(levelAt(1)!.blocks.value[4]).toEqual({ kind: 'empty' });
   });
 });
 

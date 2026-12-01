@@ -191,6 +191,19 @@ rock keeps its remaining size if the dwarves leave. The constants are in `DIG_CU
 - Bugs block cells: a dwarf can't walk into one. **Tapping or clicking a Bug** (or Tabbing to it
   and pressing Enter or Space) shows its info card: its name, Level and description. A tap never
   harms a Bug.
+- **Bugs move when dwarves do.** Each completed one-cell step by any dwarf, including the step
+  that merges, is one **Bug turn** for that dwarf's Mine only. A drag of 5 cells is 5 Bug turns.
+  Bumping into something, digging, idling and catch-up are never Bug turns. On a turn, the
+  revealed Bugs act one at a time in cell-index order:
+  - A **stunned** Bug shakes off its stun instead of moving.
+  - Any other Bug takes one orthogonal step along the shortest walkable path to the nearest
+    dwarf, by path length. Ties go to the lowest cell index: first between dwarves, then between
+    equally short steps.
+  - Bugs walk through holes and over Items. They can't enter rocks, Devices, the Walls, the port
+    or another Bug's cell, and they can't walk through a dwarf. A Bug with no path stays put.
+  - A Bug whose step would enter a dwarf's cell stays put instead: that is a Bug **attack**.
+  - A Bug never picks an Item up. Stepping onto one, the Bug stands on it (as on its rock's loot)
+    and it is out of reach; when the Bug steps off, the Item stays on the cell it left.
 
 ## Devices and hardware progression
 
