@@ -60,6 +60,12 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   name that include the generator's version and any tunable overrides. Any change to what a depth
   generates bumps the version. The port's position has its own random stream, so retuning never
   moves it under a saved Mine.
+- **Played Mines keep what they were generated with.** The save holds each played Mine as it was
+  generated, alongside what has happened in it since, and restoring rebuilds it from the save
+  with no request to the server (so played Mines restore offline too). A change to the generator
+  or a tunable applies only to Mines not yet opened (a Mine opens when the port above the one
+  before it is broken through). A Mine saved before this rule is fetched
+  once more and the save laid on top, as before, and saved whole from then on.
 - **Placement:** rocks are sorted easiest at the bottom to hardest at the top, then each one has a
   50% chance to swap with a rock in the same row or the next one up or down, so the layers aren't
   perfectly stratified.

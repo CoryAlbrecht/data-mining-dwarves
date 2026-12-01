@@ -47,6 +47,7 @@ function write() {
     deviceLevels: deviceLevels.peek(),
     levels: levels.peek().map((l) => ({
       depth: l.def.depth,
+      def: l.def,
       blocks: l.blocks.peek(),
       devices: l.devices.peek(),
       exit: l.exit.peek(),
@@ -83,7 +84,7 @@ export async function initPersistence(): Promise<void> {
       inventory.value = save.inventory;
       deviceLevels.value = save.deviceLevels;
     });
-    // Levels are deterministic and cached by the service worker, so refetch defs and lay saves on top.
+    // A played Mine is rebuilt from its saved LevelDef; only one saved without it is refetched.
     for (const saved of [...save.levels].sort((a, b) => a.depth - b.depth)) {
       if (!(await loadLevel(saved.depth, migrateSavedLevel(saved)))) break;
     }
