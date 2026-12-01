@@ -1,7 +1,7 @@
 import type { PointerEvent } from 'react';
-import { glyphClass } from '../fonts/glyphWidth.ts';
 import { selectDwarf, walkTo } from '../state/actions.ts';
 import { drag, EXIT, selectedDwarf, type Dwarf } from '../state/world.ts';
+import { Glyph } from './Glyph.tsx';
 
 /** Pixels the pointer must travel before a press becomes a drag (otherwise it's a tap/select). */
 const DRAG_THRESHOLD = 6;
@@ -65,7 +65,7 @@ export function DwarfToken({ d, frames, f }: { d: Dwarf; frames: string[]; f: nu
         e.currentTarget.focus();
       }}
     >
-      <span className={glyphClass(glyph)}>{glyph}</span>
+      <Glyph glyph={glyph} />
       <small className="tiny">{d.level}</small>
     </button>
   );
