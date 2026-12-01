@@ -209,7 +209,17 @@ button { font: inherit; color: inherit; }
   z-index: 1;
 }
 .dwarf:focus { outline: none; }
-.dwarf-selected .glyph { animation: blink 0.5s steps(2, jump-none) infinite; }
+/* A mining dwarf's frames are stacked; the shown one fades in as the last fades out. The fade is
+   half a frame: keep it in step with FRAME_MS (state/clock.ts). */
+.dwarf-frames { position: absolute; inset: 0; }
+.dwarf-frame {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.2s ease-in-out;
+}
+.dwarf-frame-on { opacity: 1; }
+/* The selected dwarf blinks like a cursor, with soft edges. On the frame stack, not the frames,
+   so the blink and a mining dwarf's cross-fade don't fight over the same opacity. */
+.dwarf-selected .dwarf-frames { animation: blink 1.2s ease-in-out infinite; }
 .dwarf-dragging { opacity: 0.35; }
 .drag-ghost {
   position: fixed;
@@ -220,7 +230,7 @@ button { font: inherit; color: inherit; }
   color: var(--gold);
 }
 
-@keyframes blink { 50% { opacity: 0; } }
+@keyframes blink { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0.1; } }
 /* One soft dip per cycle, then rest: the full Collect button's "come and get it". */
 @keyframes pulse { 0%, 50%, 100% { opacity: 1; } 75% { opacity: 0.45; } }
 
@@ -334,4 +344,5 @@ button { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .theme-crt::after, .cell-full .glyph { animation: none; }
+  .dwarf-frame { transition: none; }
 }
