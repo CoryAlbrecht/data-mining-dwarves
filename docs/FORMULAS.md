@@ -15,8 +15,8 @@ Every formula and tunable number in the game, as the code has it today. Terms ar
 
 - **Measure generated Mines** with `npm run mine-stats -- [from] [to]` (default depths 1–12): per
   depth and on average, the Rock curve median, rocks, holes, Bugs, encrypted bit-rocks,
-  producing Devices, chips per producing Device, byte-loot share and fork() chips (from every
-  source). Use it before and after any generation change, and for every number a ticket promises.
+  producing Devices, chips per producing Device, byte-loot share, byte loot per bytes rock and
+  fork() chips (from every source). Use it before and after any generation change, and for every number a ticket promises.
 - **Time a Mine** with `npm run pace-sim -- [from] [to] [--strategy name] [--log]` (default
   depth 1, all three strategies): how long an active player takes to dig out each Mine's port, and
   the dwarves on hand then. See [Pace simulator](#pace-simulator).

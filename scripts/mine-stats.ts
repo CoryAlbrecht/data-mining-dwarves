@@ -24,13 +24,15 @@ export interface MineStats {
   chipsPerDevice: number;
   /** Share of bit-rocks holding bytes. */
   byteShare: number;
+  /** Average bytes in a bytes bit-rock (byte loot). */
+  byteLoot: number;
   /** fork() chips in the Mine, from every source: ordinary and encrypted bit-rocks and Bugs. */
   forkChips: number;
 }
 
 export function mineStats(def: LevelDef): MineStats {
   const producing = new Set(def.devices.filter((d) => d.model !== FORGE_ID).map((d) => d.model));
-  let rocks = 0, holes = 0, bugs = 0, encrypted = 0, chips = 0, byteRocks = 0, forkChips = 0;
+  let rocks = 0, holes = 0, bugs = 0, encrypted = 0, chips = 0, byteRocks = 0, bytes = 0, forkChips = 0;
   for (const b of def.blocks) {
     if (b.kind === 'empty') holes++;
     else if (b.kind === 'rock') {
@@ -41,8 +43,10 @@ export function mineStats(def: LevelDef): MineStats {
         else if (b.bug.chip === FORGE_ID) forkChips += bugChipCount(b.bug.level);
       }
       if (b.encrypted) encrypted++;
-      if (b.loot.kind === 'bytes') byteRocks++;
-      else if (producing.has(b.loot.chip)) chips += b.loot.count;
+      if (b.loot.kind === 'bytes') {
+        byteRocks++;
+        bytes += b.loot.amount;
+      } else if (producing.has(b.loot.chip)) chips += b.loot.count;
       else if (b.loot.chip === FORGE_ID) forkChips += b.loot.count;
     }
   }
@@ -56,6 +60,7 @@ export function mineStats(def: LevelDef): MineStats {
     devices: producing.size,
     chipsPerDevice: producing.size ? chips / producing.size : 0,
     byteShare: rocks ? byteRocks / rocks : 0,
+    byteLoot: byteRocks ? bytes / byteRocks : 0,
     forkChips,
   };
 }
@@ -70,6 +75,7 @@ const COLUMNS: [keyof MineStats, string, number, number][] = [
   ['devices', 'Devices', 0, 1],
   ['chipsPerDevice', 'Chips/Device', 2, 2],
   ['byteShare', 'Byte share', 2, 2],
+  ['byteLoot', 'Byte loot', 0, 0],
   ['forkChips', 'fork() chips', 0, 2],
 ];
 
