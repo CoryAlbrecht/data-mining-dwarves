@@ -39,13 +39,15 @@ function onPointerUp(e: PointerEvent<HTMLButtonElement>) {
 
 /**
  * A dwarf standing on a cell, drawn as a glyph that dances through the Theme's frames while it
- * mines. Tapping, clicking or Tabbing to it makes it the Selected dwarf (which blinks); keys
- * then drive it from anywhere on the page (state/keyboard.ts). Mouse or touch drag walks it.
+ * mines. Every frame is drawn, stacked, and only the shown one is opaque, so frames cross-fade
+ * (styles.css) instead of snapping. Tapping, clicking or Tabbing to it makes it the Selected dwarf
+ * (which blinks); keys then drive it from anywhere on the page (state/keyboard.ts). Mouse or touch
+ * drag walks it.
  */
 export function DwarfToken({ d, frames, f }: { d: Dwarf; frames: string[]; f: number }) {
   const selected = selectedDwarf.value === d.id;
   const mining = d.target !== null;
-  const glyph = mining ? frames[f % frames.length]! : frames[0]!;
+  const shown = mining ? f % frames.length : 0;
   return (
     <button
       type="button"
@@ -65,7 +67,13 @@ export function DwarfToken({ d, frames, f }: { d: Dwarf; frames: string[]; f: nu
         e.currentTarget.focus();
       }}
     >
-      <Glyph glyph={glyph} />
+      <span className="dwarf-frames">
+        {frames.map((g, i) => (
+          <span key={i} className={`dwarf-frame${i === shown ? ' dwarf-frame-on' : ''}`}>
+            <Glyph glyph={g} />
+          </span>
+        ))}
+      </span>
       <small className="tiny">{d.level}</small>
     </button>
   );
