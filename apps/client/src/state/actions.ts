@@ -9,13 +9,12 @@ import {
   dwarfPrice,
   ECONOMY,
   FORGE_ID,
+  getBug,
   getDeviceModel,
-  MONSTERS,
   neighbor,
   nextPortTech,
   portCapacity,
   portTech,
-  TAP,
   type Block,
   type Direction,
   type LevelDef,
@@ -249,9 +248,9 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
     updateDwarf(id, { ...STOP, target: n });
     return false;
   }
-  if (b?.kind === 'monster') {
+  if (b?.kind === 'bug') {
     updateDwarf(id, STOP);
-    say(`A ${MONSTERS[b.monster].name} is in the way. Tap it to fight!`);
+    say(`A ${getBug(b.species).name} is in the way.`);
     return false;
   }
   if (b?.kind === 'device') {
@@ -500,21 +499,14 @@ function travelUp(id: number): boolean {
 }
 
 // ── Tapping ───────────────────────────────────────────────────────────────────
-/** Tap a cell: pick up an Item, fight a monster, or use a Device spot (collect / upgrade / details). */
+/** Tap a cell: pick up an Item, show a Bug's info card, or use a Device spot (collect / upgrade / details). */
 export function tapCell(depth: number, i: number) {
   const lvl = levelAt(depth);
   const b = lvl?.blocks.value[i];
   if (!lvl || !b) return;
-  if (b.kind === 'monster') {
-    if (!lvl.exposed.value.has(i)) return;
-    if (b.hp > TAP.damage) setBlock(lvl, i, { ...b, hp: b.hp - TAP.damage });
-    else {
-      const m = MONSTERS[b.monster];
-      earn(m.bounty);
-      if (b.loot) grantLoot(b.loot, `Squashed a ${m.name}! +${formatBytes(m.bounty)}, and it dropped`);
-      else say(`Squashed a ${m.name}! +${formatBytes(m.bounty)}`);
-      setBlock(lvl, i, { kind: 'empty' });
-    }
+  if (b.kind === 'bug') {
+    // A tap never attacks: it only shows what the Bug is.
+    if (b.revealed) dialogSubject.value = { kind: 'bug', depth, cell: i };
     return;
   }
   if (b.kind === 'device') {

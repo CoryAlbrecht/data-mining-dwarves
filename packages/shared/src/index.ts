@@ -3,7 +3,7 @@ export * from './types.ts';
 export * from './chips.ts';
 export * from './devices.ts';
 export * from './digging.ts';
-export * from './monsters.ts';
+export * from './bugs.ts';
 export * from './network.ts';
 export * from './rng.ts';
 export * from './computers.ts';

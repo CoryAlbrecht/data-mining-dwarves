@@ -47,6 +47,38 @@ describe('migrateSavedLevel', () => {
   });
 });
 
+describe('migrateSavedLevel: Bugs', () => {
+  const saved = (depth: number): StoredLevel => ({
+    depth,
+    blocks: [
+      { kind: 'empty' },
+      { kind: 'monster', monster: 'troll', hp: 9, loot: { kind: 'chip', chip: 'fork', count: 3 } },
+      { kind: 'monster', monster: 'bug', hp: 4 },
+    ],
+    devices: [],
+    exit: { buried: true, remaining: 10 },
+    buffers: [],
+    automated: [],
+    port: { tech: 'net:serial', level: 1, duplex: false, passed: 0 },
+  });
+
+  it("turns each foe in a save from before Bugs into a revealed, stunned Bug at the Mine's rock median Level", () => {
+    // Depth 1's rock median is 3: a Level 3 Bug, the Endianness Crab or the Bit-Rot Weevil.
+    expect(migrateSavedLevel(saved(1), () => 0).blocks).toEqual([
+      { kind: 'empty' },
+      { kind: 'bug', species: 'endianness-crab', level: 3, revealed: true, stunned: true, chip: 'fork' },
+      { kind: 'bug', species: 'endianness-crab', level: 3, revealed: true, stunned: true },
+    ]);
+    expect(migrateSavedLevel(saved(1), () => 0.7).blocks[2]).toMatchObject({ species: 'bit-rot-weevil' });
+  });
+
+  it('rounds the median and caps the Level at 9', () => {
+    // Depth 13's median is 3.625; depth 60's is past 12.
+    expect(migrateSavedLevel(saved(13), () => 0).blocks[1]).toMatchObject({ level: 4, species: 'cache-miss-mole' });
+    expect(migrateSavedLevel(saved(60), () => 0.9).blocks[1]).toMatchObject({ level: 9, species: 'infinite-loop-beetle' });
+  });
+});
+
 describe('migrateLastSimulatedAt', () => {
   it('uses lastSimulatedAt, then an older save\'s savedAt, then now', () => {
     expect(migrateLastSimulatedAt({ lastSimulatedAt: 5, savedAt: 3 }, 9)).toBe(5);

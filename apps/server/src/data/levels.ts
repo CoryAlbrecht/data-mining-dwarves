@@ -1,4 +1,7 @@
 import {
+  BUG_SPAWN,
+  bugLevelForMedian,
+  bugSpecies,
   buriedDeviceSize,
   byteLoot,
   chipCount,
@@ -22,10 +25,6 @@ import {
   MINE_HEIGHT,
   MINE_WIDTH,
   mineSeed,
-  monsterChipCount,
-  monsterFor,
-  monsterStrength,
-  MONSTER_SPAWN,
   mulberry32,
   nextPortTech,
   placeOf,
@@ -198,7 +197,7 @@ export function generateLevel(depth: number): LevelDef {
   }
 
   // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Port
-  // technology chips. Encrypted bit-rocks and Monsters draw from them, a producing Device's chip
+  // technology chips. Encrypted bit-rocks and Bugs draw from them, a producing Device's chip
   // twice as likely as fork() or a Port technology chip.
   const deviceIds = hardware.map((d) => d.id);
   const tech = startTech(place.computer);
@@ -206,13 +205,13 @@ export function generateLevel(depth: number): LevelDef {
   const portTechChips = [tech, ...(nextTech && depth >= LOOT.nextTechFromDepth ? [nextTech.id] : [])];
   const localChips = localChipPool(deviceIds, FORGE_ID, portTechChips);
 
-  // 5. Monsters: a set number on random free cells, never in the bottom 2 rows.
-  const monster = monsterFor(depth);
-  const free = Array.from({ length: (H - MONSTER_SPAWN.clearBottom) * W }, (_, i) => i).filter((i) => !blocks[i]);
-  for (const cell of shuffle(free).slice(0, MONSTER_SPAWN.perMine)) {
-    const hp = monsterStrength(depth, rand());
-    const loot: Loot = { kind: 'chip', chip: pick(localChips), count: monsterChipCount(depth, hp) };
-    blocks[cell] = { kind: 'monster', monster, hp, loot };
+  // 5. Bugs: a set number on random free cells, never in the bottom 2 rows, revealed and stunned,
+  //    all at the Mine's rock median Level (capped at 9). Each is one of that Level's two species.
+  const bugLevel = bugLevelForMedian(median);
+  const free = Array.from({ length: (H - BUG_SPAWN.clearBottom) * W }, (_, i) => i).filter((i) => !blocks[i]);
+  for (const cell of shuffle(free).slice(0, BUG_SPAWN.perMine)) {
+    const species = bugSpecies(bugLevel, rand());
+    blocks[cell] = { kind: 'bug', species, level: bugLevel, revealed: true, stunned: true, chip: pick(localChips) };
   }
 
   // 6. Bit-rocks: Levels from a bell curve, easiest at the bottom, hardest at the top, then

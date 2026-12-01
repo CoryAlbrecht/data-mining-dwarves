@@ -67,7 +67,7 @@ function uncovered(model = 'cpu:4004-cpu'): LevelState {
   return makeLevelState(def);
 }
 
-describe('cellView: rocks, items and monsters', () => {
+describe('cellView: rocks, items and Bugs', () => {
   it('shows a bit-rock as its wear glyph with its Level as the tiny number', () => {
     const lvl = makeLevelState(fixture());
     const v = cellView(lvl, 1, ctx());
@@ -110,11 +110,11 @@ describe('cellView: rocks, items and monsters', () => {
     expect(cellView(lvl, 8, ctx()).title).toBe('A chip: tap it or walk a dwarf onto it to pick it up');
   });
 
-  it('draws a monster with its HP', () => {
+  it('draws a Bug with its Level, as a button that opens its info card', () => {
     const def = fixture();
-    def.blocks[5] = { kind: 'monster', monster: 'bug', hp: 4 };
+    def.blocks[5] = { kind: 'bug', species: 'heisenbug-moth', level: 8, revealed: true, stunned: true };
     expect(cellView(makeLevelState(def), 5, ctx())).toMatchObject({
-      glyph: 'ж', tiny: 4, title: "Bug: It's not a feature. Tap to fight.",
+      glyph: '∿', tiny: 8, title: 'Heisenbug Moth, Level 8: tap for details', bug: true,
     });
   });
 

@@ -85,11 +85,11 @@ describe('catchUp: digging', () => {
     expect(get(1)).toMatchObject({ pos: 4, target: null });
   });
 
-  it('leaves loot on the floor and Monsters as they were', () => {
+  it('leaves loot on the floor and Bugs as they were', () => {
     const lvl = levelAt(1)!;
-    const bug = { kind: 'monster', monster: 'bug', hp: 2 } as const;
+    const bug = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: false } as const;
     A.setBlock(lvl, 0, bug);
-    dwarves.value = [dwarf(1, 1, 4)]; // the Monster above is skipped: it digs 5
+    dwarves.value = [dwarf(1, 1, 4)]; // the Bug above is skipped: it digs 5
     const summary = catchUp(1000);
     expect(block(0)).toEqual(bug);
     expect(block(5)).toEqual({ kind: 'item', loot: { kind: 'bytes', amount: 50 } });

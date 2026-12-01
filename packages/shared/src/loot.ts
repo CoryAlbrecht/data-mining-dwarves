@@ -20,13 +20,13 @@ export const LOOT = tunable('LOOT', {
    */
   encrypted: { perMine: 6, placeFrom: 0.5, levelFrom: -1, levelTo: 2, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
   /**
-   * How often each chip appears in an encrypted bit-rock's or a Monster's draw: every producing
+   * How often each chip appears in an encrypted bit-rock's or a Bug's chip: every producing
    * Device's chip this many times, fork() and each Port technology chip once each.
    */
   localChipWeights: { device: 2, fork: 1, portTech: 1 },
   /**
    * Each Mine hides from min to max fork() chips, one each in ordinary bit-rocks picked at random.
-   * Encrypted bit-rocks and Monsters can hold more (localChipWeights.fork).
+   * Encrypted bit-rocks and Bugs can hold more (localChipWeights.fork).
    */
   forkChips: { min: 2, max: 4 },
   /** "Other" chips go at most this many ladder tiers above this Mine's model of the same kind. */
@@ -92,7 +92,7 @@ export function chipCount(level: number, roll: number): number {
 }
 
 /**
- * The chips worth finding in a Mine, which encrypted bit-rocks and Monsters draw from, weighted
+ * The chips worth finding in a Mine, which encrypted bit-rocks and Bugs draw from, weighted
  * by repetition (LOOT.localChipWeights).
  * Order matters: the generator picks from it with its seeded stream.
  */

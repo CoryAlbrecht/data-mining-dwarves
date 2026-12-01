@@ -115,15 +115,22 @@ describe('moving and mining', () => {
     expect(W.bytes.value).toBe(36);
   });
 
-  it("pays a squashed Monster's bounty and its chips, one tap per point of strength", () => {
-    A.setBlock(levelAt(1)!, 8, { kind: 'monster', monster: 'bug', hp: 2, loot: { kind: 'chip', chip: 'fork', count: 2 } });
-    A.tapCell(1, 8);
-    expect(levelAt(1)!.blocks.value[8]).toMatchObject({ kind: 'monster', hp: 1 });
+  it("shows a Bug's info card on a tap, and never harms it", () => {
+    const bug = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'fork' } as const;
+    A.setBlock(levelAt(1)!, 8, bug);
+    for (let t = 0; t < 5; t++) A.tapCell(1, 8);
+    expect(levelAt(1)!.blocks.value[8]).toEqual(bug);
+    expect(W.dialogSubject.value).toEqual({ kind: 'bug', depth: 1, cell: 8 });
     expect(inventory.value.fork).toBeUndefined();
-    A.tapCell(1, 8);
-    expect(levelAt(1)!.blocks.value[8]!.kind).toBe('empty');
-    expect(inventory.value.fork).toBe(2);
-    expect(W.bytes.value).toBe(25); // the Bug's bounty
+    expect(W.bytes.value).toBe(0);
+  });
+
+  it('keeps a dwarf from walking into a Bug', () => {
+    A.setBlock(levelAt(1)!, 4, { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true });
+    dwarves.value = [dwarf(1, 1, 8)];
+    A.moveDwarf(1, 'up');
+    expect(get(1)!.pos).toBe(8);
+    expect(message.value).toContain('Typo Locust');
   });
 
   it('merges by moving onto a same-Level dwarf, and blocks different Levels', () => {

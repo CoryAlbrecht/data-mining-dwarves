@@ -6,7 +6,7 @@ not code. **The formulas and numbers are in [`FORMULAS.md`](FORMULAS.md)**; this
 rules in words.
 
 **Limits and feel targets.** Numbers about what a generated Mine holds come in two kinds. A plain
-number or range ("6 Monsters", "2 to 6 chips") is a **limit**: every Mine keeps to it. A number
+number or range ("6 Bugs", "2 to 6 chips") is a **limit**: every Mine keeps to it. A number
 marked "about", "on average" or "in N% of Mines", or given as odds (a chance per rock), is a
 **feel target**: it is tuned by playtesting so the game feels right over many Mines, and single
 Mines land either side of it. Curve shapes (the Rock curve), the placement swap and hole
@@ -67,11 +67,11 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
 - **Byte loot** is about 24 B a bytes rock on the first Mine, and grows ×1.5 every Mine.
 - **fork() chips:** every Mine hides 2 to 4 of them in ordinary bit-rocks, one each in rocks
-  picked at random. Encrypted bit-rocks and Monsters can hold fork() chips too, sometimes several
-  at once, so a Mine holds about 7 of them on average.
+  picked at random. Encrypted bit-rocks and Bugs can hold fork() chips too, sometimes several
+  at once, so a Mine holds about 8 of them on average.
 - **Chip stacks:** a model chip comes as a stack that grows with the rock's Level, sometimes with
   one extra. In an ordinary bit-rock, fork(), duplex and cron chips come one at a time. With the
-  encrypted bit-rocks and Monsters below, the first two Computers hold about 10 chips per
+  encrypted bit-rocks and Bugs below, the first two Computers hold about 10 chips per
   producing Device per Mine.
 - **Encrypted bit-rocks** (the treasure chests): **6 in every Mine**, among the upper half of the
   rocks. Each is from one Level below to two Levels above the hardest Level on the Rock curve (the
@@ -88,10 +88,15 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   damage.
 - **Hardness:** the port has the hardest Level on the curve, and buried Devices have the
   second-hardest.
-- **Monsters:** 6 in every Mine, scattered at random, never in the bottom 2 rows. A Monster's
-  **strength** (its HP, in taps) is from the Mine's depth + 3 to depth + 7, so 4 to 8 on the
-  first Mine. Squashing one pays its kind's bounty and 1 to 4 chips (more for a stronger one),
-  picked like an encrypted bit-rock's. The chips go straight into the inventory.
+- **Bugs:** 6 in every Mine, scattered at random, never in the bottom 2 rows. They start
+  revealed and **stunned**. Each is one of 18 species on the roster, two at each Level 1 to 9
+  (`npm run formulas` lists them in FORMULAS.md). Every Bug in a Mine has the Mine's rock
+  median Level, rounded and capped at 9, and its species is a 50/50 pick between the two at that
+  Level. Each holds one chip, picked like an encrypted bit-rock's; defeating a Bug of Level B
+  will pay `ceil(B/2 + 1)` of it. A species' description is flavour only: every Bug follows the
+  same rules.
+- **Old saves:** a Mine saved before Bugs gets each of its old foes turned into a revealed,
+  stunned Bug at the Mine's rock median Level, rounded and capped at 9, of a random species.
 
 ## Devices in the Mine
 
@@ -179,7 +184,9 @@ rock keeps its remaining size if the dwarves leave. The constants are in `DIG_CU
   dwarf nearby, and it leaves the selected dwarf where it is.
 - Moving a dwarf **onto a same-Level dwarf merges them** into one dwarf of the next Level. A
   different-Level dwarf blocks the way.
-- Monsters block cells. The player taps them to fight; dwarves don't fight.
+- Bugs block cells: a dwarf can't walk into one. **Tapping or clicking a Bug** (or Tabbing to it
+  and pressing Enter or Space) shows its info card: its name, Level and description. A tap never
+  harms a Bug.
 
 ## Devices and hardware progression
 
@@ -236,7 +243,7 @@ Dwarves keep digging while the game is closed or in the background, so long dig 
   it stands idle for the rest of the time. Dwarves never walk on their own; a dwarf that was
   walking a path stands where it was.
 - A broken rock leaves its loot on the floor as an Item. Items are **not** picked up.
-- **Monsters** stay exactly as they were: no fights, no movement, no new ones.
+- **Bugs** stay exactly as they were: they never move or fight during a catch-up.
 - A buried Device uncovered during the catch-up produces from the moment it was uncovered (Buffer
   fill, and cron job if automated). A port opened during it opens as it does live.
 - Devices already uncovered produce as live: a Buffer fills to its cap; a cron job earns every

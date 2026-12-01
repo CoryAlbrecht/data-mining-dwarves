@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { FORGE_ID, GENERATOR_VERSION, LOOT, type LevelDef } from '@dmd/shared';
+import { bugChipCount, FORGE_ID, GENERATOR_VERSION, LOOT, type LevelDef } from '@dmd/shared';
 import { generateLevel } from './levels.ts';
 
 /**
@@ -15,13 +15,15 @@ const FINGERPRINTS: Record<number, string> = {
   7: '392b868bf3a54ef80ebb6625d73b1569be06111a306461e9396c22262537b45b',
   8: 'a4981fa9cd5e0e18c0327773550f19d91a1ba8730f3cfa214b4605444c3938dc',
   9: 'da221104ce58f5b94e7c17cb04237e90dd0f417b11339b7d9651bc4b92e18bb2',
+  10: '523a1bb75c3cd964c55f98d21f4d7089aa1b95422528099a1bc6d06c597dafde',
 };
 
 /** fork() chips in a Mine: in ordinary bit-rocks only, and from every source. */
 function forkChips(mine: LevelDef): { ordinary: number; all: number } {
   let ordinary = 0, all = 0;
   for (const b of mine.blocks) {
-    const loot = b.kind === 'rock' || b.kind === 'monster' ? b.loot : undefined;
+    const loot =
+      b.kind === 'rock' ? b.loot : b.kind === 'bug' && b.chip ? { kind: 'chip' as const, chip: b.chip, count: bugChipCount(b.level) } : undefined;
     if (loot?.kind !== 'chip' || loot.chip !== FORGE_ID) continue;
     all += loot.count;
     if (b.kind === 'rock' && !b.encrypted) ordinary += loot.count;
@@ -66,10 +68,10 @@ describe('generateLevel', () => {
     }
   });
 
-  it('fork() chips: a Mine holds about 7 of them on average', () => {
+  it('fork() chips: a Mine holds about 8 of them on average', () => {
     let total = 0;
     for (let depth = 1; depth <= 200; depth++) total += forkChips(generateLevel(depth)).all;
-    // Measured 6.7 over depths 1–200, counting ordinary and encrypted bit-rocks and Monsters.
+    // Measured 8.1 over depths 1–200, counting ordinary and encrypted bit-rocks and Bugs.
     expect(total / 200).toBeGreaterThan(5);
     expect(total / 200).toBeLessThan(9);
   });

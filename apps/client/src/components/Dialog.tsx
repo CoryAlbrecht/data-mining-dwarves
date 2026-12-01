@@ -7,6 +7,7 @@ import {
   DUPLEX_CHIP,
   dwarfPrice,
   FORGE_ID,
+  getBug,
   getDeviceModel,
   nextPortTech,
   portCapacity,
@@ -153,13 +154,30 @@ function PortDetails({ lvl }: { lvl: LevelState }) {
   );
 }
 
+/** A Bug's info card, opened by tapping it: its name, Level and description. Flavour only. */
+function BugDetails({ lvl, cell }: { lvl: LevelState; cell: number }) {
+  const b = lvl.blocks.value[cell];
+  if (b?.kind !== 'bug' || !b.revealed) return null;
+  const bug = getBug(b.species);
+  return (
+    <>
+      <h3>
+        {bug.glyph} {bug.name} · L{b.level}
+      </h3>
+      <p className="muted">{bug.description}</p>
+    </>
+  );
+}
+
+const DIALOG_LABELS = { device: 'Device details', port: 'Port details', bug: 'Bug details' } as const;
+
 /** Close when the dimmed backdrop (the <dialog> itself, outside its card) is clicked. */
 function closeOnBackdrop(e: MouseEvent<HTMLDialogElement>) {
   if (e.target === e.currentTarget) closeDialog();
 }
 
 /**
- * The one dialog over the page: a Device's or port's details, opened by tapping it. Modal, so the
+ * The one dialog over the page: a Device's, port's or Bug's details, opened by tapping it. Modal, so the
  * Mine behind is dimmed and can't be tapped, but the game keeps running. It wears the Theme of
  * the Mine it was opened from. Escape, ✕ or a backdrop tap closes it.
  */
@@ -169,6 +187,7 @@ export function GameDialog() {
   if (!subject || !lvl) return null;
   let body: ReactNode;
   if (subject.kind === 'port') body = <PortDetails lvl={lvl} />;
+  else if (subject.kind === 'bug') body = <BugDetails lvl={lvl} cell={subject.cell} />;
   else body = <DeviceDetails lvl={lvl} device={subject.device} />;
   const { theme } = lvl.def;
   return (
@@ -179,7 +198,7 @@ export function GameDialog() {
       }}
       className={`game-dialog theme-${theme.style}`}
       style={themeVars(theme)}
-      aria-label={subject.kind === 'port' ? 'Port details' : 'Device details'}
+      aria-label={DIALOG_LABELS[subject.kind]}
       onCancel={(e) => {
         e.preventDefault(); // Escape: let the game close it, so state and screen agree
         closeDialog();

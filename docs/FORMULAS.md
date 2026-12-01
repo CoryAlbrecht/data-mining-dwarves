@@ -14,11 +14,11 @@ Every formula and tunable number in the game, as the code has it today. Terms ar
   Anything hand-written goes in prose or a code block.
 
 - **Measure generated Mines** with `npm run mine-stats -- [from] [to]` (default depths 1–12): per
-  depth and on average, the Rock curve median, rocks, holes, Monsters, encrypted bit-rocks,
+  depth and on average, the Rock curve median, rocks, holes, Bugs, encrypted bit-rocks,
   producing Devices, chips per producing Device, byte-loot share and fork() chips (from every
   source). Use it before and after any generation change, and for every number a ticket promises.
 - **Time a Mine** with `npm run pace-sim -- [from] [to] [--strategy name] [--log]` (default
-  depth 1, all four strategies): how long an active player takes to dig out each Mine's port, and
+  depth 1, all three strategies): how long an active player takes to dig out each Mine's port, and
   the dwarves on hand then. See [Pace simulator](#pace-simulator).
 
 Notation: `^` is a power, `·` is multiplication, `U(a–b)` is a uniform random draw between a and b,
@@ -35,10 +35,10 @@ To try other numbers without editing code, set an env override and restart `npm 
 
 - **Name**: `DMD_<OBJECT>__<KEY>`, the exported constant's name and then its key in
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
-  `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_MONSTERS__KERNEL_PANIC__BOUNTY=1200`.
+  `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
-  The tunable objects are `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
-  `MONSTER_SPAWN`, `MONSTERS`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and `TAP`. Only each kind's
+  The tunable objects are `BUG_SPAWN`, `CLOCK`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
+  `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. Only each kind's
   `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new one is declared with
   `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
@@ -336,7 +336,7 @@ w(L)  = (1 − share) · BELL centred on low  +  share · BELL centred on low+1
 - For `n` rocks, each Level gets `floor(w(L) · n)` rocks, and the leftover rocks go to the
   Levels with the largest remainders, so the counts add up to exactly `n`.
 - The curve shares Levels among whatever cells are still rocks after holes, Devices and
-  Monsters have been placed. The encrypted bit-rocks then take their own Levels
+  Bugs have been placed. The encrypted bit-rocks then take their own Levels
   ([§6](#encrypted-bit-rocks)), so the curve's counts hold for the other rocks.
 
 Example spreads for a Mine of 60 rocks (Level: count):
@@ -429,37 +429,37 @@ holeChance(r) = 0.60 + (0.12 − 0.60) · (r − 1) / 10      r = row from the b
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Hole chance | 100% | 60% | 55.2% | 50.4% | 45.6% | 40.8% | 36% | 31.2% | 26.4% | 21.6% | 16.8% | 12% |
 
-### Monsters
+### Bugs
 
-Every Mine has `MONSTER_SPAWN.perMine = 6` Monsters, on cells picked at random from those that
-aren't a Device or hole, outside the bottom `MONSTER_SPAWN.clearBottom = 2` rows. A Monster's
-**strength** is its HP in taps:
+Every Mine has `BUG_SPAWN.perMine = 6` Bugs, on cells picked at random from those that aren't a
+Device or hole, outside the bottom `BUG_SPAWN.clearBottom = 2` rows. They start revealed and
+stunned. Every Bug in a Mine has the same Level, and its species is a 50/50 pick between the two
+species at that Level:
 
 ```
-monsterStrength(depth) = depth + 3 … depth + 7, evenly           (4–8 on depth 1)
-monsterChipCount(s)    = 1 … 4 chips, stepping up with strength   (table below)
-monsterFor(depth)      = MONSTER_BY_DEPTH[min(4, floor(depth / 5))]
+bugLevelForMedian(median) = min(9, max(1, round(median)))     (the Mine's rock median)
+bugChipCount(B)           = ceil(B · chipsPerLevel + chipsBase) = ceil(B/2 + 1)
 ```
 
-Every tap does `TAP.damage = 1`. When HP reaches 0 the Monster pays its kind's bounty, and its
-chips go straight into the inventory. The chip is picked from the same pool as an encrypted
-bit-rock's ([§6](#encrypted-bit-rocks)). Source: `MONSTER_SPAWN`, `MONSTER_BY_DEPTH`,
-`TAP` and `MONSTERS` in [`monsters.ts`](../packages/shared/src/monsters.ts).
+A Bug holds one chip id, picked from the same pool as an encrypted bit-rock's
+([§6](#encrypted-bit-rocks)); defeating it will pay `bugChipCount` of that chip. A tap never
+harms a Bug: it only shows the Bug's info card. A Mine saved before Bugs has its old foes turned
+into revealed, stunned Bugs at `bugLevelForMedian` of its rock median, each of a random species.
+Source: `BUG_SPAWN` and `BUGS` (the roster, fixed, not tunable) in
+[`bugs.ts`](../packages/shared/src/bugs.ts).
 
-<!-- monsters -->
-| Depths | Monster | Bounty |
+<!-- bugs -->
+| Level | Bugs | Chips when defeated |
 | --- | --- | --- |
-| 1–4 | Bug | 25 B |
-| 5–9 | Worm | 60 B |
-| 10–14 | Forum Troll | 150 B |
-| 15–19 | Phisher | 300 B |
-| 20+ | Kernel Panic | 900 B |
-
-<!-- monster-chips -->
-| Strength − depth | +3 | +4 | +5 | +6 | +7 |
-| --- | --- | --- | --- | --- | --- |
-| Strength in depth 1 | 4 | 5 | 6 | 7 | 8 |
-| Chips | 1 | 2 | 3 | 3 | 4 |
+| 1 | ¿ Typo Locust, ♪ Rubber Duck Herald | 2 |
+| 2 | ± Off-by-One Gremlin, ⊖ Buffer Underrun Slug | 2 |
+| 3 | ⇄ Endianness Crab, ⍼ Bit-Rot Weevil | 3 |
+| 4 | ⍰ Cache Miss Mole, ⧖ Timezone Gremlin | 3 |
+| 5 | ⦸ 404 Mantis, ⤼ Dangling Pointer Wasp | 4 |
+| 6 | ≋ Memory Leak Leach, ♲ Zombie Process Larva | 4 |
+| 7 | ⇶ Race Condition Tick, ⋕ Merge Conflict Crab | 5 |
+| 8 | ∿ Heisenbug Moth, ⑂ Dependency Hell Centipede | 5 |
+| 9 | ∅ Null Pointer Phantom, ∞ Infinite Loop Beetle | 6 |
 
 ---
 
@@ -484,8 +484,8 @@ One uniform roll picks the kind:
 
 fork() chips have no share. Each Mine hides `LOOT.forkChips` = 2–4 of them (evenly), one each
 in ordinary bit-rocks picked at random, in place of what those rocks would have held. Encrypted
-bit-rocks and Monsters add more, since they draw from `localChipPool` (below), which holds
-fork(): over depths 1–200 a Mine holds 6.7 fork() chips in all on average (`npm run mine-stats`
+bit-rocks and Bugs add more, since they draw from `localChipPool` (below), which holds
+fork(): over depths 1–200 a Mine holds 8.1 fork() chips in all on average (`npm run mine-stats`
 reports it per Mine).
 
 ### Byte loot
@@ -535,7 +535,7 @@ its bytes together: breaking it leaves one item, and stepping onto it picks up b
 
 The chip is picked from `localChipPool`: each producing Device's chip twice, fork() once,
 and each Port technology chip once (`LOOT.localChipWeights`). That makes a Device chip twice as
-likely as any one other chip. Monsters draw their chips from the same pool.
+likely as any one other chip. Bugs draw their chips from the same pool.
 
 ---
 
@@ -722,10 +722,9 @@ always does the first thing it can, in this order:
 1. send idle dwarves to work, strongest first, by the strategy;
 2. merge two idle dwarves of the same Level (one walks onto the other);
 3. fork() a dwarf whenever it can afford one;
-4. tap an exposed Monster;
-5. collect a Buffer that is full, or that pays for the next fork();
-6. tap an Item to pick it up;
-7. upgrade a Device with chips: fork() first, then the highest-output Device. Port upgrades,
+4. collect a Buffer that is full, or that pays for the next fork();
+5. tap an Item to pick it up;
+6. upgrade a Device with chips: fork() first, then the highest-output Device. Port upgrades,
    Duplex and cron jobs are skipped.
 
 An action takes effect when the player starts it; its time is how long before the player can start
@@ -737,21 +736,18 @@ weaker one is moved to the nearest free cell out of the way and kept off its tar
 `benchMs`. Without that, a weak dwarf mining the port from the only cell under it can hold up the
 whole Mine.
 
-The strategies (ties go to the lowest cell index; every strategy taps exposed Monsters):
+The strategies (ties go to the lowest cell index; Bugs block every path, and none of them fights):
 
 - `nearest`: the closest minable cell by walking distance.
 - `port-rush`: the next cell on the cheapest dig path to the port, where a bit-rock costs its
-  remaining bytes and holes and Monsters cost nothing. Extra dwarves take cells next to that path.
+  remaining bytes and holes and Items cost nothing. Extra dwarves take cells next to that path.
 - `hardware-first`: the same toward the nearest buried Device, until none are left, then
   `port-rush`. A buried goal's distance counts the cells to walk or dig through to reach it.
-- `monster-hunter`: the same toward the nearest Monster that is not exposed yet; when none are
-  left, `nearest`.
 
 <!-- pace-sim -->
 | Simulated player | Time | Source |
 | --- | --- | --- |
 | Tap an Item | 500 ms | `PACE_SIM.itemTapMs` in `packages/shared/src/pace.ts` |
-| Tap a Monster (once) | 250 ms | `PACE_SIM.monsterTapMs` in `packages/shared/src/pace.ts` |
 | Collect a Buffer | 500 ms | `PACE_SIM.collectMs` in `packages/shared/src/pace.ts` |
 | fork() a dwarf | 500 ms | `PACE_SIM.forkMs` in `packages/shared/src/pace.ts` |
 | Upgrade a Device | 500 ms | `PACE_SIM.upgradeMs` in `packages/shared/src/pace.ts` |
@@ -761,8 +757,7 @@ The strategies (ties go to the lowest cell index; every strategy taps exposed Mo
 
 Output is one row per depth and strategy: the time to the port (`mm:ss`), the dwarves on hand,
 dwarves bought from fork(), bytes earned, and how busy the player was (share of the time spent
-doing things). `--log` adds a timeline of forks, merges, upgrades, Devices uncovered and Monsters
-squashed.
+doing things). `--log` adds a timeline of forks, merges, upgrades and Devices uncovered.
 
 ---
 
@@ -780,7 +775,7 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 2. **Early byte loot helps buy the first dwarves.** On depth 1 a bytes rock pays about 24 B for
    under a minute to 7 minutes of digging (an L2 to L4 rock for one L1 dwarf), so two or three of
    them pay for the first extra dwarf (50 B). Each encrypted bit-rock adds about 36 B to its
-   chips, and the six Bugs pay 25 B each. The 4004 makes 1 B/s on its own, so Devices still
+   chips. The 4004 makes 1 B/s on its own, so Devices still
    earn the most once they're dug out.
 3. **Merging gains a little digging power.** Two L1 dwarves strike 12 B/s together, while the L2
    they merge into strikes 12.6 B/s (×1.05 per merge). Merging is never a loss, and it also pays
@@ -793,9 +788,8 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 5. **DRAM and storage reach the end of their ladders on long Computers.** DRAM hits 256 MB at
    depth 17 (C3 #5), and storage hits 1 GB at depth 24 (C3 #12). The ladders need more models,
    or the pace needs to slow down.
-6. **Monster bounties don't scale, but their chips do.** A Monster's strength climbs with depth,
-   while its bounty is fixed by kind: a Kernel Panic pays 900 B for 23 to 27 taps on depth 20,
-   when a bytes rock there pays about 53,200 B. Its 1 to 4 chips are for that Mine's own Devices,
-   fork() or Port technologies, so they stay worth the taps.
+6. **Bug chips scale with Level, up to Level 9.** A Bug pays `ceil(B/2 + 1)` chips, from 2 at
+   Level 1 to 6 at Level 9, for that Mine's own Devices, fork() or Port technologies. Bugs stop at
+   Level 9 while the Rock curve keeps climbing, so deep Mines' Bugs pay the same 6 chips.
 7. **Serial carries only up to L4.** C1 starts on Serial, so an L5 dwarf can't leave a C1 Mine
    until that port is rewired to Ethernet.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CRON_CHIP, DUPLEX_CHIP, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
+import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, getBug, MINE_ID, minePath, mineId, rockMedian, type LevelDef } from '@dmd/shared';
 import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
@@ -129,14 +129,14 @@ describe('bit-rock loot', () => {
   const chipLoot = (lvl: LevelDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
 
-  it('holds about 10 chips per producing Device in each Mine of the first two Computers, Monsters included', async () => {
+  it('holds about 10 chips per producing Device in each Mine of the first two Computers, Bugs included', async () => {
     let chips = 0;
     let devices = 0;
     for (let depth = 1; depth <= 12; depth++) {
       const lvl = await mine(depth);
       const producing = new Set(lvl.devices.filter((d) => d.model !== 'fork').map((d) => d.model));
-      const monsterLoot = lvl.blocks.flatMap((b) => (b.kind === 'monster' && b.loot?.kind === 'chip' ? [b.loot] : []));
-      chips += [...chipLoot(lvl), ...monsterLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
+      const bugLoot = lvl.blocks.flatMap((b) => (b.kind === 'bug' && b.chip ? [{ chip: b.chip, count: bugChipCount(b.level) }] : []));
+      chips += [...chipLoot(lvl), ...bugLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
       devices += producing.size;
     }
     expect(chips / devices).toBeGreaterThanOrEqual(9);
@@ -194,19 +194,17 @@ describe('encrypted bit-rocks', () => {
   });
 });
 
-describe('Monsters', () => {
-  it('puts 6 in each Mine, with strength depth + 3 to depth + 7, each with 1 to 4 local chips', async () => {
-    for (const depth of [1, 2, 5, 13, 25]) {
+describe('Bugs', () => {
+  it('puts 6 in each Mine, revealed and stunned, at the rock median capped at 9, each paying a local chip', async () => {
+    for (const depth of [1, 2, 5, 13, 25, 60]) {
       const lvl = await mine(depth);
-      const monsters = lvl.blocks.flatMap((b) => (b.kind === 'monster' ? [b] : []));
-      expect(monsters).toHaveLength(6);
-      for (const m of monsters) {
-        expect(m.hp).toBeGreaterThanOrEqual(depth + 3);
-        expect(m.hp).toBeLessThanOrEqual(depth + 7);
-        if (m.loot?.kind !== 'chip') throw new Error('a Monster drops chips');
-        expect(m.loot.count).toBeGreaterThanOrEqual(1);
-        expect(m.loot.count).toBeLessThanOrEqual(4);
-        expect(localChip(lvl, m.loot.chip)).toBe(true);
+      const bugs = lvl.blocks.flatMap((b) => (b.kind === 'bug' ? [b] : []));
+      expect(bugs).toHaveLength(BUG_SPAWN.perMine);
+      for (const b of bugs) {
+        expect(b.level).toBe(Math.min(9, Math.round(rockMedian(depth))));
+        expect(getBug(b.species).level).toBe(b.level);
+        expect(b).toMatchObject({ revealed: true, stunned: true });
+        expect(localChip(lvl, b.chip!)).toBe(true);
       }
     }
   });

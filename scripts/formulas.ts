@@ -22,16 +22,14 @@ import {
   encryptedChipCount,
   encryptedLevel,
   firstDepthOf,
+  bugChipCount,
+  bugsAtLevel,
   hardwareFor,
+  MAX_BUG_LEVEL,
   holeChance,
   ladder,
   LOOT,
   MINE_HEIGHT,
-  MONSTER_BY_DEPTH,
-  MONSTER_SPAWN,
-  monsterChipCount,
-  monsterFor,
-  MONSTERS,
   PACE_SIM,
   PORT_TECHS,
   PART_PACE,
@@ -43,7 +41,6 @@ import {
   rockSize,
   strikeDamage,
   byteLoot,
-  type MonsterId,
   type ProducingKind,
 } from '../packages/shared/src/index.ts';
 
@@ -187,41 +184,17 @@ export function tables(): Table[] {
       [['Hole chance', (r) => pct(holeChance(r))]],
     ),
   );
-  // Runs of depths with the same Monster, found by asking monsterFor itself. Every kind has had its
-  // turn by depth MONSTER_BY_DEPTH.length · depthsPerKind; scan twice that, then check the last kind
-  // holds for as far again, so the table can print the last run as open-ended ("20+").
-  const scanTo = 2 * MONSTER_BY_DEPTH.length * MONSTER_SPAWN.depthsPerKind;
-  const runs: { id: MonsterId; from: number; to: number }[] = [];
-  for (let d = 1; d <= scanTo; d++) {
-    const id = monsterFor(d);
-    const last = runs.at(-1);
-    if (last?.id === id) last.to = d;
-    else runs.push({ id, from: d, to: d });
-  }
-  const lastKind = runs.at(-1)!.id;
-  for (let d = scanTo; d <= 2 * scanTo; d++) {
-    if (monsterFor(d) !== lastKind) {
-      throw new Error(`monsterFor still changes past depth ${scanTo}; the monsters table can't end with an open run`);
-    }
-  }
+  // The roster, two species a Level, with what each Level pays when defeated.
   add(
-    'monsters',
+    'bugs',
     table(
-      ['Depths', 'Monster', 'Bounty'],
-      runs.map(({ id, from, to }, k) => [
-        k === runs.length - 1 ? `${from}+` : from === to ? String(from) : `${from}–${to}`,
-        MONSTERS[id].name,
-        `${fmt(MONSTERS[id].bounty)} B`,
+      ['Level', 'Bugs', 'Chips when defeated'],
+      range(1, MAX_BUG_LEVEL).map((level) => [
+        String(level),
+        bugsAtLevel(level).map((b) => `${b.glyph} ${b.name}`).join(', '),
+        String(bugChipCount(level)),
       ]),
     ),
-  );
-  // Any depth gives the same steps; depth 1 also shows the strengths in the first Mine.
-  add(
-    'monster-chips',
-    wide('Strength − depth', range(MONSTER_SPAWN.strengthFrom, MONSTER_SPAWN.strengthTo), (k) => `+${k}`, [
-      ['Strength in depth 1', (k) => 1 + k],
-      ['Chips', (k) => monsterChipCount(1, 1 + k)],
-    ]),
   );
 
   // ── 6. Loot ──
@@ -379,7 +352,6 @@ export function tables(): Table[] {
       ['Simulated player', 'Time', 'Source'],
       [
         ['Tap an Item', `${PACE_SIM.itemTapMs} ms`, pace('itemTapMs')],
-        ['Tap a Monster (once)', `${PACE_SIM.monsterTapMs} ms`, pace('monsterTapMs')],
         ['Collect a Buffer', `${PACE_SIM.collectMs} ms`, pace('collectMs')],
         ['fork() a dwarf', `${PACE_SIM.forkMs} ms`, pace('forkMs')],
         ['Upgrade a Device', `${PACE_SIM.upgradeMs} ms`, pace('upgradeMs')],

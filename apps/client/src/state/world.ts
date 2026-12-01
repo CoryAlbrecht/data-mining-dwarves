@@ -84,8 +84,11 @@ export const inventory = signal<Record<string, number>>({});
 export const deviceLevels = signal<Record<string, number>>({});
 /** The dwarf keyboard moves apply to (follows focus / tap). */
 export const selectedDwarf = signal<number | null>(null);
-/** What a dialog over the page is showing: one Device's or one port's details. */
-export type DialogSubject = { kind: 'device'; depth: number; device: number } | { kind: 'port'; depth: number };
+/** What a dialog over the page is showing: one Device's, one port's or one Bug's details. */
+export type DialogSubject =
+  | { kind: 'device'; depth: number; device: number }
+  | { kind: 'port'; depth: number }
+  | { kind: 'bug'; depth: number; cell: number };
 /** The one open dialog, if any. */
 export const dialogSubject = signal<DialogSubject | null>(null);
 /** A dwarf being dragged with mouse or touch, and where the pointer is. */

@@ -49,7 +49,7 @@ function waiting(): { items: number; buffered: number } {
  *
  * Dwarves keep striking their targets; dwarves on the same rock add up. When something breaks,
  * each freed dwarf starts on the next adjacent thing in its Level's order, or stands idle. Nobody
- * walks, nothing is picked up, and Monsters don't change. Devices produce throughout, a Device
+ * walks, nothing is picked up, and Bugs don't change. Devices produce throughout, a Device
  * uncovered on the way from the moment it was uncovered.
  *
  * Returns what happened. A long enough absence also opens the welcome-back summary. Like tick(),

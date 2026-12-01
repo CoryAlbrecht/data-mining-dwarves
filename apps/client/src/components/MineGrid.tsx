@@ -99,10 +99,11 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
     >
       {v.dwarf ? (
         <DwarfToken d={v.dwarf} frames={lvl.def.theme.glyphs.dwarf} f={frame.value} />
-      ) : v.item ? (
+      ) : v.item || v.bug ? (
         // A real button so Tab reaches it and Enter/Space press it; the click bubbles to the cell.
-        <button type="button" className="item" aria-label={v.title}>
+        <button type="button" className={v.item ? 'item' : 'bug'} aria-label={v.title}>
           <span className="glyph">{v.glyph}</span>
+          {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
         </button>
       ) : (
         <>

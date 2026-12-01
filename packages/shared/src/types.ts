@@ -1,14 +1,4 @@
-export type MonsterId = 'bug' | 'worm' | 'troll' | 'phisher' | 'kernel-panic';
-
-export interface MonsterDef {
-  id: MonsterId;
-  name: string;
-  /** Character drawn for this monster in glyph-based (CRT) levels. */
-  glyph: string;
-  pun: string;
-  /** Bytes awarded for squashing it. */
-  bounty: number;
-}
+import type { BugId } from './bugs.ts';
 
 /**
  * What breaking a bit-rock gives you. `chip` is any chip id (device model, Port technology, special).
@@ -29,8 +19,11 @@ export type Block =
   /** Loot left by a broken bit-rock. Picked up by tapping it or walking a dwarf onto it. */
   | { kind: 'item'; loot: Loot }
   | { kind: 'rock'; level: number; size: number; remaining: number; loot: Loot; encrypted?: boolean }
-  /** `loot` is paid on top of the kind's bounty when it's squashed (Mines from before #66 have none). */
-  | { kind: 'monster'; monster: MonsterId; hp: number; loot?: Loot }
+  /**
+   * A Bug (GLOSSARY.md): one of the roster's `species`, at its own `level`. A `stunned` Bug skips
+   * its next move. `chip` is the chip it pays when defeated (a Mine from before #66 may have none).
+   */
+  | { kind: 'bug'; species: BugId; level: number; revealed: boolean; stunned: boolean; chip?: string }
   /** One cell of a Device's footprint. `label` numbers the label cells in reading order. */
   | { kind: 'device'; device: number; role: DeviceRole; label: number };
 
