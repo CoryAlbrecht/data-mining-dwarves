@@ -1,5 +1,5 @@
-import { neighbor, type Direction } from './digging.ts';
-import type { Block } from './types.ts';
+import { neighbors } from './digging.ts';
+import { isRevealedBug, type Block } from './types.ts';
 
 /** What a Bug turn needs to know about one Mine: its cells, row-major, `width` × `height`. Never mutated. */
 export interface BugTurnMine {
@@ -22,8 +22,6 @@ export interface BugTurn {
   attacks: BugAttack[];
 }
 
-const DIRS: readonly Direction[] = ['up', 'left', 'down', 'right'];
-
 /** Cells a Bug can step into: holes and Items. */
 function open(b: Block | undefined): boolean {
   return b?.kind === 'empty' || b?.kind === 'item';
@@ -44,14 +42,12 @@ export function bugTurn(mine: BugTurnMine, dwarves: readonly number[], skip: Rea
   let blocks = mine.blocks;
   const attacks: BugAttack[] = [];
   const dwarfCells = new Set(dwarves);
-  const order = blocks.flatMap((b, i) => (b.kind === 'bug' && b.revealed && !skip.has(i) ? [i] : []));
+  const order = blocks.flatMap((b, i) => (isRevealedBug(b) && !skip.has(i) ? [i] : []));
 
   const write = (i: number, b: Block) => {
     if (blocks === mine.blocks) blocks = blocks.slice();
     blocks[i] = b;
   };
-  const neighbors = (c: number) =>
-    DIRS.map((dir) => neighbor(c, dir, width, height)).filter((n): n is number => n !== null);
 
   /** Path lengths from `from` over open cells; dwarf cells are reached but not walked through. */
   const distances = (from: number): Map<number, number> => {
@@ -60,7 +56,7 @@ export function bugTurn(mine: BugTurnMine, dwarves: readonly number[], skip: Rea
     while (queue.length) {
       const c = queue.shift()!;
       if (c !== from && dwarfCells.has(c)) continue;
-      for (const n of neighbors(c)) {
+      for (const n of neighbors(c, width, height)) {
         if (dist.has(n) || (!open(blocks[n]) && !dwarfCells.has(n))) continue;
         dist.set(n, dist.get(c)! + 1);
         queue.push(n);
@@ -85,7 +81,7 @@ export function bugTurn(mine: BugTurnMine, dwarves: readonly number[], skip: Rea
     if (target === null) continue;
     const toTarget = distances(target);
     const want = fromBug.get(target)! - 1;
-    const step = neighbors(at)
+    const step = neighbors(at, width, height)
       .filter((n) => n === target || (open(blocks[n]) && !dwarfCells.has(n) && toTarget.get(n) === want))
       .sort((a, b) => a - b)[0]!;
     if (step === target) {

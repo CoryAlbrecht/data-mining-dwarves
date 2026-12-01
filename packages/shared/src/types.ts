@@ -33,12 +33,24 @@ export type Block =
   | { kind: 'rock'; level: number; size: number; remaining: number; loot: Loot; encrypted?: boolean; bug?: HiddenBug }
   /**
    * A Bug (GLOSSARY.md): one of the roster's `species`, at its own `level`. A `stunned` Bug skips
-   * its next move. `chip` is the chip it pays when defeated (a Mine from before #66 may have none).
-   * `item` is the loot of the rock it hid in, lying under it until the Bug leaves the cell.
+   * its next move. `chip` is the chip it pays when defeated (a Bug migrated from a save made
+   * before Bugs carried a chip has none). `item` is the loot of the rock it hid in, lying under it until the Bug
+   * leaves the cell.
    */
   | { kind: 'bug'; species: BugId; level: number; revealed: boolean; stunned: boolean; chip?: string; item?: Loot }
   /** One cell of a Device's footprint. `label` numbers the label cells in reading order. */
   | { kind: 'device'; device: number; role: DeviceRole; label: number };
+
+/** A bit-rock cell. */
+export type RockBlock = Extract<Block, { kind: 'rock' }>;
+
+/** A Bug cell, revealed or not. */
+export type BugBlock = Extract<Block, { kind: 'bug' }>;
+
+/** True when `b` is a Bug the player can see: one that has left its rock. */
+export function isRevealedBug(b: Block | undefined): b is BugBlock {
+  return b?.kind === 'bug' && b.revealed;
+}
 
 /** A Device mounted against a side of the Mine. Its footprint cells are `device` blocks. */
 export interface DeviceDef {

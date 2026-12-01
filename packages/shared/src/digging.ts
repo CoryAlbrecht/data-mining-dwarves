@@ -71,6 +71,8 @@ export function digSeconds(dwarfLevel: number, rockLevel: number, curve: DigCurv
 // ── Grid movement ─────────────────────────────────────────────────────────────
 export type Direction = 'up' | 'left' | 'down' | 'right';
 
+const DIRECTIONS: readonly Direction[] = ['up', 'left', 'down', 'right'];
+
 /**
  * The order an idle dwarf checks its neighbors for the next rock to mine.
  * Odd-level dwarves go W, A, S, D (up, left, down, right); even-level dwarves go D, S, A, W.
@@ -85,6 +87,11 @@ export function neighbor(index: number, dir: Direction, width: number, height: n
   const y = Math.floor(index / width);
   const [nx, ny] = dir === 'up' ? [x, y - 1] : dir === 'down' ? [x, y + 1] : dir === 'left' ? [x - 1, y] : [x + 1, y];
   return nx >= 0 && nx < width && ny >= 0 && ny < height ? ny * width + nx : null;
+}
+
+/** The orthogonal neighbors of `index` that are inside the grid, in order up, left, down, right. */
+export function neighbors(index: number, width: number, height: number): number[] {
+  return DIRECTIONS.map((dir) => neighbor(index, dir, width, height)).filter((n): n is number => n !== null);
 }
 
 export function areAdjacent(a: number, b: number, width: number): boolean {

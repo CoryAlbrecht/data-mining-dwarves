@@ -9,6 +9,7 @@ import {
   FORGE_ID,
   getBug,
   getDeviceModel,
+  isRevealedBug,
   nextPortTech,
   portCapacity,
   portSpeed,
@@ -157,7 +158,7 @@ function PortDetails({ lvl }: { lvl: LevelState }) {
 /** A Bug's info card, opened by tapping it: its name, Level and description. Flavour only. */
 function BugDetails({ lvl, cell }: { lvl: LevelState; cell: number }) {
   const b = lvl.blocks.value[cell];
-  if (b?.kind !== 'bug' || !b.revealed) return null;
+  if (!isRevealedBug(b)) return null;
   const bug = getBug(b.species);
   return (
     <>

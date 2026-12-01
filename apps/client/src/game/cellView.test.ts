@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bufferCap, getDeviceModel, PORT_TECHS, type Block, type LevelDef } from '@dmd/shared';
+import { bufferCap, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
 import { dig, produceFor } from '../state/actions.ts';
 import { deviceLevels, EXIT, levels, makeLevelState, type Dwarf, type LevelState } from '../state/world.ts';
 import { cellView, portView, type ViewContext } from './cellView.ts';
@@ -16,8 +16,7 @@ import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
  *
  * Depth 4 is the last Mine of computer 1, so it has a USB port instead.
  */
-type Rock = Extract<Block, { kind: 'rock' }>;
-const rock = (over: Partial<Rock> = {}): Rock => ({ kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 50 }, ...over });
+const rock = (over: Partial<RockBlock> = {}): RockBlock => ({ kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 50 }, ...over });
 const empty = (): Block => ({ kind: 'empty' });
 
 function fixture(depth = 1): LevelDef {

@@ -14,13 +14,16 @@ import {
   FORGE_ID,
   getBug,
   getDeviceModel,
+  isRevealedBug,
   mineChipPool,
   neighbor,
+  neighbors,
   nextPortTech,
   portCapacity,
   portTech,
   type Block,
   type BugAttack,
+  type BugBlock,
   type HiddenBug,
   type Direction,
   type LevelDef,
@@ -269,11 +272,10 @@ function afterStep(lvl: LevelState, id: number) {
   const { width, height, depth } = lvl.def;
   const pos = getDwarf(id)!.pos;
   const foughtBugs = new Set<number>();
-  const next = DIRS.map((dir) => neighbor(pos, dir, width, height)).filter((n): n is number => n !== null);
-  for (const n of next.sort((a, b) => a - b)) {
+  for (const n of neighbors(pos, width, height).sort((a, b) => a - b)) {
     if (!getDwarf(id)) break; // crashed
     const b = lvl.blocks.value[n];
-    if (b?.kind !== 'bug' || !b.revealed) continue;
+    if (!isRevealedBug(b)) continue;
     foughtBugs.add(n);
     fight(lvl, id, n, 'dwarf');
   }
@@ -584,11 +586,11 @@ export function ageFloaters(realDt: number) {
 
 /**
  * The Bug on `cell` is defeated: it pays bugChipCount(`level`) of its chip into the inventory and
- * leaves the Item it stood on. A Bug from before #66 has no chip: it pays one drawn from its Mine's
- * local chip pool, the one encrypted bit-rocks use.
+ * leaves the Item it stood on. A Bug migrated from a save made before Bugs carried a chip has none:
+ * it pays one drawn from its Mine's local chip pool, the one encrypted bit-rocks use.
  */
 function defeatBug(lvl: LevelState, cell: number, level: number): { chips: number; chip: string } {
-  const bug = lvl.blocks.value[cell] as Extract<Block, { kind: 'bug' }>;
+  const bug = lvl.blocks.value[cell] as BugBlock;
   const pool = mineChipPool(lvl.def.depth);
   const chip = bug.chip ?? pool[Math.min(pool.length - 1, Math.floor(combatRandom() * pool.length))]!;
   const chips = bugChipCount(level);

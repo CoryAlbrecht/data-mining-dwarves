@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areAdjacent, DIG_CURVE, digSeconds, mineOrder, neighbor, PACING_TARGETS, rockSize, strikeDamage } from './digging.ts';
+import { areAdjacent, DIG_CURVE, digSeconds, mineOrder, neighbor, neighbors, PACING_TARGETS, rockSize, strikeDamage } from './digging.ts';
 import { withOverrides } from './tunables.ts';
 
 describe('digging', () => {
@@ -58,5 +58,13 @@ describe('grid', () => {
     expect(neighbor(2, 'right', 3, 3)).toBeNull(); // no wrapping to the next row
     expect(areAdjacent(0, 4, 3)).toBe(false); // diagonal
     expect(areAdjacent(1, 4, 3)).toBe(true);
+  });
+
+  it('lists the in-grid orthogonal neighbors, up, left, down, right', () => {
+    // 0 1 2
+    // 3 4 5
+    expect(neighbors(4, 3, 2)).toEqual([1, 3, 5]);
+    expect(neighbors(0, 3, 2)).toEqual([3, 1]);
+    expect(neighbors(2, 3, 2)).toEqual([1, 5]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bugTurn } from './bugTurn.ts';
-import type { Block, Loot } from './types.ts';
+import type { Block, BugBlock, Loot } from './types.ts';
 
 const LOOT: Loot = { kind: 'bytes', amount: 50 };
 
@@ -138,7 +138,7 @@ describe('a Bug turn', () => {
   it('leaves the loot of its rock behind when it first steps off', () => {
     const m = mine('B..D');
     const blocks = m.blocks.slice();
-    blocks[0] = { ...(blocks[0] as Extract<Block, { kind: 'bug' }>), item: LOOT };
+    blocks[0] = { ...(blocks[0] as BugBlock), item: LOOT };
     expect(draw(bugTurn({ ...m, blocks }, m.dwarves).blocks, m.width)).toEqual(['$B..']);
   });
 

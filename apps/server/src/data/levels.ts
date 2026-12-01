@@ -27,15 +27,14 @@ import {
   MINE_WIDTH,
   mineSeed,
   mulberry32,
-  nextPortTech,
   placeOf,
   portSeed,
   portSize,
+  portTechChipsFor,
   portWidth,
   rockLevelCounts,
   rockMedian,
   rockSize,
-  startTech,
   type Block,
   type DeviceDef,
   type DeviceRole,
@@ -43,6 +42,7 @@ import {
   type LevelGlyphs,
   type LevelTheme,
   type Loot,
+  type RockBlock,
 } from '@dmd/shared';
 
 const W = MINE_WIDTH;
@@ -206,9 +206,7 @@ export function generateLevel(depth: number): LevelDef {
   // technology chips. Encrypted bit-rocks and Bugs draw from them (mineChipPool), a producing
   // Device's chip twice as likely as fork() or a Port technology chip.
   const deviceIds = hardware.map((d) => d.id);
-  const tech = startTech(place.computer);
-  const nextTech = nextPortTech(tech);
-  const portTechChips = [tech, ...(nextTech && depth >= LOOT.nextTechFromDepth ? [nextTech.id] : [])];
+  const portTechChips = portTechChipsFor(depth);
   const localChips = mineChipPool(depth);
 
   // 5. Bit-rocks: Levels from a bell curve, easiest at the bottom, hardest at the top, then
@@ -278,7 +276,7 @@ export function generateLevel(depth: number): LevelDef {
   const lowest = H - BUG_SPAWN.clearBottom;
   const hideouts = ordinary.filter((cell) => Math.floor(cell / W) < lowest).sort((a, b) => a - b);
   for (const cell of shuffleWith(bugRand, hideouts).slice(0, BUG_SPAWN.perMine)) {
-    const rock = blocks[cell] as Extract<Block, { kind: 'rock' }>;
+    const rock = blocks[cell] as RockBlock;
     const level = bugLevelFor(rock.level);
     rock.bug = { species: bugSpecies(level, bugRand()), level, chip: pickWith(bugRand, localChips) };
   }

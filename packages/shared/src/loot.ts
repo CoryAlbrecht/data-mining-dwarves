@@ -107,16 +107,24 @@ export function localChipPool(deviceChips: readonly string[], forkChip: string, 
 }
 
 /**
- * The local chip pool of the Mine at `depth`: its producing Devices' chips, fork() and its Port
- * technology chips (the next technology too, from LOOT.nextTechFromDepth). The generator picks
- * encrypted bit-rocks' and Bugs' chips from it; a Bug with no chip (from a save before #66) gets
- * one picked from it when it is defeated.
+ * The Port technology chips worth finding in the Mine at `depth`: its Computer's starting
+ * technology, and the next one too from LOOT.nextTechFromDepth.
+ * Order matters: the generator picks from it with its seeded stream.
  */
-export function mineChipPool(depth: number): string[] {
+export function portTechChipsFor(depth: number): string[] {
   const tech = startTech(placeOf(depth).computer);
   const next = nextPortTech(tech);
-  const portTechChips = [tech, ...(next && depth >= LOOT.nextTechFromDepth ? [next.id] : [])];
-  return localChipPool(hardwareFor(depth).map((d) => d.id), FORGE_ID, portTechChips);
+  return [tech, ...(next && depth >= LOOT.nextTechFromDepth ? [next.id] : [])];
+}
+
+/**
+ * The local chip pool of the Mine at `depth`: its producing Devices' chips, fork() and its Port
+ * technology chips (portTechChipsFor). The generator picks encrypted bit-rocks' and Bugs' chips
+ * from it; a Bug migrated from a save made before Bugs carried a chip gets one picked from it
+ * when it is defeated.
+ */
+export function mineChipPool(depth: number): string[] {
+  return localChipPool(hardwareFor(depth).map((d) => d.id), FORGE_ID, portTechChipsFor(depth));
 }
 
 /** Level of an encrypted bit-rock in a Mine whose Rock curve tops out at `hardest` (the port's Level). */
