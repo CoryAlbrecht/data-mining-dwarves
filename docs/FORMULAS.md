@@ -15,8 +15,9 @@ Every formula and tunable number in the game, as the code has it today. Terms ar
 
 - **Measure generated Mines** with `npm run mine-stats -- [from] [to]` (default depths 1–12): per
   depth and on average, the Rock curve median, rocks, holes, Bugs, encrypted bit-rocks,
-  producing Devices, chips per producing Device, byte-loot share and fork() chips (from every
-  source). Use it before and after any generation change, and for every number a ticket promises.
+  producing Devices, chips per producing Device, byte-loot share, byte loot per bytes rock and
+  fork() chips (from every source). Use it before and after any generation change, and for every
+  number a ticket promises.
 - **Time a Mine** with `npm run pace-sim -- [from] [to] [--strategy name] [--log]` (default
   depth 1, all three strategies): how long an active player takes to dig out each Mine's port, and
   the dwarves on hand then. See [Pace simulator](#pace-simulator).
@@ -37,9 +38,9 @@ To try other numbers without editing code, set an env override and restart `npm 
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
-  The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`, `LADDERS`, `LAYOUT`, `LOOT`,
-  `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. Only each kind's
-  `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new one is declared with
+  The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`,
+  `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. Only each
+  kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new one is declared with
   `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
   `tunables.test.ts` fails when they differ.
@@ -633,12 +634,21 @@ chipsToUpgrade(L) = ceil(2 · 1.5^(L−1))       chips to go from Level L to L+1
 ### Which models a Mine has
 
 ```
-CPU tier      = cpuTier(c) = Σ_{k=1..c} (2 or 3)     (50/50 per Computer, from mulberry32(k · 7919))
+CPU tier      = cpuTier(c) = Σ_{k=1..c} (cpuJump.min to cpuJump.max)
+                (each count equally likely per Computer, from mulberry32(k · 7919))
 part tier     = start(kind, c) + floor(index · perLevel)
 start(kind,c) = Σ_{k<c} floor((computerLength(k) − 1) · perLevel · keep)
-VRAM          = only from C1's 3rd Mine on; on C1 its tier is 1 lower than the formula gives
+VRAM          = only from C1's Mine #(vramFirstIndex + 1) on; on C1 its tier is lowered by the
+                formula's tier at that Mine, so it starts at the first model
 tier is clamped to the ladder's last model
 ```
+
+<!-- hardware-pace -->
+| Constant (`HARDWARE_PACE`) | Value | Meaning |
+| --- | --- | --- |
+| `cpuJump.min` | 2 | Fewest models the CPU jumps on a new Computer |
+| `cpuJump.max` | 3 | Most models the CPU jumps on a new Computer |
+| `vramFirstIndex` | 2 | 0-based index of C1's first Mine with VRAM |
 
 <!-- part-pace -->
 | Part (`PART_PACE`) | `perLevel` | `keep` |

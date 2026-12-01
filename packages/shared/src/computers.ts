@@ -46,13 +46,22 @@ export function firstDepthOf(computer: number): number {
   return d;
 }
 
+/** How the CPU and VRAM advance (DRAM, storage and VRAM's own pace: PART_PACE). */
+export const HARDWARE_PACE = tunable('HARDWARE_PACE', {
+  /** Each new Computer jumps the CPU from `min` to `max` models, every count equally likely. */
+  cpuJump: { min: 2, max: 3 },
+  /** 0-based index of the first Mine of Computer 1 with VRAM (2: the 3rd Mine). */
+  vramFirstIndex: 2,
+} as const);
+
 /**
- * The CPU is fixed for a whole computer and jumps 2–3 models per new computer
+ * The CPU is fixed for a whole computer and jumps HARDWARE_PACE.cpuJump models per new computer
  * (4004 → 8080 or Z80 → …). Deterministic per computer.
  */
 export function cpuTier(computer: number): number {
+  const { min, max } = HARDWARE_PACE.cpuJump;
   let tier = 0;
-  for (let c = 1; c <= computer; c++) tier += 2 + (mulberry32(c * 7919)() < 0.5 ? 0 : 1);
+  for (let c = 1; c <= computer; c++) tier += min + Math.floor(mulberry32(c * 7919)() * (max - min + 1));
   return tier;
 }
 
@@ -78,7 +87,7 @@ export function partTier(kind: Exclude<ProducingKind, 'cpu'>, computer: number, 
 /**
  * Parts advance at different rates, like real hardware did: the CPU is fixed per computer
  * (see cpuTier); DRAM, storage and VRAM creep up level by level (see PART_PACE). VRAM first
- * appears on the 3rd level of the first computer.
+ * appears on the first computer's Mine at HARDWARE_PACE.vramFirstIndex, as its first model.
  */
 export function hardwareFor(depth: number): DeviceModel[] {
   const { computer: c, index: i } = placeOf(depth);
@@ -87,7 +96,8 @@ export function hardwareFor(depth: number): DeviceModel[] {
     modelAt('dram', partTier('dram', c, i)),
     modelAt('storage', partTier('storage', c, i)),
   ];
-  if (c > 0 || i >= 2) devices.push(modelAt('vram', partTier('vram', c, i) - (c === 0 ? 1 : 0)));
+  const first = HARDWARE_PACE.vramFirstIndex;
+  if (c > 0 || i >= first) devices.push(modelAt('vram', partTier('vram', c, i) - (c === 0 ? partTier('vram', 0, first) : 0)));
   return devices;
 }
 

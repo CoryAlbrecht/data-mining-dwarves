@@ -12,6 +12,8 @@ describe('mine-stats', () => {
       expect(s.encrypted).toBeLessThanOrEqual(s.rocks);
       expect(s.byteShare).toBeGreaterThanOrEqual(0);
       expect(s.byteShare).toBeLessThanOrEqual(1);
+      const bytes = def.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'bytes' ? [b.loot.amount] : []));
+      expect(s.byteLoot).toBeCloseTo(bytes.reduce((a, x) => a + x, 0) / bytes.length);
     }
   });
 });
