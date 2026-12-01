@@ -703,7 +703,10 @@ describe('dwarves and Bugs fight', () => {
     A.moveDwarf(2, 'left');
     expect(cell(8)).toEqual({ kind: 'item', loot: LOOT });
     expect(inventory.value.fork).toBe(2); // ceil(1/2 + 1), not Level 0's 1
-    expect(labels()).toEqual([{ depth: 1, cell: 8, text: 'Fumble! −1 Lv' }]);
+    expect(labels()).toEqual([
+      { depth: 1, cell: 8, text: 'Fumble! −1 Lv' },
+      { depth: 1, cell: 8, text: '+2 chips' },
+    ]);
     expect(get(1)!.level).toBe(1);
   });
 

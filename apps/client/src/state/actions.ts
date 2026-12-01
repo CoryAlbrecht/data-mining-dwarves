@@ -652,7 +652,7 @@ function fight(lvl: LevelState, id: number, cell: number, attacker: 'dwarf' | 'b
       return;
     }
     const { chips, chip } = defeatBug(lvl, cell, bug.level);
-    if (result === 'win') float(depth, cell, `+${chips} chips`);
+    float(depth, cell, `+${chips} chips`);
     const paid = `+${chips} × ${chipName(chip)}`;
     say(result === 'win' ? `${capital(yours)} squashed the ${name}! ${paid}.` : `The ${name} segfaults on its own attack! ${paid}.`);
     return;
