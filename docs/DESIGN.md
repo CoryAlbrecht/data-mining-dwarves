@@ -343,6 +343,8 @@ shows "Already mining in another tab" in place of the game, and never writes the
   couple of seconds (a frozen page) loses the game without saving.
 - **Closing the running tab** starts the game in a waiting tab by itself (the one that opened
   first). A tab that handed the game over waits for its own Take over instead.
+- A dev `?reset` takes the game over before it wipes, so the tab that was running can't write the
+  old save back.
 - The guard needs the browser's Web Locks, which work only on https or localhost. Elsewhere (a
   dev server over LAN http) every tab runs the game, as before.
 

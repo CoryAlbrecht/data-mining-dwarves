@@ -8,7 +8,7 @@ import { startKeyboard } from './state/keyboard.ts';
 import { initPersistence, stopSaving } from './state/persistence.ts';
 import { dropStaleLevelCaches } from './state/levelCache.ts';
 import { CLEAR_SITE_DATA_PATH } from './state/clearSiteData.ts';
-import { indexedDBData, resetIfAsked, takeFreshStartNotice } from './state/reset.ts';
+import { indexedDBData, resetAsked, resetIfAsked, takeFreshStartNotice } from './state/reset.ts';
 import { say } from './state/actions.ts';
 import { claimGame, GAME_TAB, reloadedToTakeOver, reloadToTakeOver } from './state/tabLock.ts';
 import './fonts/index.ts';
@@ -22,6 +22,27 @@ createRoot(document.getElementById('root')!).render(
 
 // Game bootstrap happens once, outside React — no useEffect double-fire games.
 async function boot() {
+  // Only one tab runs the game and writes the save; wait here until it is this one. Dev `?reset`
+  // takes the game over first, so the tab running it saves and stops before the wipe and can't
+  // write the old save back afterwards.
+  const resetting = resetAsked(location.href, import.meta.env.DEV);
+  const reloadedForTakeOver = reloadedToTakeOver(sessionStorage);
+  const stops: (() => void)[] = [];
+  const stopAll = () => stops.splice(0).forEach((stop) => stop()); // each runs once
+  let stopped = false;
+  const claim = claimGame({
+    locks: navigator.locks, // missing outside a secure context (e.g. LAN http): no guard there
+    channel: typeof BroadcastChannel === 'function' ? new BroadcastChannel(GAME_TAB) : undefined,
+    stop: (save) => {
+      stopped = true;
+      stopAll();
+      stopSaving(save);
+    },
+    reloadToTakeOver: () => reloadToTakeOver(sessionStorage, () => location.reload()),
+    takeOverOnStart: resetting || reloadedForTakeOver,
+  });
+  await claim.granted;
+
   // Dev `?reset` wipes this browser's game data and reloads; the game must not start (or save).
   const reset = await resetIfAsked(location.href, import.meta.env.DEV, {
     storage: localStorage,
@@ -39,25 +60,8 @@ async function boot() {
   }).catch(() => false);
   if (reset) return;
 
-  // Only one tab runs the game and writes the save; wait here until it is this one.
-  let stopLoop: (() => void) | undefined;
-  let stopped = false;
-  const claim = claimGame({
-    locks: navigator.locks, // missing outside a secure context (e.g. LAN http): no guard there
-    channel: typeof BroadcastChannel === 'function' ? new BroadcastChannel(GAME_TAB) : undefined,
-    stop: (save) => {
-      stopped = true;
-      stopLoop?.();
-      stopSaving(save);
-    },
-    reloadToTakeOver: () => reloadToTakeOver(sessionStorage, () => location.reload()),
-    takeOverOnStart: reloadedToTakeOver(sessionStorage),
-  });
-  await claim.granted;
-
-  startClock();
-  startKeyboard();
-  startFollowing();
+  // Everything that plays the game in this tab stops when the game moves to another tab.
+  stops.push(startClock(), startKeyboard(), startFollowing());
   await dropStaleLevelCaches().catch(() => {}); // a cache we can't clear only means older Mines
   await initPersistence();
   try {
@@ -65,6 +69,7 @@ async function boot() {
   } catch {
     /* storage blocked: nothing to announce */
   }
-  if (!stopped) stopLoop = startLoop(); // handed over while still loading
+  if (stopped) stopAll(); // handed over while still loading
+  else stops.push(startLoop());
 }
 void boot();

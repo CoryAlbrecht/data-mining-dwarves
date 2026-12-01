@@ -49,7 +49,10 @@ export interface TabLockDeps {
   stop: (save: boolean) => void;
   /** A stopped tab takes over by reloading (see `reloadToTakeOver`), then taking over as it starts. */
   reloadToTakeOver: () => void;
-  /** This page load follows `reloadToTakeOver`: take the game at once if another tab has it. */
+  /**
+   * Take the game at once if another tab has it: this page load follows `reloadToTakeOver`, or is
+   * a dev `?reset`, which must stop the running tab before it wipes.
+   */
   takeOverOnStart?: boolean;
   /** For tests: the phase signal to drive (default `tabPhase`), the clock and the message ids. */
   phase?: Signal<TabPhase>;
