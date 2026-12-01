@@ -5,11 +5,12 @@ import { tapCell, tapExit } from '../state/actions.ts';
 import { frame } from '../state/clock.ts';
 import { deviceLevels, dwarves, floaters, type LevelState } from '../state/world.ts';
 import { DwarfToken } from './DwarfToken.tsx';
+import { Glyph } from './Glyph.tsx';
 
 function Wall({ glyph, className = '', ...rest }: { glyph: string } & HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={`wall ${className}`} {...rest}>
-      <span className="glyph">{glyph}</span>
+      <Glyph glyph={glyph} />
     </div>
   );
 }
@@ -47,7 +48,7 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
       const v = portView(lvl, x, ctx);
       cells.push(
         <div key={`t${x}`} className={v.classes.join(' ')} title={v.title || undefined} data-depth={depth} data-exit="" onClick={() => tapExit(depth)}>
-          {v.label === undefined ? <span className="glyph">{v.glyph}</span> : <PortLabelText label={v.label} />}
+          {v.label === undefined ? <Glyph glyph={v.glyph} /> : <PortLabelText label={v.label} />}
           {v.corner && <span className="corner">{v.corner}</span>}
           <DigBar v={v} />
         </div>,
@@ -103,12 +104,12 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
       ) : v.item || v.bug ? (
         // A real button so Tab reaches it and Enter/Space press it; the click bubbles to the cell.
         <button type="button" className={v.item ? 'item' : 'bug'} aria-label={v.title}>
-          <span className="glyph">{v.glyph}</span>
+          <Glyph glyph={v.glyph} />
           {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
         </button>
       ) : (
         <>
-          <span className="glyph">{v.glyph}</span>
+          <Glyph glyph={v.glyph} />
           {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
         </>
       )}
