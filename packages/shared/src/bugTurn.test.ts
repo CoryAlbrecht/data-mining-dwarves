@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bugTurn } from './bugTurn.ts';
+import { BUG_TURN, bugTurn, idleBugTurn } from './bugTurn.ts';
 import type { Block, BugBlock, Loot } from './types.ts';
 
 const LOOT: Loot = { kind: 'bytes', amount: 50 };
@@ -188,5 +188,22 @@ describe('a Bug that fought this step', () => {
     const m = mine('B.D.', 'b...', '...B');
     const result = bugTurn(m, m.dwarves, new Set([0, 4]));
     expect(draw(result.blocks, m.width)).toEqual(['B...', 'b..B', '....']);
+  });
+});
+
+describe('an idle Bug turn', () => {
+  it('moves the Bugs that are not stunned and leaves the stunned ones stunned', () => {
+    const m = mine('B..D', '....', 'b...');
+    const result = idleBugTurn(m, m.dwarves);
+    expect(draw(result.blocks, m.width)).toEqual(['.B..', '....', 'b...']);
+  });
+
+  it('reports the attacks its Bugs make', () => {
+    const m = mine('BD');
+    expect(idleBugTurn(m, m.dwarves).attacks).toEqual([{ bug: 0, dwarf: 1 }]);
+  });
+
+  it('waits 5 seconds of no dwarf step by default', () => {
+    expect(BUG_TURN.idleSeconds).toBe(5);
   });
 });

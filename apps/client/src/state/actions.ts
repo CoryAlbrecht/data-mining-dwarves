@@ -2,7 +2,9 @@ import { batch } from '@preact/signals-react';
 import {
   bufferCap,
   bugChipCount,
+  BUG_TURN,
   bugTurn,
+  idleBugTurn,
   combat,
   chipName,
   chipsToUpgrade,
@@ -257,10 +259,51 @@ const STOP = { path: [], goal: null };
  */
 function takeBugTurn(lvl: LevelState, skip: ReadonlySet<number>): BugAttack[] {
   const { depth, width, height } = lvl.def;
+  bugIdleClock.set(depth, 0);
   const here = dwarves.value.filter((d) => d.depth === depth).map((d) => d.pos);
   const { blocks, attacks } = bugTurn({ blocks: lvl.blocks.value, width, height }, here, skip);
   lvl.blocks.value = blocks;
   return attacks;
+}
+
+/** Fight each attack a Bug made instead of stepping into a dwarf's cell, in order. */
+function fightBugAttacks(lvl: LevelState, attacks: readonly BugAttack[]) {
+  for (const attack of attacks) {
+    const target = dwarfAt(lvl.def.depth, attack.dwarf);
+    if (target) fight(lvl, target.id, attack.bug, 'bug');
+  }
+}
+
+/**
+ * Seconds since each Mine's last dwarf step, by depth, for its idle Bug turns. Transient, like the
+ * walk and strike timers: a page load or a catch-up starts every count again from 0.
+ */
+const bugIdleClock = new Map<number, number>();
+
+/** Forget every Mine's idle Bug clock. */
+export function resetBugIdle() {
+  bugIdleClock.clear();
+}
+
+/**
+ * Let `dt` foreground game seconds pass for the Bugs. A Mine with no dwarf step for
+ * BUG_TURN.idleSeconds takes an idle Bug turn, and another every BUG_TURN.idleSeconds after:
+ * Bugs that are not stunned step toward the nearest dwarf, and their attacks are fought
+ * (DESIGN.md "Moving dwarves"). Never called during a catch-up.
+ */
+export function idleBugs(dt: number) {
+  for (const lvl of levels.value) {
+    const { depth, width, height } = lvl.def;
+    let t = (bugIdleClock.get(depth) ?? 0) + dt;
+    while (t >= BUG_TURN.idleSeconds) {
+      t -= BUG_TURN.idleSeconds;
+      const here = dwarves.value.filter((d) => d.depth === depth).map((d) => d.pos);
+      const { blocks, attacks } = idleBugTurn({ blocks: lvl.blocks.value, width, height }, here);
+      lvl.blocks.value = blocks;
+      fightBugAttacks(lvl, attacks);
+    }
+    bugIdleClock.set(depth, t);
+  }
 }
 
 /**
@@ -279,10 +322,7 @@ function afterStep(lvl: LevelState, id: number) {
     foughtBugs.add(n);
     fight(lvl, id, n, 'dwarf');
   }
-  for (const attack of takeBugTurn(lvl, foughtBugs)) {
-    const target = dwarfAt(depth, attack.dwarf);
-    if (target) fight(lvl, target.id, attack.bug, 'bug');
-  }
+  fightBugAttacks(lvl, takeBugTurn(lvl, foughtBugs));
 }
 
 /**

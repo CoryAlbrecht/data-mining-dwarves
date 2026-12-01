@@ -1,5 +1,14 @@
 import { neighbors } from './digging.ts';
+import { tunable } from './tunables.ts';
 import { isRevealedBug, type Block } from './types.ts';
+
+/**
+ * When Bugs move without a dwarf stepping (DESIGN.md "Moving dwarves"). While the game is in the
+ * foreground, each Mine takes an idle Bug turn after every idleSeconds with no dwarf step there.
+ */
+export const BUG_TURN = tunable('BUG_TURN', {
+  idleSeconds: 5,
+} as const);
 
 /** What a Bug turn needs to know about one Mine: its cells, row-major, `width` × `height`. Never mutated. */
 export interface BugTurnMine {
@@ -94,4 +103,14 @@ export function bugTurn(mine: BugTurnMine, dwarves: readonly number[], skip: Rea
     write(step, into.kind === 'item' ? { ...walker, item: into.loot } : walker);
   }
   return { blocks, attacks };
+}
+
+/**
+ * An idle Bug turn: the one a Mine takes after BUG_TURN.idleSeconds with no dwarf step there, while
+ * the game is in the foreground. Bugs that are not stunned act as in `bugTurn`; stunned Bugs sit it
+ * out and stay stunned, since only a Bug turn from a dwarf's step shakes a stun off.
+ */
+export function idleBugTurn(mine: BugTurnMine, dwarves: readonly number[]): BugTurn {
+  const stunned = mine.blocks.flatMap((b, i) => (isRevealedBug(b) && b.stunned ? [i] : []));
+  return bugTurn(mine, dwarves, new Set(stunned));
 }

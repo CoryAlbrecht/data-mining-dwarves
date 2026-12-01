@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deviceRate, getDeviceModel, mineChipPool } from '@dmd/shared';
+import { BUG_TURN, deviceRate, getDeviceModel, mineChipPool } from '@dmd/shared';
 import { empty, fixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
@@ -8,7 +8,7 @@ vi.mock('../api/client.ts', async () => {
 });
 
 const A = await import('./actions.ts');
-const { tick } = await import('./loop.ts');
+const { advanceTo, resetTimers, tick } = await import('./loop.ts');
 const W = await import('./world.ts');
 const K = await import('./keyboard.ts');
 const { dwarves, inventory, levelAt, levels, message, EXIT } = W;
@@ -25,6 +25,7 @@ const run = (seconds: number) => {
 };
 
 beforeEach(async () => {
+  resetTimers();
   levels.value = [];
   dwarves.value = [];
   inventory.value = {};
@@ -234,7 +235,7 @@ describe('Bugs step toward the nearest dwarf after each dwarf step', () => {
     dwarves.value = [dwarf(1, 1, 11)];
     A.moveDwarf(1, 'down'); // into the bottom Wall
     A.moveDwarf(1, 'up'); // the buried Device: starts digging instead
-    run(3);
+    run(BUG_TURN.idleSeconds - 1);
     expect(levelAt(1)!.blocks.value[4]).toEqual(BUG);
   });
 
@@ -246,6 +247,59 @@ describe('Bugs step toward the nearest dwarf after each dwarf step', () => {
     A.moveDwarf(1, 'left');
     expect(levelAt(1)!.blocks.value[8]).toEqual(BUG);
     expect(levelAt(1)!.blocks.value[4]).toEqual({ kind: 'empty' });
+  });
+});
+
+describe('Bugs move on their own after BUG_TURN.idleSeconds with no dwarf step', () => {
+  const BUG = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: false } as const;
+  const idle = BUG_TURN.idleSeconds;
+
+  it('a Bug two cells from a dwarf that stands still steps next to it', () => {
+    A.setBlock(levelAt(1)!, 8, BUG);
+    dwarves.value = [dwarf(1, 1, 10)];
+    run(idle - 1);
+    expect(levelAt(1)!.blocks.value[8]).toEqual(BUG);
+    run(1);
+    expect(levelAt(1)!.blocks.value[9]).toEqual(BUG);
+    expect(levelAt(1)!.blocks.value[8]).toEqual({ kind: 'empty' });
+  });
+
+  it('takes another idle turn every BUG_TURN.idleSeconds, and its attack is fought', () => {
+    A.setBlock(levelAt(1)!, 8, BUG);
+    dwarves.value = [dwarf(1, 1, 10)];
+    run(idle); // 8 → 9, next to the dwarf
+    const faces = [10, 10, 10]; // the Bug's two d20, then the dwarf's: 10 against 10 is a Hold
+    A.setCombatRandom(() => (faces.shift()! - 0.5) / 20);
+    run(idle);
+    expect(faces).toEqual([]);
+    expect(levelAt(1)!.blocks.value[9]).toEqual(BUG);
+    expect(get(1)).toMatchObject({ pos: 10, level: 1 });
+  });
+
+  it('a dwarf step restarts the wait', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 10)];
+    run(idle - 1);
+    A.moveDwarf(1, 'left'); // 10 → 9: a Bug turn, and the Bug steps 4 → 8
+    expect(levelAt(1)!.blocks.value[8]).toEqual(BUG);
+    run(idle - 1);
+    expect(levelAt(1)!.blocks.value[8]).toEqual(BUG);
+    expect(get(1)!.pos).toBe(9);
+  });
+
+  it('a stunned Bug stays stunned and put', () => {
+    A.setBlock(levelAt(1)!, 4, { ...BUG, stunned: true });
+    dwarves.value = [dwarf(1, 1, 10)];
+    run(idle * 3);
+    expect(levelAt(1)!.blocks.value[4]).toEqual({ ...BUG, stunned: true });
+  });
+
+  it('a catch-up takes no idle turns', () => {
+    A.setBlock(levelAt(1)!, 8, BUG);
+    dwarves.value = [dwarf(1, 1, 10)];
+    W.lastSimulatedAt.value = 0;
+    advanceTo((idle * 10) * 1000);
+    expect(levelAt(1)!.blocks.value[8]).toEqual(BUG);
   });
 });
 
@@ -765,7 +819,7 @@ describe('dwarves and Bugs fight', () => {
     dice(...HOLD);
     A.moveDwarf(1, 'up');
     expect(W.floaters.value).toHaveLength(1);
-    tick(5);
+    tick(A.FLOATER_SECONDS); // less than BUG_TURN.idleSeconds, so the Bug takes no idle turn
     expect(W.floaters.value).toHaveLength(0);
   });
 });
