@@ -5,11 +5,12 @@ import { startClock } from './state/clock.ts';
 import { startLoop } from './state/loop.ts';
 import { startFollowing } from './state/follow.ts';
 import { startKeyboard } from './state/keyboard.ts';
-import { initPersistence } from './state/persistence.ts';
+import { initPersistence, stopSaving } from './state/persistence.ts';
 import { dropStaleLevelCaches } from './state/levelCache.ts';
 import { CLEAR_SITE_DATA_PATH } from './state/clearSiteData.ts';
 import { indexedDBData, resetIfAsked, takeFreshStartNotice } from './state/reset.ts';
 import { say } from './state/actions.ts';
+import { claimGame, GAME_TAB, reloadedToTakeOver, reloadToTakeOver } from './state/tabLock.ts';
 import './fonts/index.ts';
 import './styles.css';
 
@@ -38,6 +39,22 @@ async function boot() {
   }).catch(() => false);
   if (reset) return;
 
+  // Only one tab runs the game and writes the save; wait here until it is this one.
+  let stopLoop: (() => void) | undefined;
+  let stopped = false;
+  const claim = claimGame({
+    locks: navigator.locks, // missing outside a secure context (e.g. LAN http): no guard there
+    channel: typeof BroadcastChannel === 'function' ? new BroadcastChannel(GAME_TAB) : undefined,
+    stop: (save) => {
+      stopped = true;
+      stopLoop?.();
+      stopSaving(save);
+    },
+    reloadToTakeOver: () => reloadToTakeOver(sessionStorage, () => location.reload()),
+    takeOverOnStart: reloadedToTakeOver(sessionStorage),
+  });
+  await claim.granted;
+
   startClock();
   startKeyboard();
   startFollowing();
@@ -48,6 +65,6 @@ async function boot() {
   } catch {
     /* storage blocked: nothing to announce */
   }
-  startLoop();
+  if (!stopped) stopLoop = startLoop(); // handed over while still loading
 }
 void boot();

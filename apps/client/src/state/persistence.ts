@@ -31,7 +31,13 @@ interface SaveFile {
 /** A save as it may be stored: saves from before lastSimulatedAt have only the time of saving. */
 type StoredSave = Omit<SaveFile, 'lastSimulatedAt'> & { lastSimulatedAt?: number; savedAt?: number };
 
+/** The save is loaded and this tab may write it. */
+let loaded = false;
+/** This tab handed the game to another tab: it never writes the save again. */
+let halted = false;
+
 function write() {
+  if (!loaded || halted) return;
   const save: SaveFile = {
     bytes: bytes.peek(),
     lifetimeBytes: lifetimeBytes.peek(),
@@ -86,6 +92,7 @@ export async function initPersistence(): Promise<void> {
   }
   if (levels.value.length === 0) await loadLevel(1);
   ensureStartingDwarf();
+  loaded = true;
 
   // Throttle: something changes every tick, so save at most once a second (a debounce would never fire).
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -101,4 +108,13 @@ export async function initPersistence(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') write();
   });
+}
+
+/**
+ * Stop saving for good: the game moved to another tab. `finalWrite` writes the save once first, so
+ * the tab taking over loads the latest; a tab that is still loading has nothing newer to write.
+ */
+export function stopSaving(finalWrite: boolean) {
+  if (finalWrite) write();
+  halted = true;
 }

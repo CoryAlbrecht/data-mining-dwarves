@@ -3,11 +3,14 @@ import { DragGhost } from './components/DwarfToken.tsx';
 import { Hud } from './components/Hud.tsx';
 import { Inventory } from './components/Inventory.tsx';
 import { LevelView } from './components/LevelView.tsx';
+import { MiningElsewhere } from './components/MiningElsewhere.tsx';
 import { Ticker } from './components/Ticker.tsx';
 import { WelcomeBack } from './components/WelcomeBack.tsx';
+import { minedElsewhere } from './state/tabLock.ts';
 import { levels, loading } from './state/world.ts';
 
 export function App() {
+  if (minedElsewhere.value) return <MiningElsewhere />;
   return (
     <div className="app">
       <div className="top">

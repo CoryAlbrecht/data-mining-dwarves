@@ -334,6 +334,18 @@ Nothing in it suggests lost progress.
 
 The numbers are in [`FORMULAS.md` §10](FORMULAS.md#10-time).
 
+**One tab at a time.** Only one browser tab runs the game and writes the save, so two tabs never
+overwrite each other's progress or credit the same time away twice. Another tab open on the game
+shows "Already mining in another tab" in place of the game, and never writes the save:
+
+- **Take over here** moves the game to that tab: the running tab saves, stops and shows the same
+  screen, then the new tab loads the latest save. A running tab that doesn't answer within a
+  couple of seconds (a frozen page) loses the game without saving.
+- **Closing the running tab** starts the game in a waiting tab by itself (the one that opened
+  first). A tab that handed the game over waits for its own Take over instead.
+- The guard needs the browser's Web Locks, which work only on https or localhost. Elsewhere (a
+  dev server over LAN http) every tab runs the game, as before.
+
 ## Network port and the Chain
 
 - Each Mine's network port connects it to the next Mine. You dig it out, then upgrade it with
