@@ -91,6 +91,14 @@ const { EXIT } = W;
 /**
  * Put the game in the state of a fresh start on Mine `def`. The Mine is served in place of the
  * server's (the game asks for the next Mine once the port is dug out): only `def` itself loads.
+ *
+ * The sim runs the client's own code under tsx, where Vite's `import.meta.env` is undefined. It
+ * leans on `tick()` and `resetTimers()` in the game loop, and on `startFresh`, `loadLevel`, `dig`,
+ * `walkTo`, `buyDwarf`, `collect`, `tapCell`, `upgradeDevice` and `setCombatRandom` in the actions.
+ * Once the port is dug out, `dig` asks for the next Mine, this stub refuses it, and `loadLevel`
+ * reports the failure through `sayMineFetchFailed`. Every `import.meta.env` read on that path
+ * keeps a `?.` and a comment pointing back here. When one of them moves or changes, update this
+ * file to match; the "runs under tsx" test in pace-sim.test.ts fails when it doesn't.
  */
 async function serveAndStart(def: LevelDef) {
   api.level = async (depth: number) => {

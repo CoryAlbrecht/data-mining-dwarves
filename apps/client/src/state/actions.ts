@@ -157,8 +157,13 @@ function nearestFree(lvl: LevelState, from: number): number | null {
 // ── Mines ─────────────────────────────────────────────────────────────────────
 /** Tell the player a Mine fetch failed: why, if it was a Mine identity mismatch, else `fallback`. */
 function sayMineFetchFailed(err: unknown, fallback: string) {
-  if (import.meta.env.DEV && err instanceof Error) console.error(err.message);
-  say(mineIdMismatchLine(err, import.meta.env.DEV) ?? fallback);
+  // `import.meta.env` is Vite's. The pace simulator (scripts/pace-sim.ts) runs this under tsx
+  // without it: it serves one Mine, so `loadLevel` lands here once the port is dug out. Keep the
+  // `?.`. Whoever moves, renames or rewrites this must update the pace sim to match and run
+  // `npm run pace-sim` to see it still finish.
+  const dev = import.meta.env?.DEV === true;
+  if (dev && err instanceof Error) console.error(err.message);
+  say(mineIdMismatchLine(err, dev) ?? fallback);
 }
 
 /**

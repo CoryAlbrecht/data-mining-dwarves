@@ -8,7 +8,9 @@ import { dwarves, lastSimulatedAt, levels } from './world.ts';
 
 /** Dev-only fast-forward for playtesting and balancing: http://localhost:5173/?speed=20 */
 const SPEED =
-  // `import.meta.env` is Vite's; the pace simulator (scripts/pace-sim.ts) runs this under tsx without it.
+  // `import.meta.env` is Vite's. The pace simulator (scripts/pace-sim.ts) runs this under tsx
+  // without it, so keep the `?.`. Whoever moves, renames or rewrites this must update the pace sim
+  // to match and run `npm run pace-sim` to see it still finish.
   import.meta.env?.DEV && typeof location !== 'undefined'
     ? Number(new URLSearchParams(location.search).get('speed')) || 1
     : 1;
