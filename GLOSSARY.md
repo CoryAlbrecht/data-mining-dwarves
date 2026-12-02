@@ -61,6 +61,10 @@ _Avoid_: HP, hardness
 The cells a Device or port covers, such as a Device's 2×2 or a port's 3 cells of Wall.
 _Avoid_: Size (that's bytes)
 
+**Multi-rock**:
+A buried Device or a Network/USB port, treated as one mass of bit-rock as big as its Footprint. Its Size, and the bytes paid for uncovering it, are `multiRock` of what its cells would be as separate bit-rocks of its Level.
+_Avoid_: Big rock, boulder
+
 **Item**:
 Loot (bytes, or one or more of a chip) left lying in a cell after its bit-rock breaks, until the player taps it or walks a dwarf onto it.
 _Avoid_: Drop, pickup

@@ -231,7 +231,7 @@ export function dig(lvl: LevelState, target: number, amount: number): number {
       freeDiggers(lvl, (t) => t === EXIT);
       const { exit: port, width } = lvl.def;
       // Paid here, as the port opens: a USB port's bytes are in hand before any Sneakernet.
-      const reward = payUncover(lvl, port.level, port.width, { wall: 'top', x: portLevelColumn(port, width) });
+      const reward = payMultiRock(lvl, port.level, port.width, { wall: 'top', x: portLevelColumn(port, width) });
       const paid = `+${formatBytes(reward)}`;
       if (port.kind === 'port') {
         say(`Broke through to the network port! ${paid} Walk a dwarf up into it to reach the next Mine.`);
@@ -267,7 +267,7 @@ export function dig(lvl: LevelState, target: number, amount: number): number {
     const { model, level, w, h } = deviceDef(lvl, id);
     if (!deviceLevels.value[model]) deviceLevels.value = { ...deviceLevels.value, [model]: 1 };
     const m = getDeviceModel(model);
-    const reward = payUncover(lvl, level, w * h, upgradeCell(lvl, id));
+    const reward = payMultiRock(lvl, level, w * h, upgradeCell(lvl, id));
     say(`Uncovered: ${m.name}! +${formatBytes(reward)} ${m.pun}`);
     return reward;
   });
@@ -278,7 +278,7 @@ export function dig(lvl: LevelState, target: number, amount: number): number {
  * cells in `lvl`: its multiRockReward goes straight into the bytes, with no chips, and a Floater
  * shows it on `cell`, the multi-rock's Level cell. Returns the bytes paid.
  */
-function payUncover(lvl: LevelState, level: number, cells: number, cell: FloaterCell): number {
+function payMultiRock(lvl: LevelState, level: number, cells: number, cell: FloaterCell): number {
   const reward = multiRockReward(level, cells, lvl.def.depth);
   earn(reward);
   float(lvl.def.depth, cell, `+${formatBytes(reward)}`);

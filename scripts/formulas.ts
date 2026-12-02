@@ -73,6 +73,10 @@ function wide<T>(label: string, xs: T[], head: (x: T) => string | number, rows: 
   return table([label, ...xs.map(head)], rows.map(([name, f]) => [name, ...xs.map(f)]));
 }
 
+/** Each Computer whose Device Footprint differs (C1, C2, then C3 on), with its label and Footprint. */
+const footprintComputers = () =>
+  range(0, 2).map((c) => ({ c, label: c === 2 ? 'C3 on' : `C${c + 1}`, ...deviceFootprint(c) }));
+
 const KINDS: ProducingKind[] = ['cpu', 'dram', 'storage', 'vram'];
 const KIND_NAME: Record<ProducingKind, string> = { cpu: 'CPU', dram: 'DRAM', storage: 'Storage', vram: 'VRAM' };
 
@@ -196,16 +200,13 @@ export function tables(): Table[] {
     'multi-rock-sizes',
     table(
       ['Computer', 'Device Footprint', "Device rocks' worth", 'Port width', "Port rocks' worth"],
-      range(0, 2).map((c) => {
-        const { w, h } = deviceFootprint(c);
-        return [
-          c === 2 ? 'C3 on' : `C${c + 1}`,
-          `${w}×${h}`,
-          worth(buriedDeviceSize(20, w, h)),
-          portWidth(c),
-          worth(portSize(20, portWidth(c))),
-        ];
-      }),
+      footprintComputers().map(({ c, label, w, h }) => [
+        label,
+        `${w}×${h}`,
+        worth(buriedDeviceSize(20, w, h)),
+        portWidth(c),
+        worth(portSize(20, portWidth(c))),
+      ]),
     ),
   );
 
@@ -272,15 +273,12 @@ export function tables(): Table[] {
     'uncover-reward',
     table(
       ['Footprint', 'Computer', "Bytes rocks' worth", ...rewardAt.map(([r, d]) => `L${r}, depth ${d}`)],
-      range(0, 2).map((c) => {
-        const { w, h } = deviceFootprint(c);
-        return [
-          `${w}×${h}`,
-          c === 2 ? 'C3 on' : `C${c + 1}`,
-          lootWorth(w * h),
-          ...rewardAt.map(([r, d]) => fmt(multiRockReward(r, w * h, d))),
-        ];
-      }),
+      footprintComputers().map(({ label, w, h }) => [
+        `${w}×${h}`,
+        label,
+        lootWorth(w * h),
+        ...rewardAt.map(([r, d]) => fmt(multiRockReward(r, w * h, d))),
+      ]),
     ),
   );
   const { levelsPerChip } = LOOT;
