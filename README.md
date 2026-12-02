@@ -28,6 +28,29 @@ npm run build      # typecheck everything, then build the client PWA into apps/c
 npm run fonts:unifont  # regenerate the Unifont chunks (needs Python: fonttools + brotli)
 ```
 
+## Running in production
+
+```sh
+npm run build && npm start
+```
+
+`npm start` runs one Hono process, with `NODE_ENV=production`, that serves the built game from
+`apps/client/dist` and the API under `/api` on the same port (`PORT`, default 8787; an `API_PORT` left set takes precedence). It does not
+build: with no `index.html` in the dist directory it stops and says to run `npm run build`. Set
+`CLIENT_DIST` to serve a build from somewhere else. Every response carries a strict
+same-origin Content Security Policy
+([ADR 0004](docs/adr/0004-strict-same-origin-csp.md)).
+
+- **TLS and compression are not its job.** The server speaks plain HTTP; run it behind a proxy or
+  platform that terminates HTTPS (the service worker needs it) and compresses responses.
+- **Build and start must load the same env file.** Both load `config/.env` only, so the build's
+  Mine identity (generator version plus the hash of any `DMD_*` overrides) matches the server's.
+  A client built with other overrides gets a 409 for every Mine it asks for.
+- **`npm run preview` is not production.** It is Vite's preview server for the built client:
+  it proxies `/api` to a separately running API, as `npm run dev` does, and sends none of the
+  production security or cache headers. Use `npm start` to check what
+  will be deployed.
+
 In dev, add `?speed=20` to the URL to fast-forward the game clock for playtesting. Add `?reset`
 to wipe this browser's save, sessionStorage, IndexedDB, caches and service worker and start over
 as a first-time visitor (the page reloads without the flag; other flags like `?speed` are kept).

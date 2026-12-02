@@ -37,6 +37,11 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
 
 - **Game state lives in signals**, following the rules in `README.md`. Game logic uses no
   `useState` or `useEffect`.
+- **Nothing inline, nothing from elsewhere.** The client adds no inline `<script>` or `<style>`,
+  no `style="…"` markup, no `eval`, no fonts or other assets as `data:` or `blob:` URLs (small
+  `data:` images excepted), and loads nothing from another origin (CDN, web fonts, analytics).
+  The production CSP blocks all of these. A change that needs one revisits
+  `docs/adr/0004-strict-same-origin-csp.md` in the same change. React `style={…}` props are fine.
 
 ## Code shape
 

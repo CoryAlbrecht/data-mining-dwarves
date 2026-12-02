@@ -16,6 +16,7 @@
     "build": "npm run typecheck && dotenvx run -f ./config/.env -- npm run build -w @dmd/client",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts",
     "test": "vitest run",
+    "start": "npm run start -w @dmd/server",
     "preview": "npm run preview -w @dmd/client",
     "fonts:unifont": "python3 -I scripts/build-unifont.py",
     "formulas": "tsx scripts/formulas.ts",
