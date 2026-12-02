@@ -192,7 +192,7 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it("Size: a buried Device holds its Level's rock Size × its Footprint's cells × multiRock, and so does the port", () => {
+  it("Size: a buried Device's Size is `multiRock` of its Footprint's rock Sizes at its Level, and the port's is `multiRock` of its width's rock Sizes at its Level", () => {
     expect(BY_COMPUTER.length).toBeGreaterThanOrEqual(3);
     for (const mine of MINES) {
       const [hardest, second = hardest] = curveLevels(mine);

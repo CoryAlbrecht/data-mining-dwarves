@@ -97,6 +97,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   the wear glyph still shows the damage.
 - **Hardness:** the port has the hardest Level on the curve, and buried Devices have the
   second-hardest.
+- **Size:** a buried Device's Size is `multiRock` of its Footprint's rock Sizes at its Level, and
+  the port's is `multiRock` of its width's rock Sizes at its Level (FORMULAS.md §4).
 - **Bugs:** 6 in every Mine, each hiding in an ordinary bit-rock picked at random: never an
   encrypted bit-rock, a Device or the port, and never in the bottom 2 rows. A hidden Bug is
   invisible: its rock looks and digs like any other. When the rock breaks, the Bug appears in
