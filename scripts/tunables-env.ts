@@ -43,7 +43,9 @@ export function tunablesBlock(): string {
     const vars = defaults.filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => byName(a, b));
     if (!vars.length) continue;
     const file = files.get(obj);
-    lines.push('#', `# ${obj}${file ? ` (packages/shared/src/${file})` : ''}`);
+    // Fail loudly rather than drop the file name: the env-files test then names the gap.
+    if (!file) throw new Error(`${obj}: no \`export const ${obj} = tunable\` found in packages/shared/src`);
+    lines.push('#', `# ${obj} (packages/shared/src/${file})`);
     for (const [k, v] of vars) lines.push(`# ${k}=${typeof v === 'number' ? String(v) : JSON.stringify(v)}`);
   }
   lines.push(END);
@@ -58,7 +60,7 @@ export function withBlock(text: string, block: string = tunablesBlock()): string
   const start = text.indexOf(BEGIN);
   const end = text.indexOf(END);
   if (start === -1 || end === -1 || end < start) {
-    if (start !== -1 || end !== -1) throw new Error(`config/.env: found only one of the markers, or END before BEGIN`);
+    if (start !== -1 || end !== -1) throw new Error(`found only one of the tunables markers, or END before BEGIN`);
     return `${text.replace(/\n*$/, '\n\n')}${block}\n`;
   }
   return text.slice(0, start) + block + text.slice(end + END.length);
