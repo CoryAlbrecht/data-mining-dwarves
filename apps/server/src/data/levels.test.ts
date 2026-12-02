@@ -6,6 +6,7 @@ import {
   CRON_CHIP,
   deviceFootprint,
   DUPLEX_CHIP,
+  encryptedBytes,
   encryptedCandidates,
   FORGE_ID,
   FORK_FOOTPRINT,
@@ -31,7 +32,7 @@ import {
   type RockBlock,
 } from '@dmd/shared';
 import { generateLevel } from './levels.ts';
-import { byteLootOf, countChips, producingModels, rocksOf } from './mineCounts.ts';
+import { countChips, producingModels, rocksOf } from './mineCounts.ts';
 
 /**
  * Players cache Mines forever under a name that includes GENERATOR_VERSION. This fingerprint of
@@ -46,6 +47,7 @@ const FINGERPRINTS: Record<number, string> = {
   8: 'a4981fa9cd5e0e18c0327773550f19d91a1ba8730f3cfa214b4605444c3938dc',
   9: 'da221104ce58f5b94e7c17cb04237e90dd0f417b11339b7d9651bc4b92e18bb2',
   10: '9d6ab6b4ce28ff65ce81ed5ecd7be37dd1c3725afb60d714e914350571663921',
+  11: '8888a9a92dc7b326ce7429d2cc25d3fb2f96f1eb75ae604db12ef8f3179ff2d1',
 };
 
 /**
@@ -112,6 +114,15 @@ describe('generateLevel', () => {
 
 /** DESIGN.md's limits: each holds in every Mine of the sample, bounds read from the tunables. */
 describe('Mine limits (DESIGN.md)', () => {
+  it("Byte loot comes mainly from the rock's Level: 120 B for a Level 1 bytes rock on the first Mine, ×1.5 for each Level above that, and ×1.1 for every Mine after the first", () => {
+    for (const mine of MINES) {
+      for (const { rock } of rocksOf(mine)) {
+        if (rock.loot.kind !== 'bytes') continue;
+        expect(rock.loot.amount).toBe(byteLoot(rock.level, mine.depth));
+      }
+    }
+  });
+
   it('A Mine is a fixed 8 × 12 grid', () => {
     for (const mine of MINES) {
       expect([mine.width, mine.height]).toEqual([MINE_WIDTH, MINE_HEIGHT]);
@@ -221,16 +232,11 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it("Encrypted bit-rocks hold 1.5 times a bytes rock's bytes as well", () => {
+  it("Encrypted bit-rocks hold 1.5 times the bytes of a bytes rock of its own Level as well", () => {
     for (const mine of MINES) {
-      // A bytes rock holds byteLoot(depth, roll) for a roll from 0 to 1; an encrypted one
-      // bytesTimes that, rounded once.
-      const lo = Math.floor(LOOT.encrypted.bytesTimes * (byteLoot(mine.depth, 0) - 0.5));
-      const hi = Math.ceil(LOOT.encrypted.bytesTimes * (byteLoot(mine.depth, 1) + 0.5));
       for (const { rock } of rocksOf(mine)) {
         if (!rock.encrypted || rock.loot.kind !== 'chip') continue;
-        expect(rock.loot.bytes).toBeGreaterThanOrEqual(lo);
-        expect(rock.loot.bytes).toBeLessThanOrEqual(hi);
+        expect(rock.loot.bytes).toBe(encryptedBytes(rock.level, mine.depth));
       }
     }
   });
@@ -321,14 +327,6 @@ describe('Mine feel targets (DESIGN.md)', () => {
     // Measured 8.3, counting ordinary and encrypted bit-rocks and Bugs.
     expect(avg).toBeGreaterThan(5);
     expect(avg).toBeLessThan(9);
-  });
-
-  it('Byte loot is about 24 B a bytes rock on the first Mine, and grows ×1.5 every Mine', () => {
-    // Each bytes rock over the target for its depth: base · growth^(depth−1).
-    const ratios = MINES.flatMap((m) => byteLootOf(m).map((amount) => amount / (LOOT.bytes.base * LOOT.bytes.growth ** (m.depth - 1))));
-    // Measured 1.01: bytes rocks hold 1.01 times the target for their depth, on average.
-    expect(mean(ratios)).toBeGreaterThan(0.9);
-    expect(mean(ratios)).toBeLessThan(1.1);
   });
 
   it('With the encrypted bit-rocks and Bugs below, the first two Computers hold about 10 chips per producing Device per Mine', () => {

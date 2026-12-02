@@ -15,8 +15,13 @@ describe('chip loot', () => {
 });
 
 describe('byte loot', () => {
-  it('pays 24 B a bytes rock on depth 1, from 12 B to 36 B', () => {
-    expect([0, 0.5, 1].map((r) => byteLoot(1, r))).toEqual([12, 24, 36]);
+  it('pays 120 B for a Level 1 rock on depth 1, ×1.5 a rock Level', () => {
+    expect([1, 2, 3].map((level) => byteLoot(level, 1))).toEqual([120, 180, 270]);
+  });
+
+  it('grows ×1.1 every Mine', () => {
+    expect([1, 2, 3].map((depth) => byteLoot(1, depth))).toEqual([120, 132, 145]);
+    expect(byteLoot(7, 28)).toBe(17920);
   });
 });
 
@@ -33,8 +38,11 @@ describe('encrypted bit-rocks', () => {
     expect([5, 6, 7, 8].map((l) => encryptedChipCount(l, 6))).toEqual([2, 3, 5, 6]);
   });
 
-  it('hold 1.5 times the bytes of a bytes rock as well', () => {
-    expect(encryptedBytes(1, 0.5)).toBe(36);
+  it('hold 1.5 times the bytes of a bytes rock of their Level as well', () => {
+    expect(encryptedBytes(1, 1)).toBe(180);
+    // 1.5 · 120 · 1.5 · 1.1 = 297, rounded once rather than from a rounded byteLoot.
+    expect(encryptedBytes(2, 2)).toBe(297);
+    expect(encryptedBytes(3, 3)).toBe(Math.round(1.5 * 120 * 1.5 ** 2 * 1.1 ** 2));
   });
 });
 

@@ -523,15 +523,23 @@ reports it per Mine).
 ### Byte loot
 
 ```
-byteLoot(depth) = round(24 · 1.5^(depth−1) · U(0.5–1.5))
+byteLoot(r, depth) = round(120 · 1.5^(r−1) · 1.1^(depth−1))      r = the bit-rock's Level
 ```
 
-<!-- byte-loot -->
-| Depth | 1 | 2 | 3 | 4 | 5 | 8 | 12 | 16 | 20 | 28 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Middle value | 24 | 36 | 54 | 81 | 122 | 410 | 2,076 | 10,509 | 53,204 | 1,363,563 |
+`LOOT.bytes` = `{ base: 120, levelGrowth: 1.5, depthGrowth: 1.1 }`. There is no random spread:
+every bytes rock of one Level in one Mine holds the same bytes.
 
-Byte loot depends on **depth**, not on the rock's Level.
+<!-- byte-loot -->
+| Rock Level ╲ Depth | 1 | 4 | 5 | 12 | 13 | 28 | 60 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| L1 | 120 | 160 | 176 | 342 | 377 | 1,573 | 33,216 |
+| L3 | 270 | 359 | 395 | 770 | 847 | 3,540 | 74,736 |
+| L5 | 608 | 809 | 889 | 1,733 | 1,907 | 7,964 | 168,157 |
+| L7 | 1,367 | 1,819 | 2,001 | 3,900 | 4,290 | 17,920 | 378,353 |
+| L9 | 3,075 | 4,093 | 4,503 | 8,775 | 9,652 | 40,319 | 851,294 |
+| L12 | 10,380 | 13,815 | 15,197 | 29,615 | 32,576 | 136,078 | 2,873,118 |
+
+Byte loot depends mainly on the **rock's Level**, with a gentle rise with **depth**.
 
 ### Chip stacks
 
@@ -554,7 +562,8 @@ LOOT.encrypted.perMine = 6 in every Mine, picked at random from the rocks above 
 encryptedLevel         = hardest − 1 … hardest + 2, evenly, at least 1
                          (hardest = the hardest Level on the Rock curve, the port's)
 encryptedChipCount     = 2 … 6 chips, stepping up with the Level   (table below)
-encryptedBytes(depth)  = round(1.5 · 24 · 1.5^(depth−1) · U(0.5–1.5))   1.5 × byteLoot
+encryptedBytes(r, depth) = round(1.5 · 120 · 1.5^(r−1) · 1.1^(depth−1))   1.5 × byteLoot at
+                           the encrypted rock's own Level r, rounded once
 ```
 
 <!-- encrypted-chips -->
@@ -811,17 +820,16 @@ doing things). `--log` adds a timeline of forks, merges, upgrades and Devices un
 These are things the formulas show when you lay them side by side. They're observations, not
 decisions. Change the tuning in `packages/shared`, then update this page.
 
-1. **Byte loot outgrows digging effort, slowly.** Byte loot grows ×1.5 per Mine. The median
-   climbs a quarter Level per Mine, so rock size at the median grows about ×1.33 per Mine early
-   on (median 3–4) and ×1.43 by median 7, catching up as the bend steepens. Byte loot also
-   follows global depth, but the Rock curve drops back at each Sneakernet. So C2's first Mine
-   (median 3.1875) pays about 122 B a rock, against 24 B on depth 1 (median 3), for rocks of
-   much the same size.
-2. **Early byte loot helps buy the first dwarves.** On depth 1 a bytes rock pays about 24 B for
-   under a minute to 7 minutes of digging (an L2 to L4 rock for one L1 dwarf), so two or three of
-   them pay for the first extra dwarf (50 B). Each encrypted bit-rock adds about 36 B to its
-   chips. The 4004 makes 1 B/s on its own, so Devices still
-   earn the most once they're dug out.
+1. **Hard rocks pay less per byte dug.** Byte loot grows ×1.5 per rock Level, while rock size
+   grows ×2.4 and bends steeper. On depth 1 an L1 rock pays back its whole 120 B size, an L3 rock
+   270 B of its 824 B, and an L7 rock 1,367 B of its 111,850 B. Depth adds only ×1.1 per Mine, and
+   it keeps going across a Sneakernet while the Rock curve drops back, so C2's first Mine (depth 5,
+   median 3.1875) pays 395 B for an L3 rock, against 270 B on depth 1.
+2. **Early byte loot helps buy the first dwarves.** On depth 1 a bytes rock pays 180 B to 405 B
+   for under a minute to 7 minutes of digging (an L2 to L4 rock for one L1 dwarf), so one rock
+   pays for the first extra dwarf (50 B) and the next few. Each encrypted bit-rock adds 1.5 times
+   a bytes rock of its own Level to its chips. The 4004 makes 1 B/s on its own, so a rock is worth
+   minutes of a Device's output early on.
 3. **Merging gains a little digging power.** Two L1 dwarves strike 12 B/s together, while the L2
    they merge into strikes 12.6 B/s (×1.05 per merge). Merging is never a loss, and it also pays
    through per-rock speed, fewer bodies to pass through low-capacity ports, and getting under the
