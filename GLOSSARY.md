@@ -30,7 +30,7 @@ _Avoid_: Style, level type
 ## Things in a Mine
 
 **Bit-rock**:
-A cell of solid data that dwarves dig away. It has a Level and a size in bytes, and holds loot.
+A cell of solid data that dwarves dig away. It has a Level and a Size, and holds loot.
 _Avoid_: Rock (fine in conversation), block, tile
 
 **Rock curve**:
@@ -50,8 +50,16 @@ An empty cell. Some Mines start with holes, and digging out a bit-rock leaves on
 _Avoid_: Gap, cave
 
 **Strike**:
-One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the size of the bit-rock, Device or port it's digging; higher-Level dwarves knock off more.
+One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the Size of the bit-rock, Device or port it's digging; higher-Level dwarves knock off more.
 _Avoid_: Hit, tick
+
+**Size**:
+How many bytes a bit-rock, buried Device or port holds before it's dug out. Strikes knock it down; a harder Level or a bigger Footprint means a bigger Size.
+_Avoid_: HP, hardness
+
+**Footprint**:
+The cells a Device or port covers, such as a Device's 2×2 or a port's 3 cells of Wall.
+_Avoid_: Size (that's bytes)
 
 **Item**:
 Loot (bytes, or one or more of a chip) left lying in a cell after its bit-rock breaks, until the player taps it or walks a dwarf onto it.

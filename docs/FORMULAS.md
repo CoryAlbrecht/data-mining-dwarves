@@ -367,18 +367,34 @@ Example spreads for a Mine of 60 rocks (Level: count):
 
 ### Hardness of Devices and ports
 
+A buried Device and the Network/USB port are each a multi-rock: a mass of bit-rock as big as its
+Footprint, holding `multiRock` of the bytes its cells would hold as separate bit-rocks of its Level.
+
 ```
 hardest = the highest Level on the curve,  second = the next one down (or hardest if only one)
 
-buried Device:  Level = second,   size = buriedDeviceSize = rockSize(second) · ceil(w·h / 2)
-port / USB:     Level = hardest,  size = portSize        = rockSize(hardest) · portWidth(c)
+buried Device:  Level = second,   Size = buriedDeviceSize = round(rockSize(second) · w·h · multiRock)
+port / USB:     Level = hardest,  Size = portSize        = round(rockSize(hardest) · portWidth(c) · multiRock)
 ```
 
-Source: `buriedDeviceSize`, `portSize` and `LAYOUT.deviceCellsPerRock` in
-[`layout.ts`](../packages/shared/src/layout.ts).
+Source: `buriedDeviceSize`, `portSize` and `LAYOUT.multiRock` in
+[`layout.ts`](../packages/shared/src/layout.ts). Dig time follows from Size through
+`secondsToDig`, as for a bit-rock.
 
-Bigger masses hold proportionally more bytes because more dwarves can dig them at once. For
-example, a C1 Device (2×2) is 2 rocks' worth, a C3 Device (3×3) is 5, and a C3 port is 4.
+<!-- multi-rock -->
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `multiRock` | 0.75 | Share of its cells' rock Sizes a buried Device or port holds |
+
+Bigger masses hold more bytes because more dwarves can dig them at once. For example, a C1 Device
+(2×2) is 3 rocks' worth, a C3 Device (3×3) is 6.75, and a C3 port is 3:
+
+<!-- multi-rock-sizes -->
+| Computer | Device Footprint | Device rocks' worth | Port width | Port rocks' worth |
+| --- | --- | --- | --- | --- |
+| C1 | 2×2 | 3 | 2 | 1.5 |
+| C2 | 2×3 | 4.5 | 3 | 2.25 |
+| C3 on | 3×3 | 6.75 | 4 | 3 |
 
 ---
 
@@ -397,7 +413,7 @@ portSeed  = seed XOR 0x9E3779B9
 ```
 
 The port has its own stream, so retuning the generator never moves it. Any change to what a depth
-generates must bump `GENERATOR_VERSION` (now 9), because browsers and the service worker cache
+generates must bump `GENERATOR_VERSION` (now 12), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`apps/server/src/data/levels.test.ts`) over depths 1–200 fails until it does.
 

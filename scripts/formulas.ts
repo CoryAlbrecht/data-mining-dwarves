@@ -30,6 +30,11 @@ import {
   HARDWARE_PACE,
   MAX_BUG_LEVEL,
   holeChance,
+  LAYOUT,
+  buriedDeviceSize,
+  deviceFootprint,
+  portSize,
+  portWidth,
   ladder,
   LOOT,
   MINE_HEIGHT,
@@ -174,6 +179,32 @@ export function tables(): Table[] {
     table(
       ['Median', 'Spread'],
       spreads.map(([label, m]) => [label, rockLevelCounts(60, m).map(([l, n]) => `${l}: ${n}`).join(', ')]),
+    ),
+  );
+
+  add(
+    'multi-rock',
+    table(
+      ['Constant', 'Value', 'Meaning'],
+      [['`multiRock`', LAYOUT.multiRock, "Share of its cells' rock Sizes a buried Device or port holds"]],
+    ),
+  );
+  // Rocks' worth: a multi-rock's Size over one rock's, at a Level big enough that rounding vanishes.
+  const worth = (size: number) => fmt(size / rockSize(20));
+  add(
+    'multi-rock-sizes',
+    table(
+      ['Computer', 'Device Footprint', "Device rocks' worth", 'Port width', "Port rocks' worth"],
+      range(0, 2).map((c) => {
+        const { w, h } = deviceFootprint(c);
+        return [
+          c === 2 ? 'C3 on' : `C${c + 1}`,
+          `${w}×${h}`,
+          worth(buriedDeviceSize(20, w, h)),
+          portWidth(c),
+          worth(portSize(20, portWidth(c))),
+        ];
+      }),
     ),
   );
 
