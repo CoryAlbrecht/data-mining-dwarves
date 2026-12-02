@@ -20,7 +20,7 @@ A check is a small `.mjs` file in your scratch directory that default-exports `a
 - **Start clean**: `await t.nav('<game URL>?reset', 4500)` wipes the copy's save and caches, then boots a fresh game.
 - **Reach game state** through the page's own modules: `` t.ev(`(async () => { const w = ${t.mod('state/world.ts')}; return w.dwarves.value; })()`) ``.
 - **Real input** for keys, Escape and backdrop clicks: `t.send('Input.dispatchKeyEvent', …)` / `Input.dispatchMouseEvent`. `element.click()` is fine for buttons.
-- **Look** at screenshots (`t.shot(path)`, then read the PNG) whenever layout or Theme matters.
+- **Look** at screenshots (`t.shot(path)`, then read the PNG) whenever layout or Theme matters. A screenshot meant for a PR is saved as **Attachments** in `docs/agents/workflow.md` says.
 - Print every observation with `console.log`, and judge each acceptance criterion from that output.
 
 ## 3. Stop the copy

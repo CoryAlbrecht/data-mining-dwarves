@@ -100,8 +100,8 @@ relabelling it also drops its claim (`--remove-assignee @me`), so the next sessi
    - No verdict yet, or commits after the last verdict → review it (step 2).
    - Last verdict `Verdict: approve` with no commits after it: a merge was cut short → review it.
    - Last verdict `Verdict: changes requested` with no commits after it → fix it: address the
-     verdict and the human's answer, push, and set `ready-for-agent`. The next review comes from
-     another session.
+     verdict and the human's answer, push, and set `ready-for-agent`, or `ready-for-human` when
+     the fix adds attachments (**Attachments**). The next review comes from another session.
 
 ## Attachments
 
@@ -115,7 +115,11 @@ browser. Attachments go on PRs only: a ticket describes a screenshot in words.
   ticket, or the spec on a spec branch. Make the files before `/code-review`, which hands the
   folder to its Spec and Acceptance subagents. They judge what each file shows; that it is not
   yet on GitHub is no FAIL, since only the review after the upload can check that.
-- **Hand over.** Open the PR labelled `ready-for-human` and post a PR comment whose first line
+- **Fresh name per file.** A new or retaken attachment gets a name not yet used in
+  `attachments/<issue>/` or in any `Attachments needed:` comment on the PR, so no earlier file
+  is overwritten. A retake takes the next `-vN` suffix: `bug-info-card.png` →
+  `bug-info-card-v2.png` → `bug-info-card-v3.png`.
+- **Hand over.** Open or relabel the PR `ready-for-human` and post a PR comment whose first line
   is exactly `Attachments needed:`. Put the same checklist at the top of the session's final
   message, and send each file with `SendUserFile` where the session has it. The checklist gives,
   for each file, its absolute path, where it goes (e.g. "PR #71, new comment") and one line on

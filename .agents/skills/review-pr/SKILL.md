@@ -99,13 +99,20 @@ gh pr edit <n> --add-label ready-for-human --remove-label ready-for-agent --remo
 2. Work in your own worktree: `EnterWorktree`, then `gh pr checkout <n>` and `npm ci`.
 3. Make the changes and commit with Conventional Commit subjects (`docs/agents/workflow.md`):
    write each message to a file in the scratchpad, then `git commit -F <file>`. The pre-commit
-   hook runs typecheck, test and build.
+   hook runs typecheck, test and build. Save any attachment the fix needs, new or retaken, as **Attachments** in `docs/agents/workflow.md` says.
 4. `git push`, then post a PR comment listing what changed for each finding.
 5. Hand the PR to the next reviewer, leave the worktree (**Leaving a worktree** in
    `docs/agents/workflow.md`), and stop:
 
    ```sh
    gh pr edit <n> --add-label ready-for-agent --remove-label ready-for-human --remove-assignee @me
+   ```
+
+   With attachments from step 3, hand them over as **Attachments** says and keep the PR with the
+   human instead:
+
+   ```sh
+   gh pr edit <n> --add-label ready-for-human --remove-label ready-for-agent --remove-assignee @me
    ```
 
    This session has now pushed to the PR, so its next review comes from another session.
