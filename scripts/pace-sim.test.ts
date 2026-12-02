@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Block, LevelDef } from '@dmd/shared';
 
@@ -113,5 +116,17 @@ describe('pace-sim', () => {
       log: true,
     });
     expect(() => sim.parseArgs(['--strategy', 'yolo'])).toThrow('--strategy');
+  });
+
+  // Vitest always defines `import.meta.env`, so only the real tsx run catches client code that
+  // reads it without `?.` (#133).
+  it('runs under tsx, with no import.meta.env, to the end of its table', { timeout: 60_000 }, async () => {
+    const root = fileURLToPath(new URL('..', import.meta.url));
+    const { stdout } = await promisify(execFile)(
+      'node_modules/.bin/tsx',
+      ['scripts/pace-sim.ts', '1', '1', '--strategy', 'port-rush'],
+      { cwd: root },
+    );
+    expect(stdout).toMatch(/^\| 1 \| port-rush \| \d+:\d\d \|/m);
   });
 });
