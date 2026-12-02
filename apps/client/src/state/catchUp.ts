@@ -61,6 +61,8 @@ export function catchUp(seconds: number): AwaySummary {
   const before = bytes.peek();
   let rocksBroken = 0;
   let devicesUncovered = 0;
+  /** Bytes paid for uncovering Devices: not from cron jobs. */
+  let uncoverBytes = 0;
 
   batch(() => {
     let strikesLeft = Math.floor(credited / DIG_CURVE.strikeSeconds);
@@ -79,7 +81,7 @@ export function catchUp(seconds: number): AwaySummary {
           if (job.lvl.blocks.value[job.target]?.kind === 'rock') rocksBroken++;
           else devicesUncovered++;
         }
-        dig(job.lvl, job.target, step * job.damage);
+        uncoverBytes += dig(job.lvl, job.target, step * job.damage);
       }
       strikesLeft -= step;
     }
@@ -90,7 +92,7 @@ export function catchUp(seconds: number): AwaySummary {
   const summary: AwaySummary = {
     seconds: credited,
     capped: away > CLOCK.maxOfflineSeconds,
-    cronBytes: bytes.peek() - before,
+    cronBytes: bytes.peek() - before - uncoverBytes,
     bufferedBytes: buffered,
     rocksBroken,
     itemsOnFloor: items,

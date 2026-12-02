@@ -121,6 +121,12 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   pay.
 - A buried Device is one mass. Any dwarf next to any of its cells digs it, and it's uncovered all
   at once. Uncovered Devices are **solid**: dwarves walk around them.
+- **Uncovering pays bytes.** The strike that uncovers a buried Device pays bytes straight into
+  your bytes, no chips: `multiRock` (0.75) of what its Footprint's cells would pay as bytes
+  bit-rocks of its Level at that depth (FORMULAS.md §6). A **Floater** with the amount rises from
+  its upgrade (`⇧`) cell, where its tiny Level was, and the ticker reads
+  `Uncovered: <name>! +<bytes> <pun>`. It pays in Mines cached before this rule too. fork() is never
+  buried, so it never pays.
 - **Cells:**
   - The **Collect button** (`⇩`; `+` on fork() for "buy a dwarf") and the **upgrade** spot (`⇧`,
     with the Level as a tiny number) are on the side facing the middle of the Mine, collect lowest.

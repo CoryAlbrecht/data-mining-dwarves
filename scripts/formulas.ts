@@ -32,6 +32,7 @@ import {
   holeChance,
   LAYOUT,
   buriedDeviceSize,
+  multiRockReward,
   deviceFootprint,
   portSize,
   portWidth,
@@ -262,6 +263,24 @@ export function tables(): Table[] {
       [1, 4, 5, 12, 13, 28, 60],
       String,
       [1, 3, 5, 7, 9, 12].map((r): [string, (d: number) => string] => [`L${r}`, (d) => fmt(byteLoot(r, d))]),
+    ),
+  );
+  // Rocks' worth: an uncover reward over one bytes rock's loot, at a Level where rounding vanishes.
+  const lootWorth = (cells: number) => fmt(multiRockReward(20, cells, 1) / byteLoot(20, 1));
+  const rewardAt: [number, number][] = [[5, 5], [9, 13], [12, 28]];
+  add(
+    'uncover-reward',
+    table(
+      ['Footprint', 'Computer', "Bytes rocks' worth", ...rewardAt.map(([r, d]) => `L${r}, depth ${d}`)],
+      range(0, 2).map((c) => {
+        const { w, h } = deviceFootprint(c);
+        return [
+          `${w}×${h}`,
+          c === 2 ? 'C3 on' : `C${c + 1}`,
+          lootWorth(w * h),
+          ...rewardAt.map(([r, d]) => fmt(multiRockReward(r, w * h, d))),
+        ];
+      }),
     ),
   );
   const { levelsPerChip } = LOOT;

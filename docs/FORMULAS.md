@@ -564,6 +564,28 @@ every bytes rock of one Level in one Mine holds the same bytes.
 
 Byte loot depends mainly on the **rock's Level**, with a gentle rise with **depth**.
 
+**Uncovering a multi-rock** pays bytes, no chips, straight into the player's bytes: `multiRock`
+of what its cells would pay as separate bytes bit-rocks of its Level (§4 "Hardness of Devices and
+ports").
+
+```
+multiRockReward(L, cells, depth) = round(byteLoot(L, depth) · cells · multiRock)
+
+buried Device:  L = its Level,  cells = w·h
+```
+
+Source: `multiRockReward` in [`layout.ts`](../packages/shared/src/layout.ts). The client works it
+out from the Mine definition when the Device is uncovered, so it pays in Mines cached under an
+older generator too. fork() is never buried, so it never pays. By Footprint, at the default
+`multiRock` (0.75):
+
+<!-- uncover-reward -->
+| Footprint | Computer | Bytes rocks' worth | L5, depth 5 | L9, depth 13 | L12, depth 28 |
+| --- | --- | --- | --- | --- | --- |
+| 2×2 | C1 | 3 | 2,667 | 28,956 | 408,234 |
+| 2×3 | C2 | 4.5 | 4,001 | 43,434 | 612,351 |
+| 3×3 | C3 on | 6.75 | 6,001 | 65,151 | 918,527 |
+
 ### Chip stacks
 
 ```

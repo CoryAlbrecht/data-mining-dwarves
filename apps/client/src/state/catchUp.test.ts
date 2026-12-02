@@ -132,7 +132,8 @@ describe('catchUp: Devices', () => {
     levelAt(1)!.automated.value = [0];
     dwarves.value = [dwarf(1, 1, 10)];
     const summary = catchUp(20 + 300 + 50); // the Buffer holds 300 s of output
-    expect(W.bytes.value).toBeCloseTo(rate * 300);
+    // Plus 180 B for uncovering the Device: 120 B · 2 cells · multiRock 0.75.
+    expect(W.bytes.value).toBeCloseTo(rate * 300 + 180);
     expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 50);
     expect(summary.cronBytes).toBeCloseTo(rate * 300);
   });

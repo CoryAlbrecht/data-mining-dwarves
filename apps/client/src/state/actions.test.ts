@@ -104,6 +104,61 @@ describe('moving and mining', () => {
     expect(get(1)!.pos).toBe(10); // solid
   });
 
+  describe('uncovering a buried Device pays bytes', () => {
+    /** Dig the fixture's buried 4004 CPU (2×1, Level 1, depth 1) out with two L2 dwarves. */
+    const digOut = () => {
+      // The fixture's Device has no ⇧ cell; give it one where its label is.
+      A.setBlock(levelAt(1)!, 7, { kind: 'device', device: 0, role: 'upgrade', label: -1 });
+      W.floaters.value = [];
+      dwarves.value = [dwarf(1, 2, 10), dwarf(2, 2, 11)];
+      A.moveDwarf(1, 'up');
+      A.moveDwarf(2, 'up');
+      run(5);
+      expect(levelAt(1)!.devices.value[0]).toEqual({ buried: false, remaining: 0 });
+    };
+    // A Level 1 bytes rock at depth 1 holds 120 B: 120 · 2 cells · 0.75 = 180.
+    const REWARD = 180;
+
+    it('raises the bytes by exactly the reward and gives no chips', () => {
+      digOut();
+      expect(W.bytes.value).toBe(REWARD);
+      expect(inventory.value).toEqual({});
+    });
+
+    it("floats the amount from the Device's ⇧ cell", () => {
+      digOut();
+      expect(W.floaters.value.map(({ depth, cell, text }) => ({ depth, cell, text }))).toEqual([
+        { depth: 1, cell: 7, text: '+180 B' },
+      ]);
+    });
+
+    it('names the Device and the amount on the ticker', () => {
+      digOut();
+      const m = getDeviceModel('cpu:4004-cpu');
+      expect(message.value).toBe(`Uncovered: ${m.name}! +180 B ${m.pun}`);
+    });
+
+    it('pays in a Mine cached under an older generator, whatever Size it stored', () => {
+      // The fixture's 120 B Size is the old rule's (ceil(w·h / 2) = 1 rock's worth), not multiRock's 180 B.
+      expect(levelAt(1)!.def.devices[0]!.size).toBe(120);
+      digOut();
+      expect(W.bytes.value).toBe(REWARD);
+    });
+
+    it('breaking an ordinary bit-rock still pays only its loot, when picked up', () => {
+      W.floaters.value = [];
+      dwarves.value = [dwarf(1, 1, 4)];
+      A.moveDwarf(1, 'right');
+      run(20);
+      expect(levelAt(1)!.blocks.value[5]).toEqual({ kind: 'item', loot: { kind: 'bytes', amount: 50 } });
+      expect(W.bytes.value).toBe(0);
+      expect(W.floaters.value).toEqual([]);
+      A.tapCell(1, 5);
+      expect(W.bytes.value).toBe(50);
+      expect(inventory.value).toEqual({});
+    });
+  });
+
   it('picks up an item when tapped, wherever the dwarves are, and leaves the selection alone', () => {
     A.setBlock(levelAt(1)!, 4, { kind: 'item', loot: { kind: 'bytes', amount: 50 } });
     A.setBlock(levelAt(1)!, 11, { kind: 'item', loot: { kind: 'chip', chip: 'cron', count: 2 } });
