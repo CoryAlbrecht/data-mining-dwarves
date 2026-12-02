@@ -223,7 +223,15 @@ export function tables(): Table[] {
       ],
     ),
   );
-  add('byte-loot', wide('Depth', [1, 2, 3, 4, 5, 8, 12, 16, 20, 28], String, [['Middle value', (d) => fmt(byteLoot(d, 0.5))]]));
+  add(
+    'byte-loot',
+    wide(
+      'Rock Level ╲ Depth',
+      [1, 4, 5, 12, 13, 28, 60],
+      String,
+      [1, 3, 5, 7, 9, 12].map((r): [string, (d: number) => string] => [`L${r}`, (d) => fmt(byteLoot(r, d))]),
+    ),
+  );
   const { levelsPerChip } = LOOT;
   const bands = range(0, 4).map((k) => [k * levelsPerChip + 1, (k + 1) * levelsPerChip] as const);
   add(

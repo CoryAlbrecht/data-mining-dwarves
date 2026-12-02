@@ -71,7 +71,9 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   perfectly stratified.
 - **Loot odds** for ordinary bit-rocks: 58% bytes, 24% chips for this Mine's producing Devices,
   6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
-- **Byte loot** is about 24 B a bytes rock on the first Mine, and grows ×1.5 every Mine.
+- **Byte loot** comes mainly from the rock's Level: 120 B for a Level 1 bytes rock on the first
+  Mine, ×1.5 for each Level above that, and ×1.1 for every Mine after the first. There is no
+  random spread.
 - **fork() chips:** every Mine hides 2 to 4 of them in ordinary bit-rocks, one each in rocks
   picked at random. Encrypted bit-rocks and Bugs can hold fork() chips too, sometimes several
   at once, so a Mine holds about 8 of them on average.
@@ -82,7 +84,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - **Encrypted bit-rocks** (the treasure chests): **6 in every Mine**, among the upper half of the
   rocks. Each is from one Level below to two Levels above the hardest Level on the Rock curve (the
   port's Level), so some are harder than the port. Each holds 2 to 6 chips (more for a harder
-  one), usually for this Mine's Devices, and 1.5 times a bytes rock's bytes as well.
+  one), usually for this Mine's Devices, and 1.5 times the bytes of a bytes rock of its own Level as
+  well.
 - **Rocks show only a tiny Level number**, and what's inside is a surprise. The glyph wears down
   (▓ → ▒ → ░) as it's dug.
 - **Dig bar:** while at least one dwarf is digging a bit-rock, an encrypted bit-rock, a buried

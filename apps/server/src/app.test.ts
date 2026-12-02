@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, getBug, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
+import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
 import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
@@ -180,7 +180,7 @@ describe('encrypted bit-rocks', () => {
     }
   });
 
-  it('fills each with 2 to 6 local chips and 1.5 times a bytes rock of bytes', async () => {
+  it('fills each with 2 to 6 local chips and 1.5 times the bytes of a bytes rock of its Level', async () => {
     const lvl = await mine(1);
     for (const b of lvl.blocks) {
       if (b.kind !== 'rock' || !b.encrypted) continue;
@@ -188,8 +188,7 @@ describe('encrypted bit-rocks', () => {
       expect(b.loot.count).toBeGreaterThanOrEqual(2);
       expect(b.loot.count).toBeLessThanOrEqual(6);
       expect(localChip(lvl, b.loot.chip)).toBe(true);
-      expect(b.loot.bytes).toBeGreaterThanOrEqual(18); // 1.5 · 24 B · 0.5
-      expect(b.loot.bytes).toBeLessThanOrEqual(54); // 1.5 · 24 B · 1.5
+      expect(b.loot.bytes).toBe(encryptedBytes(b.level, 1));
     }
   });
 });

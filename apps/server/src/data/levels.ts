@@ -247,7 +247,7 @@ export function generateLevel(depth: number): LevelDef {
     if (kind === 'other' && otherChips.length) return modelChips(pick(otherChips), level);
     if (kind === 'duplex') return { kind: 'chip', chip: DUPLEX_CHIP, count: 1 };
     if (kind === 'cron') return { kind: 'chip', chip: CRON_CHIP, count: 1 };
-    return { kind: 'bytes', amount: byteLoot(depth, rand()) };
+    return { kind: 'bytes', amount: byteLoot(level, depth) };
   };
 
   // Encrypted bit-rocks (the treasure chests): a set number, among the upper rocks
@@ -260,7 +260,7 @@ export function generateLevel(depth: number): LevelDef {
     if (encrypted.has(cell)) {
       const level = encryptedLevel(hardest, rand());
       const size = rockSize(level);
-      const loot: Loot = { kind: 'chip', chip: pick(localChips), count: encryptedChipCount(level, hardest), bytes: encryptedBytes(depth, rand()) };
+      const loot: Loot = { kind: 'chip', chip: pick(localChips), count: encryptedChipCount(level, hardest), bytes: encryptedBytes(level, depth) };
       blocks[cell] = { kind: 'rock', level, size, remaining: size, encrypted: true, loot };
     } else {
       const level = levelAt.get(cell)!;

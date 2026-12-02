@@ -13,8 +13,11 @@ export const LOOT = tunable('LOOT', {
   levelsPerChip: 4,
   /** Chance of one extra chip on top. */
   bonusChance: 0.2,
-  /** Bytes in a bytes bit-rock: base · growth^(depth−1), times a random 0.5–1.5. */
-  bytes: { base: 24, growth: 1.5 },
+  /**
+   * Bytes in a bytes bit-rock: base · levelGrowth^(Level−1) · depthGrowth^(depth−1). Mostly the
+   * rock's Level, with a gentle rise every Mine.
+   */
+  bytes: { base: 120, levelGrowth: 1.5, depthGrowth: 1.1 },
   /**
    * Encrypted bit-rocks (the treasure chests): this many in each Mine, picked from the rocks above
    * the placeFrom share of them (rocks in placement order, easiest at the bottom), each from
@@ -67,14 +70,15 @@ export function lootKind(roll: number): LootKind {
   return 'cron';
 }
 
-/** Bytes in a bytes bit-rock at `depth`, before rounding. */
-function unroundedByteLoot(depth: number, roll: number): number {
-  return LOOT.bytes.base * LOOT.bytes.growth ** (depth - 1) * (0.5 + roll);
+/** Bytes in a bytes bit-rock of `level` at `depth`, before rounding. */
+function unroundedByteLoot(level: number, depth: number): number {
+  const { base, levelGrowth, depthGrowth } = LOOT.bytes;
+  return base * levelGrowth ** (level - 1) * depthGrowth ** (depth - 1);
 }
 
-/** Bytes in a bytes bit-rock at `depth`. `roll` is a uniform 0–1 draw for the spread. */
-export function byteLoot(depth: number, roll: number): number {
-  return Math.round(unroundedByteLoot(depth, roll));
+/** Bytes in a bytes bit-rock of `level` at `depth`. */
+export function byteLoot(level: number, depth: number): number {
+  return Math.round(unroundedByteLoot(level, depth));
 }
 
 /** One of the whole numbers from..to, picked evenly by `roll`, a uniform 0–1 draw. */
@@ -139,9 +143,9 @@ export function encryptedChipCount(level: number, hardest: number): number {
   return stepAcross(level - (hardest + e.levelFrom), e.levelTo - e.levelFrom, e.chipsMin, e.chipsMax);
 }
 
-/** Bytes in an encrypted bit-rock at `depth`: bytesTimes a bytes rock's, from the same roll. */
-export function encryptedBytes(depth: number, roll: number): number {
-  return Math.round(LOOT.encrypted.bytesTimes * unroundedByteLoot(depth, roll));
+/** Bytes in an encrypted bit-rock of `level` at `depth`: bytesTimes a bytes rock's of that Level. */
+export function encryptedBytes(level: number, depth: number): number {
+  return Math.round(LOOT.encrypted.bytesTimes * unroundedByteLoot(level, depth));
 }
 
 /** The rocks, in placement order (easiest at the bottom), that encrypted bit-rocks are picked from. */
