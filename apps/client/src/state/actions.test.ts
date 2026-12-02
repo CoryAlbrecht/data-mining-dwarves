@@ -375,6 +375,40 @@ describe('network port in the top Wall', () => {
     expect(get(1)).toMatchObject({ depth: 2, pos: 9 });
   });
 
+  describe('opening the port pays bytes', () => {
+    /** Dig the fixture's buried port (Level 1, width 2, over columns 1–2) open with two L1 dwarves. */
+    const digOpen = () => {
+      openTopRow();
+      W.floaters.value = [];
+      dwarves.value = [dwarf(1, 1, 1), dwarf(2, 1, 2)];
+      A.moveDwarf(1, 'up');
+      A.moveDwarf(2, 'up');
+      run(20);
+      expect(levelAt(1)!.exit.value.buried).toBe(false);
+    };
+    // A Level 1 bytes rock at depth 1 holds 120 B: 120 · 2 cells · 0.75 = 180.
+    const REWARD = 180;
+
+    it('raises the bytes by exactly the reward and gives no chips', () => {
+      digOpen();
+      expect(W.bytes.value).toBe(REWARD);
+      expect(inventory.value).toEqual({});
+    });
+
+    it("floats the amount from the port's Level cell in the top Wall", () => {
+      digOpen();
+      // A 4-wide Mine's middle is column 1, which the port covers.
+      expect(W.floaters.value.map(({ depth, cell, text }) => ({ depth, cell, text }))).toEqual([
+        { depth: 1, cell: { wall: 'top', x: 1 }, text: '+180 B' },
+      ]);
+    });
+
+    it('puts the amount on the break-through ticker line', () => {
+      digOpen();
+      expect(message.value).toMatch(/^Broke through to the network port! \+180 B\b/);
+    });
+  });
+
   it('respects capacity and technology limits', () => {
     openTopRow();
     levelAt(1)!.exit.value = { buried: false, remaining: 0 };
@@ -488,6 +522,31 @@ describe('sneakernet', () => {
     expect(dwarves.value).toEqual([expect.objectContaining({ level: 1, depth: 5, pos: 9 })]);
     expect(W.bytes.value).toBe(500);
     expect(inventory.value.cron).toBe(2);
+  });
+
+  it('opening the USB port pays bytes, and they carry into the next computer', async () => {
+    levels.value = [];
+    for (let d = 1; d <= 4; d++) await A.loadLevel(d);
+    const last = levelAt(4)!;
+    A.setBlock(last, 1, empty());
+    A.setBlock(last, 2, empty());
+    W.floaters.value = [];
+    dwarves.value = [dwarf(1, 1, 1, 4), dwarf(2, 1, 2, 4)];
+    A.moveDwarf(1, 'up');
+    A.moveDwarf(2, 'up');
+    run(20);
+    expect(last.exit.value.buried).toBe(false);
+    // A Level 1 bytes rock at depth 4 holds round(120 · 1.1³) = 160 B: 160 · 2 cells · 0.75 = 240.
+    expect(W.bytes.value).toBe(240);
+    expect(inventory.value).toEqual({});
+    expect(W.floaters.value.map(({ depth, cell, text }) => ({ depth, cell, text }))).toEqual([
+      { depth: 4, cell: { wall: 'top', x: 1 }, text: '+240 B' },
+    ]);
+    expect(message.value).toMatch(/^Broke through to a USB port! \+240 B\b/);
+
+    await A.sneakernet(4);
+    expect(levels.value.map((l) => l.def.depth)).toEqual([5]);
+    expect(W.bytes.value).toBe(240);
   });
 });
 

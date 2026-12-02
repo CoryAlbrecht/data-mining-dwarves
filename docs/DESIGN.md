@@ -420,6 +420,13 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   (between columns 3 and 4 of the 8). When two port cells are equally near, the left one gets it.
   Every port cell's tooltip names the Level, e.g. `Network port, Level 7: 1.2 kB of rock in the
   way`. Once the port is dug out, the tiny Level and the tooltip's Level go.
+- **Opening a port pays bytes**, as uncovering a buried Device does: the strike that opens a
+  Network or USB port pays `multiRock` (0.75) of what its width's cells would pay as bytes
+  bit-rocks of its Level at that depth (FORMULAS.md §6), straight into your bytes, no chips. A
+  **Floater** with the amount rises from the port's Level cell in the top Wall, where its tiny
+  Level was, and the break-through ticker line carries it: `Broke through to the network port!
+  +<bytes> …`. A USB port pays as it opens, before any Sneakernet, so the bytes carry into the next
+  Computer. It pays in Mines cached before this rule too.
 - **Port labels:** a buried port shows rock with no labels. Once dug out, its cells show small
   label text (like a Device's label cells) instead of the open-port glyph. Tapping it and walking
   dwarves up into it work as before. By the port's width:

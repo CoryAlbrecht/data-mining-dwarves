@@ -25,6 +25,7 @@ import {
   neighbors,
   nextPortTech,
   portCapacity,
+  portLevelColumn,
   portTech,
   type Block,
   type BugAttack,
@@ -65,6 +66,7 @@ import {
   floaters,
   underExit,
   type Dwarf,
+  type FloaterCell,
   type LevelState,
   welcomeBack,
 } from './world.ts';
@@ -227,13 +229,17 @@ export function dig(lvl: LevelState, target: number, amount: number): number {
       }
       lvl.exit.value = { buried: false, remaining: 0 };
       freeDiggers(lvl, (t) => t === EXIT);
-      if (lvl.def.exit.kind === 'port') {
-        say('Broke through to the network port! Walk a dwarf up into it to reach the next Mine.');
+      const { exit: port, width } = lvl.def;
+      // Paid here, as the port opens: a USB port's bytes are in hand before any Sneakernet.
+      const reward = payUncover(lvl, port.level, port.width, { wall: 'top', x: portLevelColumn(port, width) });
+      const paid = `+${formatBytes(reward)}`;
+      if (port.kind === 'port') {
+        say(`Broke through to the network port! ${paid} Walk a dwarf up into it to reach the next Mine.`);
         void loadLevel(lvl.def.depth + 1);
       } else {
-        say('Broke through to a USB port! A dwarf standing under it can take the sneakernet to a new computer.');
+        say(`Broke through to a USB port! ${paid} A dwarf standing under it can take the sneakernet to a new computer.`);
       }
-      return 0;
+      return reward;
     }
     const b = lvl.blocks.value[target];
     if (b?.kind === 'rock') {
@@ -268,11 +274,11 @@ export function dig(lvl: LevelState, target: number, amount: number): number {
 }
 
 /**
- * Pay for uncovering a multi-rock (DESIGN.md "Devices in the Mine") of Level `level` and `cells`
+ * Pay for uncovering a multi-rock (DESIGN.md "Devices in the Mine", "Network port and the Chain") of Level `level` and `cells`
  * cells in `lvl`: its multiRockReward goes straight into the bytes, with no chips, and a Floater
  * shows it on `cell`, the multi-rock's Level cell. Returns the bytes paid.
  */
-function payUncover(lvl: LevelState, level: number, cells: number, cell: number): number {
+function payUncover(lvl: LevelState, level: number, cells: number, cell: FloaterCell): number {
   const reward = multiRockReward(level, cells, lvl.def.depth);
   earn(reward);
   float(lvl.def.depth, cell, `+${formatBytes(reward)}`);
@@ -650,7 +656,7 @@ export function takeFought(id: number): boolean {
 let nextFloater = 1;
 
 /** Float `text` over a cell of the Mine at `depth`: a Floater, for FLOATER.seconds. */
-function float(depth: number, cell: number, text: string) {
+function float(depth: number, cell: FloaterCell, text: string) {
   floaters.value = [...floaters.value, { id: nextFloater++, depth, cell, text, ttl: FLOATER.seconds }];
 }
 
