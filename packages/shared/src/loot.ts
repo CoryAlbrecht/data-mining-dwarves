@@ -1,6 +1,6 @@
 import { hardwareFor, placeOf } from './computers.ts';
 import { FORGE_ID } from './devices.ts';
-import { startTech } from './layout.ts';
+import { LAYOUT, startTech } from './layout.ts';
 import { nextPortTech } from './network.ts';
 import { tunable } from './tunables.ts';
 
@@ -79,6 +79,15 @@ function unroundedByteLoot(level: number, depth: number): number {
 /** Bytes in a bytes bit-rock of `level` at `depth`. */
 export function byteLoot(level: number, depth: number): number {
   return Math.round(unroundedByteLoot(level, depth));
+}
+
+/**
+ * Bytes paid for uncovering a multi-rock of `cells` cells at rock Level `level` in the Mine at
+ * `depth`: `multiRock` of what its cells would pay as separate bytes bit-rocks. A buried Device
+ * passes its Level and w·h; a Network/USB port its Level and width.
+ */
+export function multiRockReward(level: number, cells: number, depth: number): number {
+  return Math.round(byteLoot(level, depth) * cells * LAYOUT.multiRock);
 }
 
 /** One of the whole numbers from..to, picked evenly by `roll`, a uniform 0–1 draw. */

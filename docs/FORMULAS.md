@@ -575,7 +575,7 @@ buried Device:  L = its Level,  cells = w·h
 port / USB:     L = its Level,  cells = portWidth(c)
 ```
 
-Source: `multiRockReward` in [`layout.ts`](../packages/shared/src/layout.ts). The client works it
+Source: `multiRockReward` in [`loot.ts`](../packages/shared/src/loot.ts). The client works it
 out from the Mine definition when the Device is uncovered or the port opened, so it pays in Mines
 cached under an older generator too. fork() is never buried, so it never pays. A port pays as a
 row of `portWidth(c)` cells (§4). By Footprint, at the default

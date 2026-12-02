@@ -1,5 +1,4 @@
 import { rockSize } from './digging.ts';
-import { byteLoot } from './loot.ts';
 import { portTechAt, type PortTechId } from './network.ts';
 import { overridesHash, tunable } from './tunables.ts';
 
@@ -97,15 +96,6 @@ export function bugSeed(seed: number): number {
 /** Size of a multi-rock of `cells` cells at rock Level `level`: `multiRock` of its cells' rock Sizes. */
 function multiRockSize(level: number, cells: number): number {
   return Math.round(rockSize(level) * cells * LAYOUT.multiRock);
-}
-
-/**
- * Bytes paid for uncovering a multi-rock of `cells` cells at rock Level `level` in the Mine at
- * `depth`: `multiRock` of what its cells would pay as separate bytes bit-rocks. A buried Device
- * passes its Level and w·h; a Network/USB port its Level and width.
- */
-export function multiRockReward(level: number, cells: number, depth: number): number {
-  return Math.round(byteLoot(level, depth) * cells * LAYOUT.multiRock);
 }
 
 /** Size of a buried Device of Footprint w×h at rock Level `level`. Bigger masses take more diggers. */
