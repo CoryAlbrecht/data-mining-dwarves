@@ -340,7 +340,8 @@ Dwarves keep digging while the game is closed or in the background, so long dig 
 - **Bugs** never move or fight during a catch-up. A rock that breaks during it reveals its hidden
   Bug, stunned, exactly as live, and the Bug stays stunned until it is back live.
 - A buried Device uncovered during the catch-up produces from the moment it was uncovered (Buffer
-  fill, and cron job if automated). A port opened during it opens as it does live.
+  fill, and cron job if automated). A port opened during it opens as it does live. Each pays its
+  uncover reward as live, with no Floater: the summary reports it.
 - Devices already uncovered produce as live: a Buffer fills to its cap; a cron job earns every
   full Buffer and leaves the remainder.
 - Loot is fixed when the Mine is generated, so breaks during a catch-up need no random rolls.
@@ -348,7 +349,10 @@ Dwarves keep digging while the game is closed or in the background, so long dig 
 **Welcome-back summary.** After more than 10 minutes away, a modal, "You data-mined for …", sits
 over everything until dismissed (a phone that locks during a quick errand doesn't get one). It
 has one line each, leaving out lines that would say zero: bytes collected by cron jobs, bytes
-waiting in Buffers, rocks broken, Items waiting on the floor, Devices uncovered. Away longer than
+paid for uncovering Devices and opening ports ("Uncovering hardware paid 4.2 kB."), bytes waiting
+in Buffers, rocks broken, Items waiting on the floor, Devices uncovered, ports opened. The cron
+jobs line counts only cron earnings. A summary still on screen absorbs the next absence: its
+totals add up, and what's waiting shows the latest. Away longer than
 the cap adds a friendly line: "Your dwarves clocked out after 12h. Even data miners need sleep."
 Nothing in it suggests lost progress.
 

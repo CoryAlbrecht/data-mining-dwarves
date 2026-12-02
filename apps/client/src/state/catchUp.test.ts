@@ -139,6 +139,72 @@ describe('catchUp: Devices', () => {
   });
 });
 
+describe('catchUp: uncover reward', () => {
+  // A Level 1 bytes rock at depth 1 holds 120 B: 120 · 2 cells · multiRock 0.75 = 180, for the
+  // 2×1 CPU and for the 2-wide port alike.
+  const REWARD = 180;
+  const away = CLOCK.welcomeBackSeconds + 1;
+  /** Clear the top row of the Mine at `depth`, so a dwarf on cell 1 stands under its port. */
+  const openTopRow = (depth = 1) => {
+    for (const i of [0, 1, 2, 3]) A.setBlock(levelAt(depth)!, i, { kind: 'empty' });
+  };
+
+  it('time away that uncovers a Device credits its reward, on its own line and not as cron jobs', () => {
+    dwarves.value = [dwarf(1, 1, 10)]; // up = 6, the buried CPU: 20 s
+    const summary = catchUp(away);
+    expect(W.bytes.value).toBe(REWARD);
+    expect(summary).toMatchObject({ devicesUncovered: 1, portsOpened: 0, uncoverBytes: REWARD, cronBytes: 0 });
+    const lines = awayLines(W.welcomeBack.value!);
+    expect(lines).toContain('Uncovering hardware paid 180 B.');
+    expect(lines.some((l) => l.startsWith('Cron jobs'))).toBe(false);
+  });
+
+  it('time away that opens a port credits its reward and counts the port', () => {
+    openTopRow();
+    dwarves.value = [dwarf(1, 1, 1)]; // up = the port: 240 B, 40 s
+    const summary = catchUp(away);
+    expect(levelAt(1)!.exit.value.buried).toBe(false);
+    expect(W.bytes.value).toBe(REWARD);
+    expect(summary).toMatchObject({ portsOpened: 1, devicesUncovered: 0, uncoverBytes: REWARD, cronBytes: 0 });
+    const lines = awayLines(W.welcomeBack.value!);
+    expect(lines).toContain('Uncovering hardware paid 180 B.');
+    expect(lines).toContain('1 port opened.');
+    expect(lines.some((l) => l.startsWith('Cron jobs'))).toBe(false);
+  });
+
+  it('time away that opens a USB port credits its reward and counts the port', async () => {
+    levels.value = [];
+    await A.loadLevel(4);
+    openTopRow(4);
+    dwarves.value = [{ ...dwarf(1, 1, 1), depth: 4 }];
+    const summary = catchUp(away);
+    expect(levelAt(4)!.exit.value.buried).toBe(false);
+    expect(summary.portsOpened).toBe(1);
+    expect(summary.uncoverBytes).toBeGreaterThan(0);
+    expect(summary.cronBytes).toBe(0);
+    expect(W.bytes.value).toBe(summary.uncoverBytes);
+  });
+
+  it('a summary still open adds up the reward totals', () => {
+    dwarves.value = [dwarf(1, 1, 10)];
+    catchUp(away); // uncovers the CPU
+    openTopRow();
+    dwarves.value = [dwarf(2, 1, 1)];
+    catchUp(away); // opens the port
+    expect(W.welcomeBack.value).toMatchObject({ devicesUncovered: 1, portsOpened: 1, uncoverBytes: 2 * REWARD });
+  });
+
+  it('leaves no Floaters from what it uncovered, and keeps the ones already on screen', () => {
+    const already = { id: -1, depth: 1, cell: 0, text: '+2 chips', ttl: 1 };
+    W.floaters.value = [already];
+    A.setBlock(levelAt(1)!, 1, { kind: 'empty' });
+    dwarves.value = [dwarf(1, 1, 10), dwarf(2, 1, 1)]; // uncovers the CPU and opens the port
+    const summary = catchUp(away);
+    expect(summary).toMatchObject({ devicesUncovered: 1, portsOpened: 1 });
+    expect(W.floaters.value).toEqual([already]);
+  });
+});
+
 describe('catchUp: time', () => {
   beforeEach(() => {
     const lvl = levelAt(1)!;
@@ -209,6 +275,8 @@ describe('awayLines', () => {
     rocksBroken: 0,
     itemsOnFloor: 0,
     devicesUncovered: 0,
+    portsOpened: 0,
+    uncoverBytes: 0,
   };
 
   it('has one line per thing that happened, leaving zeros out', () => {
@@ -221,6 +289,15 @@ describe('awayLines', () => {
       '100 B waiting in Buffers.',
       '2 Items waiting on the floor.',
     ]);
+  });
+
+  it('gives the uncover reward its own line, and counts opened ports', () => {
+    expect(awayLines({ ...none, uncoverBytes: 4300, devicesUncovered: 2, portsOpened: 1 })).toEqual([
+      'Uncovering hardware paid 4.2 kB.',
+      '2 Devices uncovered.',
+      '1 port opened.',
+    ]);
+    expect(awayLines({ ...none, portsOpened: 2 })).toEqual(['2 ports opened.']);
   });
 
   it('adds a friendly line when away longer than the cap', () => {

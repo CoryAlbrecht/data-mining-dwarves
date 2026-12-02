@@ -145,12 +145,16 @@ export interface AwaySummary {
   capped: boolean;
   /** Bytes cron jobs collected. */
   cronBytes: number;
+  /** Bytes paid for uncovering Devices and opening ports. */
+  uncoverBytes: number;
   /** Bytes waiting in Buffers now. */
   bufferedBytes: number;
   rocksBroken: number;
   /** Items lying on the floor now. */
   itemsOnFloor: number;
   devicesUncovered: number;
+  /** Network and USB ports opened. */
+  portsOpened: number;
 }
 /** The welcome-back summary on screen, if any. */
 export const welcomeBack = signal<AwaySummary | null>(null);
