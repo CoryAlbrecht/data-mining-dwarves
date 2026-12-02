@@ -169,7 +169,7 @@ describe('claimGame', () => {
     expect(b.started()).toBe(false);
   });
 
-  it('Take over: the running tab saves and stops, then the new tab starts', async () => {
+  it('Take over in a waiting tab reloads it first, and takes nothing in place', async () => {
     vi.useFakeTimers();
     const locks = new FakeLocks();
     const bus = new FakeBus();
@@ -179,6 +179,22 @@ describe('claimGame', () => {
     await settle();
 
     b.claim.takeOver();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(b.reloads()).toBe(1);
+    expect(b.phase()).toBe('waiting');
+    expect(b.started()).toBe(false);
+    expect(a.phase()).toBe('running');
+    expect(a.stops).toEqual([]);
+  });
+
+  it('Take over: the running tab saves and stops, then the reloaded tab starts', async () => {
+    vi.useFakeTimers();
+    const locks = new FakeLocks();
+    const bus = new FakeBus();
+    const a = openTab(locks, bus);
+    await settle();
+
+    const b = openTab(locks, bus, { takeOverOnStart: true }); // reloaded by Take over
     await settle(); // the request reaches A
     expect(a.stops).toEqual([true]); // saved before B could load
     expect(a.phase()).toBe('stopped');
@@ -196,9 +212,7 @@ describe('claimGame', () => {
     const bus = new FakeBus();
     const a = openTab(locks, bus);
     await settle();
-    const b = openTab(locks, bus);
-    await settle();
-    b.claim.takeOver();
+    const b = openTab(locks, bus, { takeOverOnStart: true });
     await vi.advanceTimersByTimeAsync(10);
 
     a.claim.takeOver();
@@ -220,38 +234,25 @@ describe('claimGame', () => {
     expect(a.phase()).toBe('running');
   });
 
-  it('Closing the running tab lets a waiting tab start by itself', async () => {
+  it('A waiting tab never starts by itself when the running tab goes away', async () => {
     vi.useFakeTimers();
     const locks = new FakeLocks();
     const bus = new FakeBus();
     const a = openTab(locks, bus);
     await settle();
     const b = openTab(locks, bus);
-    const c = openTab(locks, bus);
     await settle();
 
-    locks.closeHolder(); // A's page goes away
-    await settle();
-    expect(b.phase()).toBe('running');
-    expect(c.phase()).toBe('waiting');
-    expect(a.stops).toEqual([]);
-  });
-
-  it('Take over skips the queue: another waiting tab never slips in between', async () => {
-    vi.useFakeTimers();
-    const locks = new FakeLocks();
-    const bus = new FakeBus();
-    const a = openTab(locks, bus);
-    await settle();
-    const b = openTab(locks, bus);
-    const c = openTab(locks, bus);
-    await settle();
-
-    c.claim.takeOver();
+    locks.closeHolder(); // A's page goes away: closed, or reloading into an Update
     await vi.advanceTimersByTimeAsync(10);
-    expect(c.phase()).toBe('running');
     expect(b.phase()).toBe('waiting');
-    expect(a.phase()).toBe('stopped');
+    expect(b.started()).toBe(false);
+
+    // So A's reloaded page, on the newest build, finds the game free.
+    const a2 = openTab(locks, bus);
+    await settle();
+    expect(a2.phase()).toBe('running');
+    expect(b.phase()).toBe('waiting');
   });
 
   it('A running tab that never answers is taken over without writing the save', async () => {
@@ -261,10 +262,8 @@ describe('claimGame', () => {
     const a = openTab(locks, bus);
     await settle();
     bus.freeze(a.channel);
-    const b = openTab(locks, bus);
-    await settle();
 
-    b.claim.takeOver();
+    const b = openTab(locks, bus, { takeOverOnStart: true });
     await vi.advanceTimersByTimeAsync(1999);
     expect(b.phase()).toBe('waiting');
     await vi.advanceTimersByTimeAsync(1);
@@ -281,10 +280,8 @@ describe('claimGame', () => {
     await settle();
     bus.freeze(a.channel);
     locks.freezeHolder();
-    const b = openTab(locks, bus);
-    await settle();
 
-    b.claim.takeOver();
+    const b = openTab(locks, bus, { takeOverOnStart: true });
     await vi.advanceTimersByTimeAsync(2000);
     expect(b.phase()).toBe('running');
     expect(a.phase()).toBe('running'); // frozen: has heard nothing yet
@@ -296,23 +293,6 @@ describe('claimGame', () => {
     await settle();
     expect(a.stops).toEqual([false]);
     expect(a.phase()).toBe('stopped');
-  });
-
-  it('A second Take over click while one is under way does nothing', async () => {
-    vi.useFakeTimers();
-    const locks = new FakeLocks();
-    const bus = new FakeBus();
-    const a = openTab(locks, bus);
-    await settle();
-    const b = openTab(locks, bus);
-    await settle();
-
-    b.claim.takeOver();
-    b.claim.takeOver();
-    await vi.advanceTimersByTimeAsync(10);
-    expect(b.phase()).toBe('running');
-    expect(b.stops).toEqual([]);
-    expect(a.stops).toEqual([true]);
   });
 
   it('Without Web Locks (an insecure context) the tab runs as before', async () => {

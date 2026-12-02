@@ -352,15 +352,36 @@ The numbers are in [`FORMULAS.md` §10](FORMULAS.md#10-time).
 overwrite each other's progress or credit the same time away twice. Another tab open on the game
 shows "Already mining in another tab" in place of the game, and never writes the save:
 
-- **Take over here** moves the game to that tab: the running tab saves, stops and shows the same
-  screen, then the new tab loads the latest save. A running tab that doesn't answer within a
-  couple of seconds (a frozen page) loses the game without saving.
-- **Closing the running tab** starts the game in a waiting tab by itself (the one that opened
-  first). A tab that handed the game over waits for its own Take over instead.
+- **Take over here** moves the game to that tab: it reloads first, so it runs the newest build,
+  then the running tab saves, stops and shows the same screen, and the new tab loads the latest
+  save. A running tab that doesn't answer within a couple of seconds (a frozen page) loses the
+  game without saving.
+- **Closing the running tab** starts nothing by itself: the other tabs keep waiting for their own
+  Take over. A waiting tab that started on its own could beat a running tab reloading into an
+  Update, and run its own older build.
 - A dev `?reset` takes the game over before it wipes, so the tab that was running can't write the
   old save back.
 - The guard needs the browser's Web Locks, which work only on https or localhost. Elsewhere (a
   dev server over LAN http) every tab runs the game, as before.
+
+**Updates.** A new deploy reaches players by itself, in a browser tab and in the installed app
+alike, and never interrupts play unasked. The game looks for one when the page comes back into
+view and every hour while it is visible. A new build that has arrived waits for its moment:
+
+- **At the next resume** (the page comes back into view, or a phone resumes it), the game saves
+  and reloads onto it, with no pop-up. The time away is then caught up on the new build.
+- **While the page stays visible**, a ♽ sits in the HUD ("Update ready: tap to reboot"). It can't
+  be dismissed. Tapping it opens a pop-up, "The circuit mines went through an engineering change
+  order. Fetching the new lithography mask…", saves and reloads onto the new build.
+- **When the Mines were remodelled** (the server refuses the next Mine because the deploy changed
+  the Mine identity), the same pop-up opens by itself, fetches the new build and reloads onto it,
+  with no tap needed. If it doesn't arrive within 10 seconds (offline, or the deploy is still
+  rolling out), the pop-up says "The lithography mask didn't arrive." and offers **Reload**, which
+  tries again and reloads anyway if it still doesn't come.
+
+Only the tab running the game applies an Update; a waiting tab picks up the newest build when its
+Take over reloads it. Dev has no service worker and no Updates: a remodelled Mine there says to
+restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULAS.md#10-time).
 
 ## Network port and the Chain
 

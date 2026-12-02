@@ -33,7 +33,8 @@ import {
   type Loot,
 } from '@dmd/shared';
 import { api } from '../api/client.ts';
-import { mineIdMismatchLine } from '../api/errors.ts';
+import { MineIdMismatchError, mineIdMismatchLine } from '../api/errors.ts';
+import { updateAfterMismatch } from './update.ts';
 import { formatBytes } from '../game/format.ts';
 import {
   arrivalCell,
@@ -163,6 +164,8 @@ function sayMineFetchFailed(err: unknown, fallback: string) {
   // `npm run pace-sim` to see it still finish.
   const dev = import.meta.env?.DEV === true;
   if (dev && err instanceof Error) console.error(err.message);
+  // In production the Mines were remodelled by a new deploy: fetch it and reload onto it.
+  if (!dev && err instanceof MineIdMismatchError && updateAfterMismatch()) return;
   say(mineIdMismatchLine(err, dev) ?? fallback);
 }
 

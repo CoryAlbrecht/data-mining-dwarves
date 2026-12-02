@@ -55,7 +55,11 @@ export default defineConfig({
       include: /\/src\/.*\.[jt]sx?$/,
     }),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new deploy's worker installs and waits; the game picks when it takes over and reloads
+      // the page with it (src/state/update.ts, docs/adr/0005-the-game-picks-when-an-update-takes-over.md).
+      // The worker is registered from main.tsx, so no registerSW.js is injected.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['icons/icon.svg'],
       manifest: {
         name: 'Data Mining Dwarves',
@@ -73,6 +77,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // A first install takes the page that installed it, so an Update applied in that page
+        // reloads it the moment the new worker takes over. A later worker activates only when the
+        // game asks (SKIP_WAITING), so this never puts an old page under a new worker unasked.
+        clientsClaim: true,
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {

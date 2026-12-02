@@ -4,7 +4,8 @@ import { computed, signal, type Signal } from '@preact/signals-react';
  * Where the game stands in this tab:
  * - `starting`: asking whether another tab already runs it;
  * - `running`: this tab runs the game loop and writes the save;
- * - `waiting`: another tab runs it; this one never started, and starts by itself if that tab closes;
+ * - `waiting`: another tab runs it; this one never started, and starts only when its Take over is
+ *   tapped, never by itself;
  * - `stopped`: this tab ran it and handed it to another tab.
  */
 export type TabPhase = 'starting' | 'running' | 'waiting' | 'stopped';
@@ -47,7 +48,10 @@ export interface TabLockDeps {
    * tab asked for the game, false when it was taken without asking (this tab may be stale).
    */
   stop: (save: boolean) => void;
-  /** A stopped tab takes over by reloading (see `reloadToTakeOver`), then taking over as it starts. */
+  /**
+   * A tab that doesn't run the game takes over by reloading (see `reloadToTakeOver`), then taking
+   * over as it starts, so the tab that ends up running the game runs the newest build.
+   */
   reloadToTakeOver: () => void;
   /**
    * Take the game at once if another tab has it: this page load follows `reloadToTakeOver`, or is
@@ -74,7 +78,7 @@ export function takeOver() {
   active?.takeOver();
 }
 
-/** A stopped tab's Take over: mark this tab, then reload it, to take the game as it starts. */
+/** Take over: mark this tab, then reload it, to take the game as it starts. */
 export function reloadToTakeOver(session: Pick<Storage, 'setItem'>, reload: () => void) {
   try {
     session.setItem(TAKE_OVER_KEY, '1');
@@ -99,9 +103,11 @@ const readMessage = (e: { data: unknown }) => e.data as Message | undefined;
 
 /**
  * Make sure only one tab runs the game. The running tab holds the GAME_TAB Web Lock for as long as
- * it lives. A tab that finds it held waits (queued for the lock, so it starts by itself when the
- * running tab closes) and offers "Take over": it asks the running tab over the channel to save and
- * stop, then steals the lock. Call once per page, before loading the save.
+ * it lives. A tab that finds it held waits and offers "Take over", which reloads it; the reloaded
+ * page asks the running tab over the channel to save and stop, then steals the lock. A waiting tab
+ * never queues for the lock: if it started by itself when the running tab closed or reloaded into
+ * an Update, it could beat that tab's reload and run its own older build. Call once per page,
+ * before loading the save.
  */
 export function claimGame(deps: TabLockDeps): GameClaim {
   const phase = deps.phase ?? tabPhase;
@@ -110,8 +116,6 @@ export function claimGame(deps: TabLockDeps): GameClaim {
   let grant!: () => void;
   const granted = new Promise<void>((resolve) => (grant = resolve));
   let holding = false;
-  let queued: AbortController | undefined;
-  let takingOver = false;
 
   const run = () => {
     phase.value = 'running';
@@ -129,8 +133,8 @@ export function claimGame(deps: TabLockDeps): GameClaim {
     run();
     return new Promise<never>(() => {});
   };
-  // A held lock's request rejects when another tab steals it, a queued one when we abort it, and
-  // the first one if Web Locks fail outright (then the tab runs as if they were missing).
+  // A held lock's request rejects when another tab steals it, and the first one if Web Locks fail
+  // outright (then the tab runs as if they were missing).
   const onRequestEnded = (request: Promise<unknown>) =>
     request.catch(() => {
       holding = false;
@@ -140,9 +144,6 @@ export function claimGame(deps: TabLockDeps): GameClaim {
     });
 
   const askThenSteal = () => {
-    takingOver = true;
-    queued?.abort();
-    queued = undefined;
     const id = (deps.newId ?? (() => crypto.randomUUID()))();
     let done = false;
     const steal = () => {
@@ -164,8 +165,7 @@ export function claimGame(deps: TabLockDeps): GameClaim {
   const claim: GameClaim = {
     granted,
     takeOver() {
-      if (phase.peek() === 'waiting' && !takingOver) askThenSteal();
-      else if (phase.peek() === 'stopped') deps.reloadToTakeOver();
+      if (phase.peek() === 'waiting' || phase.peek() === 'stopped') deps.reloadToTakeOver();
     },
   };
   active = claim;
@@ -176,7 +176,7 @@ export function claimGame(deps: TabLockDeps): GameClaim {
   }
 
   // The running tab hands over when asked: save, stop, and answer. It keeps the lock until the
-  // asking tab steals it, so no waiting tab can slip in between. A request heard too late to beat
+  // asking tab steals it, so no other tab can slip in between. A request heard too late to beat
   // the asker's timeout (this tab was frozen) means the lock is already gone or about to be: stop
   // without writing, or this stale tab would overwrite the save the new tab loaded.
   channel?.addEventListener('message', (e) => {
@@ -190,12 +190,7 @@ export function claimGame(deps: TabLockDeps): GameClaim {
     locks.request(GAME_TAB, { ifAvailable: true }, (lock) => {
       if (lock) return hold(lock);
       phase.value = 'waiting';
-      if (deps.takeOverOnStart) {
-        askThenSteal();
-      } else {
-        queued = new AbortController();
-        void onRequestEnded(locks.request(GAME_TAB, { signal: queued.signal }, hold));
-      }
+      if (deps.takeOverOnStart) askThenSteal();
       return null;
     }),
   );
