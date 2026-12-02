@@ -93,19 +93,22 @@ export function bugSeed(seed: number): number {
   return seed ^ 0x85ebca6b;
 }
 
-/** Size of a multi-rock of `cells` cells at rock Level `level`: `multiRock` of its cells' rock Sizes. */
-function multiRockSize(level: number, cells: number): number {
-  return Math.round(rockSize(level) * cells * LAYOUT.multiRock);
+/**
+ * What a multi-rock of `cells` cells holds, given `perRock`, what one of its cells would hold as a
+ * separate bit-rock: `multiRock` of their sum, rounded. Its Size and its uncover reward both scale so.
+ */
+export function multiRockShare(perRock: number, cells: number): number {
+  return Math.round(perRock * cells * LAYOUT.multiRock);
 }
 
 /** Size of a buried Device of Footprint w×h at rock Level `level`. Bigger masses take more diggers. */
 export function buriedDeviceSize(level: number, w: number, h: number): number {
-  return multiRockSize(level, w * h);
+  return multiRockShare(rockSize(level), w * h);
 }
 
 /** Size of a Network/USB port `width` cells wide at rock Level `level`. */
 export function portSize(level: number, width: number): number {
-  return multiRockSize(level, width);
+  return multiRockShare(rockSize(level), width);
 }
 
 /** Width of the Network/USB port's stretch of top Wall: 2 on computer 1, 3 on 2, then 4. */

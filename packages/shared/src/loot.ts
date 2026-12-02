@@ -1,6 +1,6 @@
 import { hardwareFor, placeOf } from './computers.ts';
 import { FORGE_ID } from './devices.ts';
-import { LAYOUT, startTech } from './layout.ts';
+import { multiRockShare, startTech } from './layout.ts';
 import { nextPortTech } from './network.ts';
 import { tunable } from './tunables.ts';
 
@@ -87,7 +87,7 @@ export function byteLoot(level: number, depth: number): number {
  * passes its Level and w·h; a Network/USB port its Level and width.
  */
 export function multiRockReward(level: number, cells: number, depth: number): number {
-  return Math.round(byteLoot(level, depth) * cells * LAYOUT.multiRock);
+  return multiRockShare(byteLoot(level, depth), cells);
 }
 
 /** One of the whole numbers from..to, picked evenly by `roll`, a uniform 0–1 draw. */
