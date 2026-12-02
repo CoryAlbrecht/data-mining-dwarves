@@ -271,8 +271,8 @@ Network port above its Mine is freed, and it is no longer selected. If that was 
 dwarf anywhere, a free Level 1 dwarf boots up at the Entry of the current Computer's first Mine
 (on the free cell nearest it, if the Entry cell is taken), and is selected.
 
-**On screen.** Every dwarf in an attack stops its drag or held-key walk. A floating label rises
-over the defender: `+N chips`, `−1 Lv` or `Hold`. On a Fumble, `Fumble! −1 Lv` rises over the
+**On screen.** Every dwarf in an attack stops its drag or held-key walk. A Floater rises over the
+defender: `+N chips`, `−1 Lv` or `Hold`. On a Fumble, `Fumble! −1 Lv` rises over the
 attacker instead; a Bug that fumbles itself to death also shows the `+N chips` it pays. A one-line
 status message tells the story.
 

@@ -1,6 +1,7 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { CLOCK } from '@dmd/shared';
 import { cellView, deviceView, portBar, portView, type CellView, type Footprint, type ViewContext } from '../game/cellView.ts';
+import { floaterStyle } from '../game/floater.ts';
 import type { PortLabel } from '../game/labels.ts';
 import { endDrain, tapCell, tapExit } from '../state/actions.ts';
 import { frame } from '../state/clock.ts';
@@ -161,7 +162,7 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
       <CellDigBar v={v} />
       {labels.map((f, k) => (
         // Newest lowest; older labels sit above it.
-        <span key={f.id} className="floater" style={{ '--stack': labels.length - 1 - k } as CSSProperties} aria-live="polite">
+        <span key={f.id} className="floater" style={floaterStyle(labels.length - 1 - k)} aria-live="polite">
           {f.text}
         </span>
       ))}

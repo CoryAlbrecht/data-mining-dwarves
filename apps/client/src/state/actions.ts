@@ -14,6 +14,7 @@ import {
   DUPLEX_CHIP,
   dwarfPrice,
   ECONOMY,
+  FLOATER,
   FORGE_ID,
   getBug,
   getDeviceModel,
@@ -624,16 +625,14 @@ export function takeFought(id: number): boolean {
   return fought.delete(id);
 }
 
-/** Real seconds a floating label stays on screen (styles.css times its float to match). */
-export const FLOATER_SECONDS = 1.5;
 let nextFloater = 1;
 
-/** Float `text` over a cell of the Mine at `depth`. */
+/** Float `text` over a cell of the Mine at `depth`: a Floater, for FLOATER.seconds. */
 function float(depth: number, cell: number, text: string) {
-  floaters.value = [...floaters.value, { id: nextFloater++, depth, cell, text, ttl: FLOATER_SECONDS }];
+  floaters.value = [...floaters.value, { id: nextFloater++, depth, cell, text, ttl: FLOATER.seconds }];
 }
 
-/** Let `realDt` real seconds pass for the floating labels; the expired ones go. */
+/** Let `realDt` real seconds pass for the Floaters; the expired ones go. */
 export function ageFloaters(realDt: number) {
   if (floaters.value.length === 0) return;
   floaters.value = floaters.value.map((f) => ({ ...f, ttl: f.ttl - realDt })).filter((f) => f.ttl > 1e-9);

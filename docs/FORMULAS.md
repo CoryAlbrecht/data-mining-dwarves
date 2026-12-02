@@ -39,8 +39,8 @@ To try other numbers without editing code, set an env override and restart `npm 
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
   The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`,
-  `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and
-  `UPDATES`. Only each kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new
+  `FLOATER`, `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE`
+  and `UPDATES`. Only each kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new
   one is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
   `tunables.test.ts` fails when they differ.
@@ -751,6 +751,8 @@ The next Computer's Rock curve starts at the handover median (§4), and its hard
 | Time away credited at once | at most 12 h | `CLOCK.maxOfflineSeconds` in `packages/shared/src/clock.ts` |
 | Welcome-back summary | after more than 10 min away | `CLOCK.welcomeBackSeconds` in `packages/shared/src/clock.ts` |
 | Device fill drain after a collect | 500 ms (at once under reduced motion) | `CLOCK.drainMs` in `packages/shared/src/clock.ts` |
+| Floater on screen | 1.5 s | `FLOATER.seconds` in `packages/shared/src/floater.ts` |
+| Floater rise while on screen | 0.3 of a cell's height | `FLOATER.riseCells` in `packages/shared/src/floater.ts` |
 | Collect minimum | 0.5 B | `ECONOMY.minCollect` in `packages/shared/src/devices.ts` |
 | Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time) | `SPEED` in `apps/client/src/state/loop.ts` |
 
@@ -907,5 +909,5 @@ Odds of each result by the attacker's Level lead, from every roll (`combatOdds`)
 | +3 | 87.3% | 12.3% | 0.4% |
 | +4 | 91.9% | 8.1% | 0.1% |
 
-A floating label shows each result for `FLOATER_SECONDS = 1.5` real seconds (a display constant in
-`actions.ts`, not a rule).
+A Floater shows each result for `FLOATER.seconds` real seconds (a display tunable, not a rule;
+see §10).

@@ -105,7 +105,7 @@ export const dialogSubject = signal<DialogSubject | null>(null);
 export const drag = signal<{ id: number; x: number; y: number } | null>(null);
 export const message = signal<string | null>(null);
 
-/** A floating label over one cell, such as a fight's `+2 chips`, until its time runs out. */
+/** A Floater over one cell, such as a fight's `+2 chips`, until its time runs out. */
 export interface Floater {
   id: number;
   depth: number;
@@ -114,7 +114,7 @@ export interface Floater {
   /** Real seconds left on screen. */
   ttl: number;
 }
-/** The floating labels on screen, oldest first. */
+/** The Floaters on screen, oldest first. */
 export const floaters = signal<Floater[]>([]);
 /**
  * Devices whose fill is draining after a collect, by drainKey(depth, id), each with the fill level

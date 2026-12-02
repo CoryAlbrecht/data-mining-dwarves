@@ -155,6 +155,10 @@ Crediting Time away in one go, by the live rules one break at a time rather than
 A newer build of the game taking the place of the one the player has open. It is applied at a resume, when the player taps its notice, or at once when the Mines were remodelled; it never interrupts play unasked.
 _Avoid_: Upgrade (that's for Devices and dwarves), refresh, patch
 
+**Floater**:
+Short text that rises from a cell and fades, showing what just happened there, such as a Bug's `+3 chips`.
+_Avoid_: Popup, toast, floating label
+
 ## Tuning
 
 **Pacing target**:

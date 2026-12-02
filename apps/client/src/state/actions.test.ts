@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUG_TURN, deviceRate, getDeviceModel, mineChipPool } from '@dmd/shared';
+import { BUG_TURN, deviceRate, FLOATER, getDeviceModel, mineChipPool } from '@dmd/shared';
 import { empty, fixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
@@ -813,13 +813,15 @@ describe('dwarves and Bugs fight', () => {
     K.handleKeyUp({ key: 'd' });
   });
 
-  it('floating labels fade after a few seconds', () => {
+  it('a Floater lasts FLOATER.seconds, then fades', () => {
     A.setBlock(levelAt(1)!, 4, BUG);
     dwarves.value = [dwarf(1, 1, 8)];
     dice(...HOLD);
     A.moveDwarf(1, 'up');
     expect(W.floaters.value).toHaveLength(1);
-    tick(A.FLOATER_SECONDS); // less than BUG_TURN.idleSeconds, so the Bug takes no idle turn
+    tick(FLOATER.seconds - 0.1); // all of it less than BUG_TURN.idleSeconds, so the Bug takes no idle turn
+    expect(W.floaters.value).toHaveLength(1);
+    tick(0.1);
     expect(W.floaters.value).toHaveLength(0);
   });
 });
