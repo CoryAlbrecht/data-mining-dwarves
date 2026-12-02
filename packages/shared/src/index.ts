@@ -13,3 +13,4 @@ export * from './loot.ts';
 export * from './clock.ts';
 export * from './pace.ts';
 export * from './combat.ts';
+export * from './updates.ts';

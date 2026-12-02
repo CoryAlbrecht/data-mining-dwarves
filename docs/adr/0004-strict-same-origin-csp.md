@@ -13,7 +13,7 @@ upgrade-insecure-requests
 Everything the game loads comes from its own origin: scripts, styles, fonts, the service worker
 and the manifest. Nothing runs inline, and nothing comes from another origin. The policy can be
 this strict because the build already fits it: `index.html` has no inline script or style, the
-service worker is registered by the external `/registerSW.js`, all fonts are self-hosted files,
+service worker is registered from the bundled script (`apps/client/src/main.tsx`), all fonts are self-hosted files,
 and the game calls no other origin. Small `data:` images are the one exception, as Vite may
 inline them. Fonts are never inlined (`build.assetsInlineLimit` in `apps/client/vite.config.ts`),
 because `font-src` falls back to `'self'`. React's `style={…}` props are fine: they set

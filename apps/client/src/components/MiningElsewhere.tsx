@@ -10,7 +10,7 @@ export function MiningElsewhere() {
         <p className="muted">
           {stopped
             ? 'Your dwarves followed you to another tab. Your progress is saved there.'
-            : 'Only one tab can hold the pickaxe. This one takes over if that tab closes.'}
+            : 'Only one tab can hold the pickaxe. Take over to bring it here.'}
         </p>
         <div className="panel-actions">
           <button type="button" autoFocus onClick={takeOver}>

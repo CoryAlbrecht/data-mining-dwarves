@@ -39,9 +39,9 @@ To try other numbers without editing code, set an env override and restart `npm 
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
   The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`,
-  `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE` and `ROCK_CURVE`. Only each
-  kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new one is declared with
-  `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
+  `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and
+  `UPDATES`. Only each kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new
+  one is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
   `tunables.test.ts` fails when they differ.
 - **List**: `config/.env` lists every name above with its code default, all commented out. The
@@ -760,6 +760,11 @@ counts as 0. Strikes come every `DIG_CURVE.strikeSeconds` for everyone at once, 
 by dwarves doing `D` bytes a Strike together breaks after `ceil(remaining / D)` Strikes. Device
 output is the same as live: a Buffer fills to its cap; a cron job earns every full Buffer and
 leaves the remainder. A Device uncovered during the catch-up produces from that moment on.
+
+Updates (see DESIGN.md, Updates) are operational, not game rules: `UPDATES` in
+[`updates.ts`](../packages/shared/src/updates.ts) sets how often a visible page checks for a new
+deploy (`checkMinutes`, 60) and how long a remodelled Mine waits for the new build before the
+pop-up offers Reload (`mismatchWaitSeconds`, 10).
 
 Bytes are displayed with 1024-based units (`1536 → "1.5 kB"`), in
 `apps/client/src/game/format.ts`.

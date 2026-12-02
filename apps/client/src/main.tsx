@@ -10,7 +10,8 @@ import { dropStaleLevelCaches } from './state/levelCache.ts';
 import { CLEAR_SITE_DATA_PATH } from './state/clearSiteData.ts';
 import { indexedDBData, resetAsked, resetIfAsked, takeFreshStartNotice } from './state/reset.ts';
 import { say } from './state/actions.ts';
-import { claimGame, GAME_TAB, reloadedToTakeOver, reloadToTakeOver } from './state/tabLock.ts';
+import { claimGame, GAME_TAB, reloadedToTakeOver, reloadToTakeOver, tabPhase } from './state/tabLock.ts';
+import { startUpdates } from './state/update.ts';
 import './fonts/index.ts';
 import './styles.css';
 
@@ -19,6 +20,50 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+/**
+ * Register the service worker and apply Updates (src/state/update.ts). Production only: dev has no
+ * service worker.
+ */
+function registerServiceWorker(stopGame: () => void) {
+  if (!import.meta.env.PROD) return;
+  const serviceWorker = 'serviceWorker' in navigator;
+  let registration: ServiceWorkerRegistration | undefined;
+  let updateSW: (() => Promise<void>) | undefined;
+  const updater = startUpdates({
+    serviceWorker,
+    check: () => registration?.update().catch(() => {}), // offline: the next check tries again
+    activate: () => void updateSW?.(),
+    reload: () => location.reload(),
+    stopGame,
+    playing: () => tabPhase.peek() === 'running',
+    visible: () => document.visibilityState === 'visible',
+    onResume: (listener) => {
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') listener();
+      };
+      const onPageShow = (e: PageTransitionEvent) => {
+        if (e.persisted) listener(); // restored from the back/forward cache
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      addEventListener('pageshow', onPageShow);
+      return () => {
+        document.removeEventListener('visibilitychange', onVisible);
+        removeEventListener('pageshow', onPageShow);
+      };
+    },
+  });
+  if (!serviceWorker) return;
+  void import('virtual:pwa-register').then(({ registerSW }) => {
+    updateSW = registerSW({
+      immediate: true,
+      onRegisteredSW: (_url, r) => (registration = r),
+      onNeedRefresh: () => updater.needRefresh(),
+      // The new worker took over: reload (or not) as the updater decides, never by default.
+      onNeedReload: () => updater.takenOver(),
+    });
+  });
+}
 
 // Game bootstrap happens once, outside React — no useEffect double-fire games.
 async function boot() {
@@ -30,14 +75,18 @@ async function boot() {
   const stops: (() => void)[] = [];
   const stopAll = () => stops.splice(0).forEach((stop) => stop()); // each runs once
   let stopped = false;
+  const stopGame = (save: boolean) => {
+    stopped = true;
+    stopAll();
+    stopSaving(save);
+  };
+  // Before the game loop starts, so an Update applied at a resume stops the loop before it
+  // catches up the time away: the new build catches it up instead.
+  registerServiceWorker(() => stopGame(true));
   const claim = claimGame({
     locks: navigator.locks, // missing outside a secure context (e.g. LAN http): no guard there
     channel: typeof BroadcastChannel === 'function' ? new BroadcastChannel(GAME_TAB) : undefined,
-    stop: (save) => {
-      stopped = true;
-      stopAll();
-      stopSaving(save);
-    },
+    stop: stopGame,
     reloadToTakeOver: () => reloadToTakeOver(sessionStorage, () => location.reload()),
     takeOverOnStart: resetting || reloadedForTakeOver,
   });
