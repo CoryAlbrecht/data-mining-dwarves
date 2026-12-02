@@ -3,7 +3,7 @@ import { cellView, portView, type CellView, type ViewContext } from '../game/cel
 import type { PortLabel } from '../game/labels.ts';
 import { tapCell, tapExit } from '../state/actions.ts';
 import { frame } from '../state/clock.ts';
-import { deviceLevels, dwarves, floaters, type LevelState } from '../state/world.ts';
+import { bytes, deviceLevels, dwarves, dwarvesBought, floaters, type LevelState } from '../state/world.ts';
 import { DwarfToken } from './DwarfToken.tsx';
 import { Glyph } from './Glyph.tsx';
 
@@ -34,7 +34,7 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
   const { def } = lvl;
   const { width, height, depth } = def;
   const g = def.theme.glyphs;
-  const ctx: ViewContext = { dwarves: dwarves.value, deviceLevels: deviceLevels.value };
+  const ctx: ViewContext = { dwarves: dwarves.value, deviceLevels: deviceLevels.value, dwarvesBought: dwarvesBought.value, bytes: bytes.value };
   const inPort = (x: number) => x >= def.exit.x && x < def.exit.x + def.exit.width;
 
   const cells: ReactNode[] = [];

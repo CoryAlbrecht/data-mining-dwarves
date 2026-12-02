@@ -49,7 +49,7 @@ function fixture(depth = 1): LevelDef {
   };
 }
 
-const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, ...over });
+const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, ...over });
 
 function dwarf(id: number, pos: number, target: number | null = null): Dwarf {
   return { id, level: 1, depth: 1, pos, target, path: [], goal: null };
@@ -170,11 +170,29 @@ describe('cellView: Devices', () => {
     expect(v.classes).not.toContain('cell-full');
   });
 
-  it('draws fork() with a spawn button and fork / () labels', () => {
+  it("draws fork() with a spawn button and ⑂ / next dwarf's price labels", () => {
     const lvl = uncovered('fork');
     expect(cellView(lvl, 6, ctx())).toMatchObject({ glyph: '+', tiny: null, title: 'Spawn a dwarf' });
-    expect([cellView(lvl, 2, ctx()).glyph, cellView(lvl, 3, ctx()).glyph]).toEqual(['fork', '()']);
+    expect([cellView(lvl, 2, ctx()).glyph, cellView(lvl, 3, ctx()).glyph]).toEqual(['⑂', '50B']);
+    expect(cellView(lvl, 3, ctx({ dwarvesBought: 1 })).glyph).toBe('63B');
+    expect(cellView(lvl, 3, ctx({ dwarvesBought: 14 })).glyph).toBe('1.11kB');
+    expect(cellView(lvl, 3, ctx({ dwarvesBought: 0 })).glyph).toBe('50B'); // after Sneakernet
     expect(cellView(lvl, 7, ctx())).toMatchObject({ glyph: '⇧', title: 'Upgrade fork() (Level 1)' });
+  });
+
+  it("dims fork()'s price label only while the player can't afford the next dwarf", () => {
+    const lvl = uncovered('fork');
+    const dimmed = (c: Partial<ViewContext>) => cellView(lvl, 3, ctx(c)).classes.includes('cell-unaffordable');
+    expect(dimmed({ bytes: 49 })).toBe(true);
+    expect(dimmed({ bytes: 50 })).toBe(false);
+    expect(dimmed({ bytes: 50, dwarvesBought: 1 })).toBe(true);
+    expect(dimmed({ bytes: 63, dwarvesBought: 1 })).toBe(false);
+    for (const i of [2, 6, 7]) expect(cellView(lvl, i, ctx({ bytes: 0 })).classes).not.toContain('cell-unaffordable');
+  });
+
+  it("never dims a producing Device's labels", () => {
+    const lvl = uncovered();
+    for (const i of [2, 3]) expect(cellView(lvl, i, ctx({ bytes: 0 })).classes).not.toContain('cell-unaffordable');
   });
 
   it('never highlights a Device: the view takes no open dialog', () => {
