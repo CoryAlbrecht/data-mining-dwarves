@@ -734,6 +734,7 @@ The next Computer's Rock curve starts at the handover median (§4), and its hard
 | Gap between ticks that counts as time away | over 5 s | `CLOCK.maxCatchUpSeconds` in `packages/shared/src/clock.ts` |
 | Time away credited at once | at most 12 h | `CLOCK.maxOfflineSeconds` in `packages/shared/src/clock.ts` |
 | Welcome-back summary | after more than 10 min away | `CLOCK.welcomeBackSeconds` in `packages/shared/src/clock.ts` |
+| Device fill drain after a collect | 500 ms (at once under reduced motion) | `CLOCK.drainMs` in `packages/shared/src/clock.ts` |
 | Collect minimum | 0.5 B | `ECONOMY.minCollect` in `packages/shared/src/devices.ts` |
 | Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time) | `SPEED` in `apps/client/src/state/loop.ts` |
 

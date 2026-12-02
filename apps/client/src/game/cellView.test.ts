@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { bufferCap, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
-import { dig, produceFor } from '../state/actions.ts';
-import { deviceLevels, EXIT, levels, makeLevelState, type Dwarf, type LevelState } from '../state/world.ts';
-import { cellView, portView, type ViewContext } from './cellView.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bufferCap, CLOCK, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
+import { collect, dig, endDrain, produceFor } from '../state/actions.ts';
+import { deviceLevels, drainKey, drains, EXIT, levels, makeLevelState, type Dwarf, type LevelState } from '../state/world.ts';
+import { cellView, deviceView, portBar, portView, type ViewContext } from './cellView.ts';
 import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
 
 /**
@@ -49,7 +49,7 @@ function fixture(depth = 1): LevelDef {
   };
 }
 
-const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, ...over });
+const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), ...over });
 
 function dwarf(id: number, pos: number, target: number | null = null): Dwarf {
   return { id, level: 1, depth: 1, pos, target, path: [], goal: null };
@@ -201,39 +201,39 @@ describe('cellView: Devices', () => {
   });
 });
 
-describe('cellView: Device fill', () => {
+describe('deviceView: Device fill', () => {
   const cap = bufferCap(getDeviceModel('cpu:4004-cpu'), 1);
-  const fills = (lvl: LevelState) => [2, 3, 6, 7].map((i) => cellView(lvl, i, ctx()).fill);
+  const fill = (lvl: LevelState, c = ctx()) => deviceView(lvl, 0, c).fill;
 
-  it('leaves every cell of a Device with an empty Buffer unfilled', () => {
+  it('spans the whole Device footprint with one fill', () => {
     const lvl = uncovered();
-    lvl.buffers.value = [0];
-    expect(fills(lvl)).toEqual([0, 0, 0, 0]);
+    expect(deviceView(lvl, 0, ctx())).toEqual({ x: 2, y: 0, w: 2, h: 2, fill: 0 });
   });
 
-  it('fills every cell of a Device with a full Buffer, even past the cap', () => {
+  it('draws the level as Buffer / cap, clamped to full past the cap', () => {
+    const lvl = uncovered();
+    lvl.buffers.value = [cap / 4];
+    expect(fill(lvl)).toBe(0.25);
+    lvl.buffers.value = [(cap * 3) / 4];
+    expect(fill(lvl)).toBe(0.75);
+    lvl.buffers.value = [cap];
+    expect(fill(lvl)).toBe(1);
+    lvl.buffers.value = [cap * 2];
+    expect(fill(lvl)).toBe(1);
+  });
+
+  it('reads the cap at the model\'s Level', () => {
     const lvl = uncovered();
     lvl.buffers.value = [cap];
-    expect(fills(lvl)).toEqual([1, 1, 1, 1]);
-    lvl.buffers.value = [cap * 2];
-    expect(fills(lvl)).toEqual([1, 1, 1, 1]);
-  });
-
-  it('fills a two-row Device bottom row first, sharing the level between its rows', () => {
-    const lvl = uncovered(); // cells 2, 3 on top; 6, 7 below
-    lvl.buffers.value = [cap / 4];
-    expect(fills(lvl)).toEqual([0, 0, 0.5, 0.5]);
-    lvl.buffers.value = [cap / 2];
-    expect(fills(lvl)).toEqual([0, 0, 1, 1]);
-    lvl.buffers.value = [(cap * 3) / 4];
-    expect(fills(lvl)).toEqual([0.5, 0.5, 1, 1]);
+    const cap2 = bufferCap(getDeviceModel('cpu:4004-cpu'), 2);
+    expect(fill(lvl, ctx({ deviceLevels: { 'cpu:4004-cpu': 2 } }))).toBeCloseTo(cap / cap2);
   });
 
   it('fills an automated Device too', () => {
     const lvl = uncovered();
     lvl.buffers.value = [cap / 2];
     lvl.automated.value = [0];
-    expect(fills(lvl)).toEqual([0, 0, 1, 1]);
+    expect(fill(lvl)).toBe(0.5);
   });
 
   it('shows a producing automated Device filling up before its cron job empties it', () => {
@@ -242,17 +242,80 @@ describe('cellView: Device fill', () => {
     levels.value = [lvl];
     deviceLevels.value = {};
     produceFor(100); // a third of the 300 s Buffer
-    const [top, , bottom] = fills(lvl);
-    expect(top).toBe(0);
-    expect(bottom).toBeGreaterThan(0);
+    expect(fill(lvl)).toBeCloseTo(1 / 3);
     levels.value = [];
   });
 
+  it('holds the fill at the level it drains from while the Device is in drains, whatever its Buffer', () => {
+    const lvl = uncovered();
+    lvl.buffers.value = [cap / 2];
+    const c = ctx({ drains: new Map([[drainKey(1, 0), 1]]) });
+    expect(deviceView(lvl, 0, c)).toMatchObject({ fill: 1, draining: true });
+    expect(deviceView(lvl, 0, ctx({ drains: new Map([[drainKey(2, 0), 1]]) }))).toMatchObject({ fill: 0.5 });
+    expect(deviceView(lvl, 0, ctx()).draining).toBeUndefined();
+  });
+
   it('never fills fork(), which is not a producing Device, nor a buried Device', () => {
-    expect(fills(uncovered('fork'))).toEqual([undefined, undefined, undefined, undefined]);
+    expect(fill(uncovered('fork'))).toBeUndefined();
     const lvl = makeLevelState(fixture());
     lvl.buffers.value = [cap];
-    expect([6, 7].map((i) => cellView(lvl, i, ctx()).fill)).toEqual([undefined, undefined]);
+    expect(fill(lvl)).toBeUndefined();
+  });
+});
+
+describe('drains', () => {
+  const cap = bufferCap(getDeviceModel('cpu:4004-cpu'), 1);
+  const key = drainKey(1, 0);
+  afterEach(() => {
+    endDrain(1, 0);
+    vi.useRealTimers();
+    levels.value = [];
+  });
+
+  it('drains a Device from its level when the player collects it, even a nearly empty Buffer', () => {
+    const lvl = uncovered();
+    levels.value = [lvl];
+    lvl.buffers.value = [cap / 4];
+    collect(1, 0);
+    expect(drains.value.get(key)).toBe(0.25);
+    lvl.buffers.value = [1];
+    collect(1, 0);
+    expect(drains.value.get(key)).toBeCloseTo(1 / cap);
+  });
+
+  it('ends the drain when the drawn drain ends', () => {
+    const lvl = uncovered();
+    levels.value = [lvl];
+    lvl.buffers.value = [cap];
+    collect(1, 0);
+    endDrain(1, 0);
+    expect(drains.value.has(key)).toBe(false);
+    expect(deviceView(lvl, 0, ctx({ drains: drains.value })).fill).toBe(0);
+  });
+
+  it('ends a drain that is never drawn after twice CLOCK.drainMs, not before', () => {
+    vi.useFakeTimers();
+    const lvl = uncovered();
+    levels.value = [lvl];
+    lvl.buffers.value = [cap];
+    collect(1, 0);
+    vi.advanceTimersByTime(CLOCK.drainMs * 2 - 1);
+    expect(drains.value.has(key)).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(drains.value.has(key)).toBe(false);
+  });
+
+  it('drains a Device from full when its cron job empties a full Buffer, and not before', () => {
+    const lvl = uncovered();
+    levels.value = [lvl];
+    deviceLevels.value = {};
+    lvl.automated.value = [0];
+    lvl.buffers.value = [cap / 2];
+    produceFor(1);
+    expect(drains.value.has(key)).toBe(false);
+    lvl.buffers.value = [cap - 0.01];
+    produceFor(1);
+    expect(drains.value.get(key)).toBe(1);
   });
 });
 
@@ -393,32 +456,53 @@ describe('dig bar', () => {
     expect(cellView(lvl, 5, diggers).digBar).toBe(0.5);
   });
 
-  it('shows the whole Device fraction on every cell of a buried Device when any cell is targeted', () => {
+  it('shows one bar for a buried Device, across its footprint, when any of its cells is targeted', () => {
     const lvl = makeLevelState(fixture());
     lvl.devices.value = [{ buried: true, remaining: 90 }];
     const c = ctx({ dwarves: [dwarf(1, 11, 7)] });
-    expect(cellView(lvl, 6, c).digBar).toBe(0.75);
-    expect(cellView(lvl, 7, c).digBar).toBe(0.75);
+    expect(deviceView(lvl, 0, c)).toEqual({ x: 2, y: 1, w: 2, h: 1, digBar: 0.75 });
+    expect([6, 7].map((i) => cellView(lvl, i, c).digBar)).toEqual([undefined, undefined]);
+    expect(deviceView(lvl, 0, ctx()).digBar).toBeUndefined();
+  });
+
+  it.each([
+    [2, 2],
+    [2, 3],
+    [3, 3],
+  ])('gives a buried %i×%i Device one bar as wide as the Device', (w, h) => {
+    const def = fixture();
+    def.width = 3;
+    def.height = 3;
+    def.blocks = Array.from({ length: 9 }, (_, i): Block =>
+      i % 3 < w && Math.floor(i / 3) < h ? { kind: 'device', device: 0, role: 'label', label: 0 } : empty(),
+    );
+    def.devices[0] = { id: 0, model: 'cpu:4004-cpu', x: 0, y: 0, w, h, buried: true, level: 1, size: 120 };
+    const lvl = makeLevelState(def);
+    lvl.devices.value = [{ buried: true, remaining: 30 }];
+    const v = deviceView(lvl, 0, ctx({ dwarves: [dwarf(1, 2, (h - 1) * 3 + w - 1)] }));
+    expect(v).toEqual({ x: 0, y: 0, w, h, digBar: 0.25 });
   });
 
   it('shows no bar on a dug-out Device', () => {
     const lvl = uncovered();
-    expect(cellView(lvl, 6, ctx({ dwarves: [dwarf(1, 10, 6)] })).digBar).toBeUndefined();
+    expect(deviceView(lvl, 0, ctx({ dwarves: [dwarf(1, 10, 6)] })).digBar).toBeUndefined();
   });
 
-  it('shows the bar on every port cell while a dwarf digs the port', () => {
+  it('shows one bar across all of the port\'s Wall cells while a dwarf digs the port', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: true, remaining: 60 };
     const c = ctx({ dwarves: [dwarf(1, 1, EXIT)] });
-    expect(portView(lvl, 1, c).digBar).toBe(0.25);
-    expect(portView(lvl, 2, c).digBar).toBe(0.25);
-    expect(portView(lvl, 1, ctx()).digBar).toBeUndefined();
+    expect(portBar(lvl, c)).toEqual({ x: 1, y: -1, w: 2, h: 1, digBar: 0.25 });
+    expect([1, 2].map((x) => portView(lvl, x, c).digBar)).toEqual([undefined, undefined]);
+    expect(portBar(lvl, ctx())).toBeNull();
   });
 
-  it('shows the bar on the USB port while it is dug', () => {
+  it('shows the bar on the USB port while it is dug, and none once it is open', () => {
     const lvl = makeLevelState(fixture(4));
     const c = ctx({ dwarves: [{ ...dwarf(1, 1, EXIT), depth: 4 }] });
-    expect(portView(lvl, 1, c).digBar).toBe(1);
+    expect(portBar(lvl, c)?.digBar).toBe(1);
+    lvl.exit.value = { buried: false, remaining: 0 };
+    expect(portBar(lvl, c)).toBeNull();
   });
 
   it('ignores dwarves digging the same cell in another Mine', () => {

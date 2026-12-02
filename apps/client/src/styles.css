@@ -79,7 +79,11 @@ button { font: inherit; color: inherit; }
 .level-header { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; padding: 0 4px; }
 .level-footer { margin: 0; font-size: 0.8rem; padding: 0 4px; }
 
-/* The Mine: Wall + cells, flush like a text-mode screen. No gaps, no borders between cells. */
+/* The Mine: Wall + cells, flush like a text-mode screen. No gaps, no borders between cells. What
+   spans a whole Device or the port sits in .mine over the grid, placed by footprintStyle()
+   (MineGrid.tsx): Device fills paint under the cells (earlier in the DOM), dig bars over them. */
+.mine { position: relative; }
+.footprint, .device-fill { position: absolute; pointer-events: none; }
 .mine-grid {
   display: grid;
   grid-template-columns: repeat(var(--cols), 1fr);
@@ -132,15 +136,20 @@ button { font: inherit; color: inherit; }
 }
 .bug { color: inherit; font-family: inherit; }
 .item:focus-visible, .bug:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-/* A producing Device fills like a tank: --fill is this cell's share (0..1), eased between ticks. */
+/* A producing Device fills like a tank: one level (--fill, 0..1) across its whole footprint,
+   eased between ticks. After a collect it drains from the level it had (deviceView() holds --fill
+   there) to empty over --drain-ms (CLOCK.drainMs); the animation's end ends the drain (endDrain),
+   and the fill rises from empty with the usual ease. */
 @property --fill { syntax: '<number>'; inherits: false; initial-value: 0; }
-.cell-hardware {
-  color: var(--ink);
+.cell-hardware { color: var(--ink); }
+.device-fill {
   background: linear-gradient(to top,
     color-mix(in srgb, var(--ink) 20%, transparent) calc(var(--fill) * 100%),
     color-mix(in srgb, var(--ink) 10%, transparent) 0);
   transition: --fill 1s linear;
 }
+.device-fill-draining { transition: none; animation: drain var(--drain-ms) linear forwards; }
+@keyframes drain { to { --fill: 0; } }
 /* A Device's label: small text that wraps at word breaks, centred, when a cell holds several words.
    The line height is in cqh, not em, so three lines fit the cell in every Theme's font size. */
 .cell-label .glyph { font-size: 34cqh; letter-spacing: -0.02em; line-height: 32cqh; text-align: center; }
@@ -171,7 +180,8 @@ button { font: inherit; color: inherit; }
   100% { opacity: 0; translate: 0 -60%; }
 }
 
-/* Dig bar: along the top edge (clear of the tiny number), shrinking to the left as the bytes run down. */
+/* Dig bar: along the top edge (clear of the tiny number), shrinking to the left as the bytes run
+   down. A rock's sits in its cell; a buried Device's or the port's in a .footprint one row high. */
 .dig-bar {
   position: absolute;
   top: 0;
@@ -349,4 +359,5 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .theme-crt::after, .cell-full .glyph { animation: none; }
   .dwarf-frame { transition: none; }
+  .device-fill-draining { animation-duration: 0s; }
 }

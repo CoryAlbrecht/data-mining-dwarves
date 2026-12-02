@@ -12,6 +12,7 @@
  */
 import { computed, signal, type ReadonlySignal, type Signal } from '@preact/signals-react';
 import {
+  bufferCap,
   deviceRate,
   getDeviceModel,
   startTech,
@@ -115,6 +116,15 @@ export interface Floater {
 }
 /** The floating labels on screen, oldest first. */
 export const floaters = signal<Floater[]>([]);
+/**
+ * Devices whose fill is draining after a collect, by drainKey(depth, id), each with the fill level
+ * (0..1) it drains from. Display state only: game rules never read it. While a Device is listed its
+ * fill drains to empty over CLOCK.drainMs and ignores its Buffer, so a refill can't cut the drain
+ * short; then the fill follows the Buffer again. Changed by startDrain and endDrain (actions.ts).
+ */
+export const drains = signal<ReadonlyMap<string, number>>(new Map());
+/** A Device's key in drains. */
+export const drainKey = (depth: number, id: number) => `${depth}:${id}`;
 export const loading = signal(false);
 /** Wall-clock time (ms since epoch) the game has been simulated up to. Saved with the game. */
 export const lastSimulatedAt = signal(Date.now());
@@ -162,6 +172,13 @@ export function levelIn(levels: Readonly<Record<string, number>>, model: string)
 
 export function levelOf(model: string): number {
   return levelIn(deviceLevels.value, model);
+}
+
+/** How full Device `id`'s Buffer is, as a fraction 0..1: its Buffer over its cap at the model Levels `levels`. */
+export function fillFraction(lvl: LevelState, id: number, levels: Readonly<Record<string, number>>): number {
+  const model = lvl.def.devices[id]!.model;
+  const cap = bufferCap(getDeviceModel(model), levelIn(levels, model));
+  return Math.min(1, Math.max(0, (lvl.buffers.value[id] ?? 0) / cap));
 }
 
 /** Cell just inside the Entry, where dwarves arrive. */

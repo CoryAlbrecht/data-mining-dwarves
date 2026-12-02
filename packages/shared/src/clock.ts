@@ -13,4 +13,9 @@ export const CLOCK = tunable('CLOCK', {
   maxCatchUpSeconds: 5,
   /** Time away longer than this opens the welcome-back summary (10 min), so a quick errand doesn't. */
   welcomeBackSeconds: 10 * 60,
+  /**
+   * How long a Device's fill takes to drain to empty after its Buffer is collected. The refill
+   * waits for it, so the Device visibly empties before it starts filling again.
+   */
+  drainMs: 500,
 } as const);
