@@ -44,6 +44,10 @@ To try other numbers without editing code, set an env override and restart `npm 
   `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
   `tunables.test.ts` fails when they differ.
+- **List**: `config/.env` lists every name above with its code default, all commented out. The
+  list is generated: after adding, renaming or retuning a tunable, run `npm run tunables:env`,
+  which rewrites the whole block between its markers (`env-files.test.ts` fails while it is
+  stale). Never uncomment a line there to playtest: use `config/dev.local.env`.
 - **Fixed**: two constants cannot be overridden. `PORT_TECHS` (each technology's
   `maxDwarfLevel`, in [`network.ts`](../packages/shared/src/network.ts)) is an array of objects,
   which `tunable()` does not walk into; tunables inside arrays of objects wait for the planned
@@ -57,8 +61,11 @@ To try other numbers without editing code, set an env override and restart `npm 
     is skipped), never committed. Put your own tweaks here.
   - `config/.env.development` holds shared dev overrides every developer should play; it is
     usually empty.
-  - The production runs (`npm run build`, `npm start -w @dmd/server`) load only `config/.env`:
-    keep it empty so production plays the defaults.
+  - The production runs (`npm run build`, `npm start -w @dmd/server`) load only `config/.env`.
+    The committed copy sets nothing (a test checks), so the defaults ship. An install tunes its
+    own production by uncommenting lines there, then runs `npm run build` and restarts the
+    server: the client takes the values when it is built and the server when it starts, and a
+    client and server with different values refuse each other's Mines (**Saves** below).
 
   Presets go in `config/presets/`, and other personal files in `config/<name>.local.env` (also
   git-ignored); put one in front with

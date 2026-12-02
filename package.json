@@ -20,6 +20,7 @@
     "preview": "npm run preview -w @dmd/client",
     "fonts:unifont": "python3 -I scripts/build-unifont.py",
     "formulas": "tsx scripts/formulas.ts",
+    "tunables:env": "tsx scripts/tunables-env.ts",
     "mine-stats": "dotenvx run --ignore=MISSING_ENV_FILE -f ./config/dev.local.env -f ./config/.env.development -f ./config/.env -- tsx scripts/mine-stats.ts",
     "pace-sim": "dotenvx run --ignore=MISSING_ENV_FILE -f ./config/dev.local.env -f ./config/.env.development -f ./config/.env -- tsx scripts/pace-sim.ts",
     "serve:private": "tsx scripts/serve-private.ts",
