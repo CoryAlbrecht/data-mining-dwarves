@@ -122,8 +122,10 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   - The **Collect button** (`⇩`; `+` on fork() for "buy a dwarf") and the **upgrade** spot (`⇧`,
     with the Level as a tiny number) are on the side facing the middle of the Mine, collect lowest.
   - Tapping upgrade spends chips right away, or flashes how many are still needed.
-  - The **label** cells show the kind and model. Tapping one opens the **Device's dialog** (details,
-    collect, upgrade, automate). Tapping a buried Device opens nothing, only a ticker hint.
+  - The **label** cells show the kind and model; fork()'s show `⑂` and the next dwarf's price
+    (`50B`, `63B`, … `1.11kB`), dimmed while you can't afford it. Tapping one opens the
+    **Device's dialog** (details, collect, upgrade, automate). Tapping a buried Device opens
+    nothing, only a ticker hint.
   - Keyboard: **E** collects from a Device next to the selected dwarf.
 - **Dialogs:** tapping a Device's label or the Network/USB port opens its dialog over the page.
   It's modal: the Mine is dimmed and can't be tapped, but the game keeps running. Only one is open

@@ -144,6 +144,8 @@ button { font: inherit; color: inherit; }
 /* A Device's label: small text that wraps at word breaks, centred, when a cell holds several words.
    The line height is in cqh, not em, so three lines fit the cell in every Theme's font size. */
 .cell-label .glyph { font-size: 34cqh; letter-spacing: -0.02em; line-height: 32cqh; text-align: center; }
+/* fork()'s price label while the player can't afford the next dwarf. */
+.cell-hardware.cell-unaffordable { color: var(--ink-dim); }
 .cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
 
 /* Floating labels over a fight (+2 chips, −1 Lv, Hold, Fumble!): they rise and fade over

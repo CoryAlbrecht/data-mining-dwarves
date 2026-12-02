@@ -1,4 +1,5 @@
-import { getDeviceModel, portCapacity, portSpeed, portTech, type DeviceKind, type PortState, type PortTechId } from '@dmd/shared';
+import { dwarfPrice, getDeviceModel, portCapacity, portSpeed, portTech, type DeviceKind, type PortState, type PortTechId } from '@dmd/shared';
+import { formatBytes } from './format.ts';
 
 /** Pads a list of cell labels with `empty` cells, or cuts it, to exactly `cells` entries. */
 function padTo<T>(out: T[], cells: number, empty: () => T): T[] {
@@ -8,24 +9,37 @@ function padTo<T>(out: T[], cells: number, empty: () => T): T[] {
 
 const KIND: Record<DeviceKind, string> = { cpu: 'CPU', dram: 'RAM', storage: 'DISK', vram: 'VID', forge: 'fork' };
 
+/** The space between a number and its byte unit, which Device labels drop: `80 kB` → `80kB`. */
+const UNIT_SPACE = /(\d) ([kMGTPE]?B)\b/g;
+
 /** Words a model name doesn't need on its label cells, and short forms for the rest. */
 const SHORTEN: [RegExp, string][] = [
   [/\s*(CPU|DRAM|VRAM)\b/g, ''],
   [/\s*Floppy\b/g, ' FD'],
   [/\s*Hard Drive\b/g, ' HD'],
   [/\s*Zip Disk\b/g, ' ZIP'],
-  [/(\d) (kB|MB|GB)/g, '$1$2'],
+  [UNIT_SPACE, '$1$2'],
 ];
+
+/** fork()'s mark, on its first label cell. */
+const FORK_MARK = '⑂';
+/** Which of fork()'s label cells shows the next dwarf's price (`50B`, `1.11kB`). */
+export const FORK_PRICE_LABEL = 1;
 
 /**
  * Text for a Device's label cells, in reading order: the kind first, then the model spread over
  * the remaining cells. E.g. a 2×2 CPU → ["CPU", "4004"]; a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
  * When there are more words than cells, the last cell takes the rest joined by spaces, and the
  * cell wraps them across lines: a 2-label-cell 8″ 80 kB Floppy → ["DISK", "8″ 80kB FD"].
+ * fork() instead shows ⑂ and the price of the next dwarf, given `dwarvesBought`: ["⑂", "63B"].
  */
-export function deviceLabels(model: string, cells: number): string[] {
+export function deviceLabels(model: string, cells: number, dwarvesBought = 0): string[] {
   const m = getDeviceModel(model);
-  if (m.kind === 'forge') return padTo(['fork', '()'], cells, () => '');
+  if (m.kind === 'forge') {
+    const out = [FORK_MARK];
+    out[FORK_PRICE_LABEL] = formatBytes(dwarfPrice(dwarvesBought)).replace(UNIT_SPACE, '$1$2');
+    return padTo(out, cells, () => '');
+  }
   let name = m.name;
   for (const [re, to] of SHORTEN) name = name.replace(re, to);
   const words = name.trim().split(/\s+/);

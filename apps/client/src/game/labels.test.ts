@@ -12,6 +12,12 @@ describe('deviceLabels', () => {
   it('joins the leftover words in the last cell with spaces, so the cell can wrap them', () => {
     expect(deviceLabels('storage:8-80-kb-floppy', 2)).toEqual(['DISK', '8″ 80kB FD']);
   });
+
+  it("gives fork() ⑂ and the next dwarf's price, with no space before the unit", () => {
+    expect(deviceLabels('fork', 2)).toEqual(['⑂', '50B']);
+    expect(deviceLabels('fork', 2, 1)).toEqual(['⑂', '63B']);
+    expect(deviceLabels('fork', 2, 14)).toEqual(['⑂', '1.11kB']);
+  });
 });
 
 describe('portLabels', () => {
