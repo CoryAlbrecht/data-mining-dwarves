@@ -1,5 +1,5 @@
 import { bufferCap, dwarfPrice, getBug, getDeviceModel, portLevelColumn, secondsToDig, type Block } from '@dmd/shared';
-import { drainKey, EXIT, fillFraction, levelIn, type Dwarf, type LevelState } from '../state/world.ts';
+import { drainKey, EXIT, fillFraction, levelIn, type Dwarf, type Floater, type FloaterCell, type LevelState } from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
 import { deviceLabels, FORK_MARK_LABEL, FORK_PRICE_LABEL, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
 
@@ -16,6 +16,8 @@ export interface ViewContext {
   bytes: number;
   /** Devices whose fill is draining after a collect, by drainKey(depth, id): the level each drains from. */
   drains: ReadonlyMap<string, number>;
+  /** The Floaters on screen, oldest first. */
+  floaters: readonly Floater[];
 }
 
 /**
@@ -41,6 +43,8 @@ export interface CellView {
   bug?: true;
   /** Dig bar: the fraction (remaining / size) left of the rock; set only while a dwarf digs it. */
   digBar?: number;
+  /** The Floaters rising from this cell, oldest first; set only when there are some. */
+  floaters?: Floater[];
 }
 
 /** A stretch of whole cells, in Mine cell coordinates: row -1 is the top Wall. */
@@ -78,6 +82,18 @@ function worn(glyphs: readonly string[], remaining: number, size: number): strin
 /** Whether any dwarf in this Mine is digging a target that `hit` accepts (a cell number or EXIT). */
 const beingDug = (lvl: LevelState, ctx: ViewContext, hit: (target: number) => boolean) =>
   ctx.dwarves.some((d) => d.depth === lvl.def.depth && d.target !== null && hit(d.target));
+
+/** Same cell? Mine cells by index, Wall cells by their Wall and column. */
+const sameCell = (a: FloaterCell, b: FloaterCell) =>
+  typeof a === 'number' || typeof b === 'number' ? a === b : a.wall === b.wall && a.x === b.x;
+
+/** Give `v` the Floaters rising from `cell` of `lvl`, and let them rise out of it. */
+function addFloaters(lvl: LevelState, cell: FloaterCell, ctx: ViewContext, v: CellView): void {
+  const here = ctx.floaters.filter((f) => f.depth === lvl.def.depth && sameCell(f.cell, cell));
+  if (here.length === 0) return;
+  v.floaters = here;
+  v.classes.push('cell-floating');
+}
 
 /** How to draw Mine cell `i`. */
 export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView {
@@ -122,6 +138,7 @@ export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView
       deviceCell(lvl, b, ctx, v);
       break;
   }
+  addFloaters(lvl, i, ctx, v);
   return v;
 }
 
@@ -215,6 +232,7 @@ export function portView(lvl: LevelState, x: number, ctx: ViewContext): CellView
     classes,
   };
   if (!exit.buried) portLabel(lvl, x - def.exit.x, v);
+  addFloaters(lvl, { wall: 'top', x }, ctx, v);
   return v;
 }
 

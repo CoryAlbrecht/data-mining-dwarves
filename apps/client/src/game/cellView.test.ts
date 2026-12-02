@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bufferCap, CLOCK, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
 import { collect, dig, endDrain, produceFor } from '../state/actions.ts';
-import { deviceLevels, drainKey, drains, EXIT, levels, makeLevelState, type Dwarf, type LevelState } from '../state/world.ts';
+import { deviceLevels, drainKey, drains, EXIT, levels, makeLevelState, type Dwarf, type Floater, type LevelState } from '../state/world.ts';
 import { cellView, deviceView, portBar, portView, type ViewContext } from './cellView.ts';
 import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
 
@@ -49,7 +49,7 @@ function fixture(depth = 1): LevelDef {
   };
 }
 
-const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), ...over });
+const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), floaters: [], ...over });
 
 function dwarf(id: number, pos: number, target: number | null = null): Dwarf {
   return { id, level: 1, depth: 1, pos, target, path: [], goal: null };
@@ -487,6 +487,36 @@ describe('portView', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
     expect(portView(lvl, 1, ctx()).classes).toEqual(['wall', 'wall-port', 'wall-port-open']);
+  });
+});
+
+describe('Floaters', () => {
+  const floater = (id: number, cell: Floater['cell'], text: string, depth = 1): Floater => ({ id, depth, cell, text, ttl: 1 });
+
+  it('a Mine cell carries the Floaters over it, oldest first, and lets them rise out of it', () => {
+    const lvl = makeLevelState(fixture());
+    const fs = [floater(1, 9, '+2 chips'), floater(2, 8, 'Hold'), floater(3, 9, '−1 Lv'), floater(4, 9, 'elsewhere', 2)];
+    const v = cellView(lvl, 9, ctx({ floaters: fs }));
+    expect(v.floaters).toEqual([fs[0], fs[2]]);
+    expect(v.classes).toContain('cell-floating');
+  });
+
+  it('a cell with no Floater has none and stays clipped', () => {
+    const v = cellView(makeLevelState(fixture()), 9, ctx({ floaters: [floater(1, { wall: 'top', x: 1 }, '+180 B')] }));
+    expect(v.floaters).toBeUndefined();
+    expect(v.classes).not.toContain('cell-floating');
+  });
+
+  it("a port cell of the top Wall carries a Floater on that Wall cell, and only that one", () => {
+    const lvl = makeLevelState(fixture());
+    lvl.exit.value = { buried: false, remaining: 0 };
+    const reward = floater(1, { wall: 'top', x: 1 }, '+180 B');
+    const c = ctx({ floaters: [reward, floater(2, 1, 'Hold'), floater(3, { wall: 'top', x: 1 }, '+9 B', 2)] });
+    expect(portView(lvl, 1, c)).toMatchObject({ floaters: [reward], classes: ['wall', 'wall-port', 'wall-port-open', 'cell-floating'] });
+    expect(portView(lvl, 2, c).floaters).toBeUndefined();
+    expect(portView(lvl, 2, c).classes).not.toContain('cell-floating');
+    // Mine cell 1 sits under the port's column 1: the Wall cell's Floater is not on it.
+    expect(cellView(lvl, 1, c).floaters).toEqual([c.floaters[1]]);
   });
 });
 

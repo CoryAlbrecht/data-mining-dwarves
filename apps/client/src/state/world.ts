@@ -105,11 +105,19 @@ export const dialogSubject = signal<DialogSubject | null>(null);
 export const drag = signal<{ id: number; x: number; y: number } | null>(null);
 export const message = signal<string | null>(null);
 
+/** A cell of the top Wall, by Mine column `x`: where the port sits. */
+export interface TopWallCell {
+  wall: 'top';
+  x: number;
+}
+/** Where a Floater rises: a Mine cell by its index, or a cell of the top Wall. */
+export type FloaterCell = number | TopWallCell;
+
 /** A Floater over one cell, such as a fight's `+2 chips`, until its time runs out. */
 export interface Floater {
   id: number;
   depth: number;
-  cell: number;
+  cell: FloaterCell;
   text: string;
   /** Real seconds left on screen. */
   ttl: number;
