@@ -139,6 +139,14 @@ export function knownOverrideNames(): readonly string[] {
 }
 
 /**
+ * Every variable name the registered tunables answer to, with the code default it overrides (never
+ * an overridden value): the list `npm run tunables:env` writes into config/.env.
+ */
+export function knownOverrideDefaults(): readonly (readonly [string, number | readonly number[]])[] {
+  return [...registeredOverrideNames.entries()];
+}
+
+/**
  * Throw if `env` holds a `DMD_*` variable that names no tunable, or one whose value does not parse
  * as its tunable's type. Call it at startup, after the shared package has loaded (so every tunable
  * is registered). It only checks: the tunables keep the values they loaded with.
