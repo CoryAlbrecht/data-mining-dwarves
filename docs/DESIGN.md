@@ -409,6 +409,11 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   sent by mistake, or brings abandoned dwarves along later.
 - Devices in earlier Mines keep producing. You scroll back up to collect from them, or automate
   them.
+- **Buried port Level:** a buried Network or USB port shows its Level as a tiny number, as a
+  buried Device does, on one cell: the port cell whose column is nearest the Mine's centre line
+  (between columns 3 and 4 of the 8). When two port cells are equally near, the left one gets it.
+  Every port cell's tooltip names the Level, e.g. `Network port, Level 7: 1.2 kB of rock in the
+  way`. Once the port is dug out, the tiny Level and the tooltip's Level go.
 - **Port labels:** a buried port shows rock with no labels. Once dug out, its cells show small
   label text (like a Device's label cells) instead of the open-port glyph. Tapping it and walking
   dwarves up into it work as before. By the port's width:

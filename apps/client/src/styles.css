@@ -213,7 +213,7 @@ button { font: inherit; color: inherit; }
   pointer-events: none;
 }
 
-/* Tiny number: a bit-rock's Level, a Device's Level, a Bug's Level, a dwarf's Level. */
+/* Tiny number: a bit-rock's Level, a Device's or buried port's Level, a Bug's Level, a dwarf's Level. */
 .tiny {
   position: absolute;
   right: 1px;

@@ -328,9 +328,9 @@ describe('drains', () => {
 });
 
 describe('portView', () => {
-  it('draws a buried Network port as rock with the bytes in the way', () => {
+  it('draws a buried Network port as rock with its Level and the bytes in the way', () => {
     expect(portView(makeLevelState(fixture()), 1, ctx())).toEqual({
-      glyph: '▒', tiny: null, title: 'Network port: 240 B of rock in the way', classes: ['wall', 'wall-port'],
+      glyph: '▒', tiny: 1, title: 'Network port, Level 1: 240 B of rock in the way', classes: ['wall', 'wall-port'],
     });
   });
 
@@ -422,9 +422,65 @@ describe('portView', () => {
 
   it('titles a USB port for sneakernet', () => {
     const lvl = makeLevelState(fixture(4));
-    expect(portView(lvl, 1, ctx()).title).toBe('USB port: 240 B of rock in the way');
+    expect(portView(lvl, 1, ctx()).title).toBe('USB port, Level 1: 240 B of rock in the way');
     lvl.exit.value = { buried: false, remaining: 0 };
     expect(portView(lvl, 1, ctx()).title).toBe('USB port: walk a dwarf under it to sneakernet');
+  });
+
+  /**
+   * The fixture Mine widened to 8 columns (centre line between columns 3 and 4), with a port
+   * `width` cells wide from column `x`, on Mine `depth` (4 has a USB port).
+   */
+  function portAt(x: number, width: number, depth = 1): LevelState {
+    const def = fixture(depth);
+    def.width = 8;
+    def.exit = { ...def.exit, x, width, level: 7 };
+    return makeLevelState(def);
+  }
+  /** The tiny of each of the port's cells, left to right. */
+  const tinies = (lvl: LevelState) =>
+    Array.from({ length: lvl.def.exit.width }, (_, k) => portView(lvl, lvl.def.exit.x + k, ctx()).tiny);
+
+  it("puts a buried port's Level on its rightmost cell when it lies wholly left of centre", () => {
+    expect(tinies(portAt(0, 2))).toEqual([null, 7]);
+    expect(tinies(portAt(0, 3))).toEqual([null, null, 7]);
+  });
+
+  it("puts a buried port's Level on its leftmost cell when it lies wholly right of centre", () => {
+    expect(tinies(portAt(4, 2))).toEqual([7, null]);
+    expect(tinies(portAt(5, 3))).toEqual([7, null, null]);
+  });
+
+  it("puts a straddling buried port's Level on the cell nearest the centre, the left one on a tie", () => {
+    expect(tinies(portAt(3, 2))).toEqual([7, null]);
+    expect(tinies(portAt(2, 4))).toEqual([null, 7, null, null]);
+    expect(tinies(portAt(2, 3))).toEqual([null, 7, null]);
+    expect(tinies(portAt(3, 3))).toEqual([7, null, null]);
+  });
+
+  it("shows a buried USB port's Level the same way", () => {
+    expect(tinies(portAt(0, 2, 4))).toEqual([null, 7]);
+    expect(tinies(portAt(3, 2, 4))).toEqual([7, null]);
+  });
+
+  it("names a buried port's Level in every cell's tooltip", () => {
+    const net = portAt(3, 2);
+    expect([3, 4].map((x) => portView(net, x, ctx()).title)).toEqual([
+      'Network port, Level 7: 240 B of rock in the way',
+      'Network port, Level 7: 240 B of rock in the way',
+    ]);
+    expect(portView(portAt(3, 2, 4), 4, ctx()).title).toBe('USB port, Level 7: 240 B of rock in the way');
+  });
+
+  it('shows no Level on an open port, and its titles name none', () => {
+    const net = portAt(3, 2);
+    net.exit.value = { buried: false, remaining: 0 };
+    expect(tinies(net)).toEqual([null, null]);
+    expect(portView(net, 3, ctx()).title).toBe('Network port');
+    const usb = portAt(3, 2, 4);
+    usb.exit.value = { buried: false, remaining: 0 };
+    expect(tinies(usb)).toEqual([null, null]);
+    expect(portView(usb, 3, ctx()).title).toBe('USB port: walk a dwarf under it to sneakernet');
   });
 
   it('never blinks the port: the view takes no open dialog', () => {

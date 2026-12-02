@@ -57,6 +57,7 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
       cells.push(
         <div key={`t${x}`} className={v.classes.join(' ')} title={v.title || undefined} data-depth={depth} data-exit="" onClick={() => tapExit(depth)}>
           {v.label === undefined ? <Glyph glyph={v.glyph} /> : <PortLabelText label={v.label} />}
+          {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
           {v.corner && <span className="corner">{v.corner}</span>}
         </div>,
       );

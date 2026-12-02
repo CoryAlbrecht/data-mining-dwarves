@@ -1,4 +1,4 @@
-import { bufferCap, dwarfPrice, getBug, getDeviceModel, secondsToDig, type Block } from '@dmd/shared';
+import { bufferCap, dwarfPrice, getBug, getDeviceModel, portLevelColumn, secondsToDig, type Block } from '@dmd/shared';
 import { drainKey, EXIT, fillFraction, levelIn, type Dwarf, type LevelState } from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
 import { deviceLabels, FORK_MARK_LABEL, FORK_PRICE_LABEL, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
@@ -200,16 +200,17 @@ export function portView(lvl: LevelState, x: number, ctx: ViewContext): CellView
   const { def } = lvl;
   const g = def.theme.glyphs;
   const exit = lvl.exit.value;
-  const rubble = exit.buried ? ` ${formatBytes(exit.remaining)} of rock in the way` : '';
-  const title =
-    def.exit.kind === 'usb'
-      ? `USB port:${rubble || ' walk a dwarf under it to sneakernet'}`
-      : `Network port${rubble && `:${rubble}`}`;
+  const name = def.exit.kind === 'usb' ? 'USB port' : 'Network port';
+  const title = exit.buried
+    ? `${name}, Level ${def.exit.level}: ${formatBytes(exit.remaining)} of rock in the way`
+    : def.exit.kind === 'usb'
+      ? `${name}: walk a dwarf under it to sneakernet`
+      : name;
   const classes = ['wall', 'wall-port'];
   if (!exit.buried) classes.push('wall-port-open');
   const v: CellView = {
     glyph: exit.buried ? worn([g.portBuried, g.portBuried, g.portBuried], exit.remaining, def.exit.size) : g.portOpen,
-    tiny: null,
+    tiny: exit.buried && x === portLevelColumn(def.exit, def.width) ? def.exit.level : null,
     title,
     classes,
   };

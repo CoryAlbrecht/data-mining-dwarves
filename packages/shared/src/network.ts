@@ -72,3 +72,14 @@ export function portSpeed(port: PortState): string {
   const t = portTech(port.tech);
   return t.speeds[Math.min(port.level, t.speeds.length) - 1]!;
 }
+
+/**
+ * The port's Level cell: the Mine column of the port cell nearest the Mine's centre line, the
+ * left one when two are equally near. A buried port shows its Level there.
+ */
+export function portLevelColumn(exit: { x: number; width: number }, mineWidth: number): number {
+  // The left of the Mine's middle column(s): clamping it into the port gives the nearest cell,
+  // and a port straddling the centre line gets this column, the left of its two nearest.
+  const middle = Math.floor((mineWidth - 1) / 2);
+  return Math.min(Math.max(middle, exit.x), exit.x + exit.width - 1);
+}
