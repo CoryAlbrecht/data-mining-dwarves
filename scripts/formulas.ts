@@ -352,6 +352,7 @@ export function tables(): Table[] {
           `after more than ${CLOCK.welcomeBackSeconds / 60} min away`,
           '`CLOCK.welcomeBackSeconds` in `packages/shared/src/clock.ts`',
         ],
+        ['Device fill drain after a collect', `${CLOCK.drainMs} ms (at once under reduced motion)`, '`CLOCK.drainMs` in `packages/shared/src/clock.ts`'],
         ['Collect minimum', `${ECONOMY.minCollect} B`, '`ECONOMY.minCollect` in `packages/shared/src/devices.ts`'],
         ['Dev fast-forward', '`?speed=N` multiplies every tick, except held-key walking (real time)', '`SPEED` in `apps/client/src/state/loop.ts`'],
       ],

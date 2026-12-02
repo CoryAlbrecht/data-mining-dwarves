@@ -1,9 +1,10 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
-import { cellView, portView, type CellView, type ViewContext } from '../game/cellView.ts';
+import { CLOCK } from '@dmd/shared';
+import { cellView, deviceView, portBar, portView, type CellView, type Footprint, type ViewContext } from '../game/cellView.ts';
 import type { PortLabel } from '../game/labels.ts';
-import { tapCell, tapExit } from '../state/actions.ts';
+import { endDrain, tapCell, tapExit } from '../state/actions.ts';
 import { frame } from '../state/clock.ts';
-import { bytes, deviceLevels, dwarves, dwarvesBought, floaters, type LevelState } from '../state/world.ts';
+import { bytes, deviceLevels, drains, dwarves, dwarvesBought, floaters, type LevelState } from '../state/world.ts';
 import { DwarfToken } from './DwarfToken.tsx';
 import { Glyph } from './Glyph.tsx';
 
@@ -34,7 +35,13 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
   const { def } = lvl;
   const { width, height, depth } = def;
   const g = def.theme.glyphs;
-  const ctx: ViewContext = { dwarves: dwarves.value, deviceLevels: deviceLevels.value, dwarvesBought: dwarvesBought.value, bytes: bytes.value };
+  const ctx: ViewContext = {
+    dwarves: dwarves.value,
+    deviceLevels: deviceLevels.value,
+    dwarvesBought: dwarvesBought.value,
+    bytes: bytes.value,
+    drains: drains.value,
+  };
   const inPort = (x: number) => x >= def.exit.x && x < def.exit.x + def.exit.width;
 
   const cells: ReactNode[] = [];
@@ -50,7 +57,6 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
         <div key={`t${x}`} className={v.classes.join(' ')} title={v.title || undefined} data-depth={depth} data-exit="" onClick={() => tapExit(depth)}>
           {v.label === undefined ? <Glyph glyph={v.glyph} /> : <PortLabelText label={v.label} />}
           {v.corner && <span className="corner">{v.corner}</span>}
-          <DigBar v={v} />
         </div>,
       );
     } else {
@@ -77,11 +83,51 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
     cells.push(<Wall key={`b${x}`} glyph={glyph} className={x === def.entry ? 'wall-entry' : ''} title={x === def.entry ? 'Entry' : undefined} />);
   }
 
+  // ── What spans a whole Device or the port: fills under the cells, dig bars over them ──
+  const fills: ReactNode[] = [];
+  const bars: ReactNode[] = [];
+  const at = (f: Footprint) => footprintStyle(f, width, height);
+  def.devices.forEach((_, id) => {
+    const d = deviceView(lvl, id, ctx);
+    if (d.fill !== undefined) {
+      fills.push(
+        <div
+          key={id}
+          className={d.draining ? 'device-fill device-fill-draining' : 'device-fill'}
+          style={{ ...at(d), '--fill': d.fill, '--drain-ms': `${CLOCK.drainMs}ms` } as CSSProperties}
+          onAnimationEnd={d.draining ? () => endDrain(depth, id) : undefined}
+        />,
+      );
+    }
+    if (d.digBar !== undefined) bars.push(<DigBar key={id} at={at({ ...d, h: 1 })} fraction={d.digBar} />);
+  });
+  const port = portBar(lvl, ctx);
+  if (port) bars.push(<DigBar key="port" at={at(port)} fraction={port.digBar} />);
+
   return (
-    <div className="mine-grid" style={{ '--cols': width + 2 } as CSSProperties}>
-      {cells}
+    <div className="mine">
+      {fills}
+      <div className="mine-grid" style={{ '--cols': width + 2 } as CSSProperties}>
+        {cells}
+      </div>
+      {bars}
     </div>
   );
+}
+
+/**
+ * Where a footprint sits over the grid, as percentages of the whole grid: its Wall included, so
+ * Mine column x is grid column x + 1 and Mine row y (-1 for the top Wall) is grid row y + 1.
+ */
+function footprintStyle({ x, y, w, h }: Footprint, width: number, height: number): CSSProperties {
+  const cols = width + 2;
+  const rows = height + 2;
+  return {
+    left: `${((x + 1) / cols) * 100}%`,
+    top: `${((y + 1) / rows) * 100}%`,
+    width: `${(w / cols) * 100}%`,
+    height: `${(h / rows) * 100}%`,
+  };
 }
 
 /** One Mine cell: draws what cellView() says, or the dwarf standing on it. */
@@ -95,7 +141,6 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
       data-depth={depth}
       data-cell={i}
       className={[...v.classes, ...(labels.length ? ['cell-floating'] : [])].join(' ')}
-      style={v.fill === undefined ? undefined : ({ '--fill': v.fill } as CSSProperties)}
       title={v.title || undefined}
       onClick={() => tapCell(depth, i)}
     >
@@ -113,7 +158,7 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
           {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
         </>
       )}
-      <DigBar v={v} />
+      <CellDigBar v={v} />
       {labels.map((f, k) => (
         // Newest lowest; older labels sit above it.
         <span key={f.id} className="floater" style={{ '--stack': labels.length - 1 - k } as CSSProperties} aria-live="polite">
@@ -124,7 +169,16 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
   );
 }
 
-/** The dig bar along the top edge of a cell being dug, its width the fraction left. */
-function DigBar({ v }: { v: CellView }) {
+/** A rock's dig bar along the top edge of its cell, its width the fraction left. */
+function CellDigBar({ v }: { v: CellView }) {
   return v.digBar === undefined ? null : <span className="dig-bar" style={{ width: `${v.digBar * 100}%` }} />;
+}
+
+/** The one dig bar of a buried Device or the port: along the top of the row `at` covers, as wide as it. */
+function DigBar({ at, fraction }: { at: CSSProperties; fraction: number }) {
+  return (
+    <div className="footprint" style={at}>
+      <span className="dig-bar" style={{ width: `${fraction * 100}%` }} />
+    </div>
+  );
 }

@@ -8,6 +8,7 @@ import {
   combat,
   chipName,
   chipsToUpgrade,
+  CLOCK,
   CRON_CHIP,
   deviceRate,
   DUPLEX_CHIP,
@@ -55,6 +56,9 @@ import {
   message,
   selectedDwarf,
   dialogSubject,
+  drainKey,
+  drains,
+  fillFraction,
   floaters,
   underExit,
   type Dwarf,
@@ -765,11 +769,42 @@ export function collect(depth: number, id: number) {
   if (!lvl || amount < ECONOMY.minCollect) return;
   batch(() => {
     earn(amount);
+    startDrain(depth, id, fillFraction(lvl, id, deviceLevels.value));
     const next = lvl.buffers.value.slice();
     next[id] = 0;
     lvl.buffers.value = next;
   });
   say(`Collected ${formatBytes(amount)}.`);
+}
+
+/**
+ * The drawn drain ends the drain (endDrain, on its animationend), so the refill starts only once
+ * the fill is really empty, however late the page drew it. This timer is the backstop for a drain
+ * that's never drawn: twice the drain, so it never cuts a drawn one short.
+ */
+const BACKSTOP_DRAINS = 2;
+const drainTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/**
+ * Start Device `id`'s drain in the Mine at `depth`, from fill level `from` (0..1): called whenever
+ * its Buffer is collected, by the player or a cron job, however little was in it.
+ */
+function startDrain(depth: number, id: number, from: number) {
+  const key = drainKey(depth, id);
+  clearTimeout(drainTimers.get(key));
+  drains.value = new Map(drains.peek()).set(key, from);
+  drainTimers.set(key, setTimeout(() => endDrain(depth, id), CLOCK.drainMs * BACKSTOP_DRAINS));
+}
+
+/** End Device `id`'s drain: its fill follows the Buffer again, rising from empty. */
+export function endDrain(depth: number, id: number) {
+  const key = drainKey(depth, id);
+  clearTimeout(drainTimers.get(key));
+  drainTimers.delete(key);
+  if (!drains.peek().has(key)) return;
+  const next = new Map(drains.peek());
+  next.delete(key);
+  drains.value = next;
 }
 
 /** Spend chips to raise a Device model's Level (affects every Device of that model). */
@@ -870,6 +905,7 @@ export function produceFor(seconds: number) {
           if (full > 0) {
             earn(full * cap);
             v -= full * cap;
+            startDrain(lvl.def.depth, id, 1);
           }
         } else {
           v = Math.min(cap, v);

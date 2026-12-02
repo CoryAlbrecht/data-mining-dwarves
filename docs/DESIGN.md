@@ -89,9 +89,9 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   Device or the Network/USB port, a thin bar in the Theme's ink colour runs along the top edge of
   the cell (clear of the tiny Level number). Its width is the bytes left over the initial size, so
   it shrinks toward the left as the combined Strikes of every dwarf on it land. A buried Device
-  shows its whole fraction on every one of its cells; the port shows it on all of its Wall cells.
-  The bar goes once no dwarf is digging the cell, even half-dug; the wear glyph still shows the
-  damage.
+  has one bar, along the top edge of its top row and as wide as the whole Device; the port has
+  one bar across all of its Wall cells. The bar goes once no dwarf is digging it, even half-dug;
+  the wear glyph still shows the damage.
 - **Hardness:** the port has the hardest Level on the curve, and buried Devices have the
   second-hardest.
 - **Bugs:** 6 in every Mine, each hiding in an ordinary bit-rock picked at random: never an
@@ -133,11 +133,14 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   backdrop closes it. While it's open the game keys rest, and Escape closes only the dialog. It
   wears the Theme of the Mine it came from. The Entry has no dialog. Neither the Device nor the
   port is highlighted while its dialog is open: there's nothing more to do with it once tapped.
-- Every producing Device **fills like a tank** as its Buffer grows: the level (Buffer over its cap)
-  rises smoothly across the whole Device, bottom row first, so a cell can be partly filled. The
-  empty part is the faint Device background and the filled part a little stronger. Automated
-  Devices fill too, then empty at once when their cron job collects a full Buffer; fork()
-  produces nothing and doesn't fill.
+- Every producing Device **fills like a tank** as its Buffer grows: one level (Buffer over its
+  cap) across the whole Device, rising smoothly from the bottom row and dropping from the top, so
+  no part of the Device is ever out of step with another. The empty part is the faint Device
+  background and the filled part a little stronger. Each time a Device is collected (Collect, its
+  dialog, the E key, or a cron job emptying a full Buffer), the fill drains from where it is to
+  empty over half a second, and only then follows the Buffer again, rising from empty; what the
+  Buffer does meanwhile doesn't show until the drain ends. Reduced motion empties it at once.
+  Automated Devices fill and drain too; fork() produces nothing and doesn't fill.
 - When a Device with no cron job is **completely full**, its Collect button gives one soft pulse
   every 4 seconds. Reduced motion turns the pulse off.
 

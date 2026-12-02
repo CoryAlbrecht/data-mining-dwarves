@@ -1,5 +1,5 @@
 import { bufferCap, dwarfPrice, getBug, getDeviceModel, secondsToDig, type Block } from '@dmd/shared';
-import { EXIT, levelIn, type Dwarf, type LevelState } from '../state/world.ts';
+import { drainKey, EXIT, fillFraction, levelIn, type Dwarf, type LevelState } from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
 import { deviceLabels, FORK_PRICE_LABEL, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
 
@@ -14,11 +14,13 @@ export interface ViewContext {
   dwarvesBought: number;
   /** The player's bytes: fork()'s price label dims while they're short of it. */
   bytes: number;
+  /** Devices whose fill is draining after a collect, by drainKey(depth, id): the level each drains from. */
+  drains: ReadonlyMap<string, number>;
 }
 
 /**
- * What to draw in one Mine cell or one port cell of the top Wall. The grid renders only this:
- * glyph and corner marks, label text, Device fill and the dig bar all come from here.
+ * What to draw in one Mine cell or one port cell of the top Wall. The grid renders only this, with
+ * deviceView() and portBar() for what spans a whole Device or the whole port.
  */
 export interface CellView {
   glyph: string;
@@ -33,14 +35,38 @@ export interface CellView {
   label?: PortLabel;
   /** Small mark in the top-right corner (⇅ on a port with duplex). */
   corner?: string;
-  /** How much of this cell a producing Device's Buffer level covers, bottom up: 0..1. */
-  fill?: number;
   /** An Item lies here: the grid draws a button that picks it up (tap, click, Enter or Space). */
   item?: true;
   /** A revealed Bug is here: the grid draws a button that opens its info card. */
   bug?: true;
-  /** Dig bar: the fraction (remaining / size) left of what's being dug; set only while a dwarf digs it. */
+  /** Dig bar: the fraction (remaining / size) left of the rock; set only while a dwarf digs it. */
   digBar?: number;
+}
+
+/** A stretch of whole cells, in Mine cell coordinates: row -1 is the top Wall. */
+export interface Footprint {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** What to draw across one Device's whole footprint, over or under its cells. */
+export interface DeviceView extends Footprint {
+  /**
+   * A producing Device's Buffer level over its cap, 0..1: one level across the footprint, rising
+   * from the bottom row like a tank. While it drains, the level it drains from.
+   */
+  fill?: number;
+  /** The fill is draining to empty after a collect (over CLOCK.drainMs); Buffer changes wait. */
+  draining?: true;
+  /** A buried Device's dig bar (remaining / size), along its top row; set only while a dwarf digs it. */
+  digBar?: number;
+}
+
+/** One dig bar along the top edge of a footprint, as wide as it: the fraction left of what's being dug. */
+export interface BarView extends Footprint {
+  digBar: number;
 }
 
 /** Pick a wear glyph: untouched → nearly dug out. */
@@ -93,13 +119,13 @@ export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView
       break;
     }
     case 'device':
-      deviceCell(lvl, b, ctx, v, i);
+      deviceCell(lvl, b, ctx, v);
       break;
   }
   return v;
 }
 
-function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx: ViewContext, v: CellView, i: number): void {
+function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx: ViewContext, v: CellView): void {
   const g = lvl.def.theme.glyphs;
   const def = lvl.def.devices[b.device]!;
   const state = lvl.devices.value[b.device]!;
@@ -108,12 +134,6 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx:
     if (b.role === 'upgrade') v.tiny = def.level;
     v.title = `Buried hardware, Level ${def.level}: ${formatBytes(state.remaining)} left`;
     v.classes.push('cell-buried');
-    // The whole Device's bar shows on every one of its cells when a dwarf digs any of them.
-    const ofThisDevice = (t: number) => {
-      const c = lvl.blocks.value[t];
-      return c?.kind === 'device' && c.device === b.device;
-    };
-    if (beingDug(lvl, ctx, ofThisDevice)) v.digBar = state.remaining / def.size;
     return;
   }
   v.classes.push('cell-hardware');
@@ -121,7 +141,6 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx:
   const level = levelIn(ctx.deviceLevels, def.model);
   const buffer = lvl.buffers.value[b.device] ?? 0;
   const cap = bufferCap(model, level);
-  if (model.kind !== 'forge') v.fill = fillShare(lvl, def, i, buffer / cap);
   if (b.role === 'collect') {
     if (model.kind === 'forge') v.glyph = g.spawn;
     else {
@@ -146,13 +165,31 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx:
 }
 
 /**
- * The share of cell `i` that a Device's Buffer level covers. The level (`full`, clamped to 0..1)
- * rises across the Device's whole footprint like a tank, bottom row first, so a cell's share comes
- * from its row's place inside the Device and can be partial.
+ * How to draw Device `id` across its whole footprint: a buried Device's one dig bar while it's
+ * dug, or a producing Device's one fill level. fork() produces nothing, so it has neither.
  */
-function fillShare(lvl: LevelState, def: { y: number; h: number }, i: number, full: number): number {
-  const rowsBelow = def.y + def.h - 1 - Math.floor(i / lvl.def.width);
-  return Math.min(1, Math.max(0, full * def.h - rowsBelow));
+export function deviceView(lvl: LevelState, id: number, ctx: ViewContext): DeviceView {
+  const def = lvl.def.devices[id]!;
+  const state = lvl.devices.value[id]!;
+  const v: DeviceView = { x: def.x, y: def.y, w: def.w, h: def.h };
+  if (state.buried) {
+    const ofThisDevice = (t: number) => {
+      const c = lvl.blocks.value[t];
+      return c?.kind === 'device' && c.device === id;
+    };
+    if (beingDug(lvl, ctx, ofThisDevice)) v.digBar = state.remaining / def.size;
+    return v;
+  }
+  const model = getDeviceModel(def.model);
+  if (model.kind === 'forge') return v;
+  const from = ctx.drains.get(drainKey(lvl.def.depth, id));
+  if (from !== undefined) {
+    v.fill = from;
+    v.draining = true;
+  } else {
+    v.fill = fillFraction(lvl, id, ctx.deviceLevels);
+  }
+  return v;
 }
 
 /** How to draw the port's cell at column `x` of the top Wall (x is inside the port's stretch). */
@@ -173,9 +210,16 @@ export function portView(lvl: LevelState, x: number, ctx: ViewContext): CellView
     title,
     classes,
   };
-  if (exit.buried && beingDug(lvl, ctx, (t) => t === EXIT)) v.digBar = exit.remaining / def.exit.size;
   if (!exit.buried) portLabel(lvl, x - def.exit.x, v);
   return v;
+}
+
+/** The port's one dig bar across all of its Wall cells, while a dwarf digs it; null otherwise. */
+export function portBar(lvl: LevelState, ctx: ViewContext): BarView | null {
+  const exit = lvl.exit.value;
+  if (!exit.buried || !beingDug(lvl, ctx, (t) => t === EXIT)) return null;
+  const { x, width, size } = lvl.def.exit;
+  return { x, y: -1, w: width, h: 1, digBar: exit.remaining / size };
 }
 
 /** A dug-out port's label text (and duplex mark) for its cell `k` from the left. */
