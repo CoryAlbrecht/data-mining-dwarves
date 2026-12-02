@@ -1,7 +1,7 @@
 import { bufferCap, dwarfPrice, getBug, getDeviceModel, secondsToDig, type Block } from '@dmd/shared';
 import { drainKey, EXIT, fillFraction, levelIn, type Dwarf, type LevelState } from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
-import { deviceLabels, FORK_PRICE_LABEL, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
+import { deviceLabels, FORK_MARK_LABEL, FORK_PRICE_LABEL, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
 
 /**
  * The rest of the world a cell's look depends on, passed in so the cell-view functions stay pure.
@@ -159,7 +159,10 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx:
     const n = lvl.blocks.value.filter((c) => c.kind === 'device' && c.device === b.device && c.role === 'label').length;
     v.glyph = deviceLabels(def.model, n, ctx.dwarvesBought)[b.label] ?? '';
     v.classes.push('cell-label');
-    if (model.kind === 'forge' && b.label === FORK_PRICE_LABEL && ctx.bytes < dwarfPrice(ctx.dwarvesBought)) v.classes.push('cell-unaffordable');
+    if (model.kind === 'forge') {
+      if (b.label === FORK_MARK_LABEL) v.classes.push('cell-fork-mark');
+      if (b.label === FORK_PRICE_LABEL && ctx.bytes < dwarfPrice(ctx.dwarvesBought)) v.classes.push('cell-unaffordable');
+    }
     v.title = `${model.name}: tap for details`;
   }
 }

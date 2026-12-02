@@ -153,6 +153,8 @@ button { font: inherit; color: inherit; }
 /* A Device's label: small text that wraps at word breaks, centred, when a cell holds several words.
    The line height is in cqh, not em, so three lines fit the cell in every Theme's font size. */
 .cell-label .glyph { font-size: 34cqh; letter-spacing: -0.02em; line-height: 32cqh; text-align: center; }
+/* fork()'s ⑂ mark: one symbol, so it fills its cell like ⇧ and +, not small label text. */
+.cell-fork-mark .glyph { display: inline-block; font-size: 100cqh; line-height: 1; letter-spacing: 0; transform: scaleX(2); }
 /* fork()'s price label while the player can't afford the next dwarf. */
 .cell-hardware.cell-unaffordable { color: var(--ink-dim); }
 .cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
@@ -334,6 +336,8 @@ button { font: inherit; color: inherit; }
 .theme-crt .glyph.glyph-wide { transform: none; }
 .theme-crt .tiny, .theme-crt .cell-label .glyph { font-family: var(--crt-face), 'DMD Unifont', monospace; }
 .theme-crt .cell-label .glyph { font-size: 40cqh; }
+/* fork()'s ⑂ in the Mine cells' own face, at full cell size (see .cell-fork-mark above). */
+.theme-crt .cell-fork-mark .glyph { font-family: 'DMD Unifont', var(--crt-face), monospace; font-size: 100cqh; }
 .theme-crt .wall .glyph.port-label { font-family: var(--crt-face), 'DMD Unifont', monospace; font-size: min(40cqh, calc(180cqw / var(--chars))); }
 .theme-crt .wall .glyph.port-label-big { font-size: min(56cqh, calc(195cqw / var(--chars))); }
 .theme-crt .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(195cqw / var(--chars))); }
