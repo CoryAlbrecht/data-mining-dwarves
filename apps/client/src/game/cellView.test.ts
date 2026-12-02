@@ -190,6 +190,14 @@ describe('cellView: Devices', () => {
     for (const i of [2, 6, 7]) expect(cellView(lvl, i, ctx({ bytes: 0 })).classes).not.toContain('cell-unaffordable');
   });
 
+  it("draws fork()'s ⑂ mark big, and no other label cell", () => {
+    const fork = uncovered('fork');
+    expect(cellView(fork, 2, ctx()).classes).toContain('cell-fork-mark');
+    expect(cellView(fork, 3, ctx()).classes).not.toContain('cell-fork-mark');
+    const cpu = uncovered();
+    for (const i of [2, 3]) expect(cellView(cpu, i, ctx()).classes).not.toContain('cell-fork-mark');
+  });
+
   it("never dims a producing Device's labels", () => {
     const lvl = uncovered();
     for (const i of [2, 3]) expect(cellView(lvl, i, ctx({ bytes: 0 })).classes).not.toContain('cell-unaffordable');

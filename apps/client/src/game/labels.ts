@@ -21,8 +21,10 @@ const SHORTEN: [RegExp, string][] = [
   [UNIT_SPACE, '$1$2'],
 ];
 
-/** fork()'s mark, on its first label cell. */
+/** fork()'s mark, drawn big on its label cell FORK_MARK_LABEL. */
 const FORK_MARK = '⑂';
+/** Which of fork()'s label cells shows its ⑂ mark. */
+export const FORK_MARK_LABEL = 0;
 /** Which of fork()'s label cells shows the next dwarf's price (`50B`, `1.11kB`). */
 export const FORK_PRICE_LABEL = 1;
 
@@ -36,7 +38,8 @@ export const FORK_PRICE_LABEL = 1;
 export function deviceLabels(model: string, cells: number, dwarvesBought = 0): string[] {
   const m = getDeviceModel(model);
   if (m.kind === 'forge') {
-    const out = [FORK_MARK];
+    const out: string[] = [];
+    out[FORK_MARK_LABEL] = FORK_MARK;
     out[FORK_PRICE_LABEL] = formatBytes(dwarfPrice(dwarvesBought)).replace(UNIT_SPACE, '$1$2');
     return padTo(out, cells, () => '');
   }
