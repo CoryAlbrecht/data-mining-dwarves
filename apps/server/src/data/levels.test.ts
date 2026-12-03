@@ -50,6 +50,7 @@ const FINGERPRINTS: Record<number, string> = {
   10: '9d6ab6b4ce28ff65ce81ed5ecd7be37dd1c3725afb60d714e914350571663921',
   11: '8888a9a92dc7b326ce7429d2cc25d3fb2f96f1eb75ae604db12ef8f3179ff2d1',
   12: '83697619ff0c163c3fa6edc4b1dca6f99464101cc446562bb4a6e9c02fad4115',
+  13: '4b48255edcb178b13d325901cb64974a151d0355bd6d71a4fe32680249bfa6e6',
 };
 
 /**
@@ -286,7 +287,7 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it("Bugs: 6 in every Mine, each hiding in an ordinary bit-rock, never in the bottom 2 rows; a Bug's Level is its rock's Level, capped at 9", () => {
+  it("Bugs: 6 in every Mine, each hiding in an ordinary bit-rock, never in the bottom 3 rows; a Bug's Level is its rock's Level, capped at 9", () => {
     for (const mine of MINES) {
       expect(mine.blocks.some((b) => b.kind === 'bug')).toBe(false);
       const hidden = rocksOf(mine).filter(({ rock }) => rock.bug);
@@ -294,6 +295,8 @@ describe('Mine limits (DESIGN.md)', () => {
       for (const { rock, cell } of hidden) {
         expect(rock.encrypted).toBeFalsy();
         expect(Math.floor(cell / mine.width)).toBeLessThan(mine.height - BUG_SPAWN.clearBottom);
+        // Spec #159: Bugs hide only in the top 9 rows.
+        expect(Math.floor(cell / mine.width)).toBeLessThan(9);
         expect(rock.bug!.level).toBe(Math.min(MAX_BUG_LEVEL, rock.level));
         expect(getBug(rock.bug!.species).level).toBe(rock.bug!.level);
       }

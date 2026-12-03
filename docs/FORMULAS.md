@@ -480,7 +480,7 @@ holeChance(r) = 0.60 + (0.12 − 0.60) · (r − 1) / 10      r = row from the b
 ### Bugs
 
 Every Mine has `BUG_SPAWN.perMine = 6` Bugs, each hidden in an ordinary bit-rock: never an
-encrypted bit-rock, a Device or the port, and never in the bottom `BUG_SPAWN.clearBottom = 2`
+encrypted bit-rock, a Device or the port, and never in the bottom `BUG_SPAWN.clearBottom = 3`
 rows. The generator lays every rock first, then shuffles the eligible rocks (in cell-index order)
 and hides a Bug in the first 6. Each Bug's Level comes from its rock's Level, and its species is a
 50/50 pick between the two at that Level. Placement, species and chip all come from the Bugs' own
