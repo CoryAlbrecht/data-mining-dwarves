@@ -37,6 +37,10 @@ _Avoid_: Rock (fine in conversation), block, tile
 The spread of bit-rock Levels in a Mine: a bell curve around the Mine's median Level. The median climbs from one Mine to the next.
 _Avoid_: Base Level (a Mine has no Level)
 
+**Encrypted curve**:
+The spread of encrypted bit-rock Levels in a Mine: a bell curve like the Rock curve, around its own median, a step above the Rock curve's and climbing a little faster from Mine to Mine.
+_Avoid_: Chest curve
+
 **Encrypted bit-rock**:
 A bit-rock around or above the Mine's hardest Level that always holds a stack of chips and some bytes. It's this game's treasure chest.
 _Avoid_: Chest

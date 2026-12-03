@@ -47,6 +47,7 @@ import {
   ROCK_CURVE,
   rockLevelCounts,
   rockMedian,
+  encryptedMedian,
   rockSize,
   strikeDamage,
   byteLoot,
@@ -159,6 +160,8 @@ export function tables(): Table[] {
         ['`firstMedian`', ROCK_CURVE.firstMedian, 'Median of the very first Mine'],
         ['`perMine`', ROCK_CURVE.perMine, 'Rise per Mine within a Computer'],
         ['`handover`', ROCK_CURVE.handover, "A new Computer starts this far up the last one's first-to-last rise"],
+        ['`encryptedMedianAbove`', ROCK_CURVE.encryptedMedianAbove, "Encrypted curve's first median sits this far above `firstMedian`"],
+        ['`encryptedPerMineAbove`', ROCK_CURVE.encryptedPerMineAbove, "Encrypted curve's rise per Mine is this much more than `perMine`"],
       ],
     ),
   );
@@ -171,6 +174,17 @@ export function tables(): Table[] {
         `C${c + 1} (depths ${firstDepthOf(c)}–${lastDepth(c)})`,
         fmt3(rockMedian(firstDepthOf(c))),
         fmt3(rockMedian(lastDepth(c))),
+      ]),
+    ),
+  );
+  add(
+    'encrypted-medians',
+    table(
+      ['Computer', 'First Mine encrypted median', 'Last Mine encrypted median'],
+      range(0, 3).map((c) => [
+        `C${c + 1} (depths ${firstDepthOf(c)}–${lastDepth(c)})`,
+        fmt3(encryptedMedian(firstDepthOf(c))),
+        fmt3(encryptedMedian(lastDepth(c))),
       ]),
     ),
   );

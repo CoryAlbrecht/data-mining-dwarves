@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { cpuTier, firstDepthOf, hardwareFor, placeOf, rockMedian } from './computers.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cpuTier, encryptedMedian, firstDepthOf, hardwareFor, placeOf, rockMedian } from './computers.ts';
 
 describe('computers', () => {
   it('splits depths into computers of 4, 8, 16… levels (placeholder rule)', () => {
@@ -89,5 +89,50 @@ describe('layout rules', () => {
 
   it('widens the port with each computer, up to 4', () => {
     expect([0, 1, 2, 5].map(portWidth)).toEqual([2, 3, 4, 4]);
+  });
+});
+
+describe('Encrypted curve median', () => {
+  it('starts a Level above the Rock curve and climbs 0.35 a Mine', () => {
+    expect(encryptedMedian(1)).toBeCloseTo(4);
+    expect(encryptedMedian(4)).toBeCloseTo(5.05);
+  });
+
+  it('starts each new Computer a quarter of the way up the last one, like the Rock curve', () => {
+    // Computer 1 runs 4 → 5.05, so Computer 2 starts at 4 + 3 · 0.35 · 0.25.
+    expect(encryptedMedian(5)).toBeCloseTo(4.2625);
+  });
+
+  describe('with overrides', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+
+    /** The curves' medians at `depth`, as a process started with `env` computes them. */
+    async function mediansWith(env: Record<string, string>, depth: number) {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+      for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+      const fresh = await import('./computers.ts');
+      return { rock: fresh.rockMedian(depth), encrypted: fresh.encryptedMedian(depth) };
+    }
+
+    it('follows the Rock curve\'s first median: FIRST_MEDIAN=4.5 starts the Encrypted curve at 5.5', async () => {
+      expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1)).encrypted).toBeCloseTo(5.5);
+      // Computer 2 starts 1.5 higher too: 4.2625 + 1.5.
+      expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 5)).encrypted).toBeCloseTo(5.7625);
+    });
+
+    it('follows the Rock curve\'s per-Mine rise: PER_MINE=0.5 climbs 0.6 a Mine', async () => {
+      expect((await mediansWith({ DMD_ROCK_CURVE__PER_MINE: '0.5' }, 4)).encrypted).toBeCloseTo(5.8);
+    });
+
+    it('moves only the Encrypted curve when an …ABOVE key is set', async () => {
+      const higher = await mediansWith({ DMD_ROCK_CURVE__ENCRYPTED_MEDIAN_ABOVE: '2' }, 4);
+      expect(higher).toEqual({ rock: expect.closeTo(3.75), encrypted: expect.closeTo(6.05) });
+      const faster = await mediansWith({ DMD_ROCK_CURVE__ENCRYPTED_PER_MINE_ABOVE: '0.25' }, 4);
+      expect(faster).toEqual({ rock: expect.closeTo(3.75), encrypted: expect.closeTo(5.5) });
+    });
   });
 });

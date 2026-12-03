@@ -295,7 +295,7 @@ Mine size          = 8 wide × 12 tall
 
 ## 4. The Rock curve
 
-Source: `ROCK_CURVE` and `rockMedian` in [`computers.ts`](../packages/shared/src/computers.ts),
+Source: `ROCK_CURVE`, `rockMedian` and `encryptedMedian` in [`computers.ts`](../packages/shared/src/computers.ts),
 and `rockLevelCounts` in [`layout.ts`](../packages/shared/src/layout.ts).
 
 ### Median Level per Mine
@@ -306,6 +306,8 @@ and `rockLevelCounts` in [`layout.ts`](../packages/shared/src/layout.ts).
 | `firstMedian` | 3 | Median of the very first Mine |
 | `perMine` | 0.25 | Rise per Mine within a Computer |
 | `handover` | 0.25 | A new Computer starts this far up the last one's first-to-last rise |
+| `encryptedMedianAbove` | 1 | Encrypted curve's first median sits this far above `firstMedian` |
+| `encryptedPerMineAbove` | 0.1 | Encrypted curve's rise per Mine is this much more than `perMine` |
 
 ```
 start(0)    = 3
@@ -323,6 +325,28 @@ Computer's rise.
 | C2 (depths 5–12) | 3.188 | 4.938 |
 | C3 (depths 13–28) | 3.625 | 7.375 |
 | C4 (depths 29–60) | 4.563 | 12.313 |
+
+### Encrypted curve median
+
+The Encrypted curve (encrypted bit-rock Levels) climbs the same way, from its own first median
+and per-Mine rise. Both are offsets above the Rock curve's, so they follow any override of it;
+the handover is shared.
+
+```
+eFirst          = firstMedian + encryptedMedianAbove  = 3 + 1      = 4
+ePer            = perMine + encryptedPerMineAbove     = 0.25 + 0.1 = 0.35
+start(0)        = eFirst
+start(c+1)      = start(c) + (computerLength(c) − 1) · ePer · 0.25
+encryptedMedian = start(c) + index · ePer
+```
+
+<!-- encrypted-medians -->
+| Computer | First Mine encrypted median | Last Mine encrypted median |
+| --- | --- | --- |
+| C1 (depths 1–4) | 4 | 5.05 |
+| C2 (depths 5–12) | 4.263 | 6.713 |
+| C3 (depths 13–28) | 4.875 | 10.125 |
+| C4 (depths 29–60) | 6.188 | 17.038 |
 
 ### Level spread
 

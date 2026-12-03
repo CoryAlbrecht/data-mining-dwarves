@@ -101,7 +101,7 @@ export function hardwareFor(depth: number): DeviceModel[] {
   return devices;
 }
 
-/** How the Rock curve's median climbs (GLOSSARY.md: Rock curve). */
+/** How the Rock curve's median climbs (GLOSSARY.md: Rock curve), and the Encrypted curve's above it. */
 export const ROCK_CURVE = tunable('ROCK_CURVE', {
   /** Median Level of the very first Mine. */
   firstMedian: 3,
@@ -109,18 +109,39 @@ export const ROCK_CURVE = tunable('ROCK_CURVE', {
   perMine: 0.25,
   /** A new Computer starts this far up the previous Computer's first-to-last range. */
   handover: 0.25,
+  /** The Encrypted curve's first median sits this far above `firstMedian`. */
+  encryptedMedianAbove: 1,
+  /** The Encrypted curve rises this much faster per Mine than `perMine`. */
+  encryptedPerMineAbove: 0.1,
 } as const);
 
 /**
- * Median bit-rock Level of the Mine at `depth`. It climbs smoothly through a Computer; after
- * Sneakernet the next Computer starts a quarter of the way up the last one, since the player is
- * rebuilding from one dwarf.
+ * A curve median at `depth` that starts at `first` and climbs `perMine` a Mine through a
+ * Computer; after Sneakernet the next Computer starts `ROCK_CURVE.handover` of the way up the
+ * last one, since the player is rebuilding from one dwarf.
  */
-export function rockMedian(depth: number): number {
+function climbingMedian(depth: number, first: number, perMine: number): number {
   const { computer, index } = placeOf(depth);
-  let start = ROCK_CURVE.firstMedian;
-  for (let c = 0; c < computer; c++) start += (computerLength(c) - 1) * ROCK_CURVE.perMine * ROCK_CURVE.handover;
-  return start + index * ROCK_CURVE.perMine;
+  let start = first;
+  for (let c = 0; c < computer; c++) start += (computerLength(c) - 1) * perMine * ROCK_CURVE.handover;
+  return start + index * perMine;
+}
+
+/** Median bit-rock Level of the Mine at `depth` (GLOSSARY.md: Rock curve). */
+export function rockMedian(depth: number): number {
+  return climbingMedian(depth, ROCK_CURVE.firstMedian, ROCK_CURVE.perMine);
+}
+
+/**
+ * Median encrypted bit-rock Level of the Mine at `depth` (GLOSSARY.md: Encrypted curve): the
+ * Rock curve's shape, a step above it and climbing a little faster.
+ */
+export function encryptedMedian(depth: number): number {
+  return climbingMedian(
+    depth,
+    ROCK_CURVE.firstMedian + ROCK_CURVE.encryptedMedianAbove,
+    ROCK_CURVE.perMine + ROCK_CURVE.encryptedPerMineAbove,
+  );
 }
 
 export type { ProducingKind };
