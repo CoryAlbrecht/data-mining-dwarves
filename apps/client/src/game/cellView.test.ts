@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bufferCap, CLOCK, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
 import { collect, dig, endDrain, produceFor } from '../state/actions.ts';
-import { deviceLevels, drainKey, drains, EXIT, levels, makeLevelState, type Dwarf, type LevelState } from '../state/world.ts';
+import { deviceLevels, drainKey, drains, EXIT, levels, makeLevelState, type Dwarf, type Floater, type LevelState } from '../state/world.ts';
 import { cellView, deviceView, portBar, portView, type ViewContext } from './cellView.ts';
 import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
 
@@ -49,7 +49,7 @@ function fixture(depth = 1): LevelDef {
   };
 }
 
-const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), ...over });
+const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), floaters: [], ...over });
 
 function dwarf(id: number, pos: number, target: number | null = null): Dwarf {
   return { id, level: 1, depth: 1, pos, target, path: [], goal: null };
@@ -328,9 +328,9 @@ describe('drains', () => {
 });
 
 describe('portView', () => {
-  it('draws a buried Network port as rock with the bytes in the way', () => {
+  it('draws a buried Network port as rock with its Level and the bytes in the way', () => {
     expect(portView(makeLevelState(fixture()), 1, ctx())).toEqual({
-      glyph: '▒', tiny: null, title: 'Network port: 240 B of rock in the way', classes: ['wall', 'wall-port'],
+      glyph: '▒', tiny: 1, title: 'Network port, Level 1: 240 B of rock in the way', classes: ['wall', 'wall-port'],
     });
   });
 
@@ -422,15 +422,101 @@ describe('portView', () => {
 
   it('titles a USB port for sneakernet', () => {
     const lvl = makeLevelState(fixture(4));
-    expect(portView(lvl, 1, ctx()).title).toBe('USB port: 240 B of rock in the way');
+    expect(portView(lvl, 1, ctx()).title).toBe('USB port, Level 1: 240 B of rock in the way');
     lvl.exit.value = { buried: false, remaining: 0 };
     expect(portView(lvl, 1, ctx()).title).toBe('USB port: walk a dwarf under it to sneakernet');
+  });
+
+  /**
+   * The fixture Mine widened to 8 columns (centre line between columns 3 and 4), with a port
+   * `width` cells wide from column `x`, on Mine `depth` (4 has a USB port).
+   */
+  function portAt(x: number, width: number, depth = 1): LevelState {
+    const def = fixture(depth);
+    def.width = 8;
+    def.exit = { ...def.exit, x, width, level: 7 };
+    return makeLevelState(def);
+  }
+  /** The tiny of each of the port's cells, left to right. */
+  const tinies = (lvl: LevelState) =>
+    Array.from({ length: lvl.def.exit.width }, (_, k) => portView(lvl, lvl.def.exit.x + k, ctx()).tiny);
+
+  it("puts a buried port's Level on its rightmost cell when it lies wholly left of centre", () => {
+    expect(tinies(portAt(0, 2))).toEqual([null, 7]);
+    expect(tinies(portAt(0, 3))).toEqual([null, null, 7]);
+  });
+
+  it("puts a buried port's Level on its leftmost cell when it lies wholly right of centre", () => {
+    expect(tinies(portAt(4, 2))).toEqual([7, null]);
+    expect(tinies(portAt(5, 3))).toEqual([7, null, null]);
+  });
+
+  it("puts a straddling buried port's Level on the cell nearest the centre, the left one on a tie", () => {
+    expect(tinies(portAt(3, 2))).toEqual([7, null]);
+    expect(tinies(portAt(2, 4))).toEqual([null, 7, null, null]);
+    expect(tinies(portAt(2, 3))).toEqual([null, 7, null]);
+    expect(tinies(portAt(3, 3))).toEqual([7, null, null]);
+  });
+
+  it("shows a buried USB port's Level the same way", () => {
+    expect(tinies(portAt(0, 2, 4))).toEqual([null, 7]);
+    expect(tinies(portAt(3, 2, 4))).toEqual([7, null]);
+  });
+
+  it("names a buried port's Level in every cell's tooltip", () => {
+    const net = portAt(3, 2);
+    expect([3, 4].map((x) => portView(net, x, ctx()).title)).toEqual([
+      'Network port, Level 7: 240 B of rock in the way',
+      'Network port, Level 7: 240 B of rock in the way',
+    ]);
+    expect(portView(portAt(3, 2, 4), 4, ctx()).title).toBe('USB port, Level 7: 240 B of rock in the way');
+  });
+
+  it('shows no Level on an open port, and its titles name none', () => {
+    const net = portAt(3, 2);
+    net.exit.value = { buried: false, remaining: 0 };
+    expect(tinies(net)).toEqual([null, null]);
+    expect(portView(net, 3, ctx()).title).toBe('Network port');
+    const usb = portAt(3, 2, 4);
+    usb.exit.value = { buried: false, remaining: 0 };
+    expect(tinies(usb)).toEqual([null, null]);
+    expect(portView(usb, 3, ctx()).title).toBe('USB port: walk a dwarf under it to sneakernet');
   });
 
   it('never blinks the port: the view takes no open dialog', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
     expect(portView(lvl, 1, ctx()).classes).toEqual(['wall', 'wall-port', 'wall-port-open']);
+  });
+});
+
+describe('Floaters', () => {
+  const floater = (id: number, cell: Floater['cell'], text: string, depth = 1): Floater => ({ id, depth, cell, text, ttl: 1 });
+
+  it('a Mine cell carries the Floaters over it, oldest first, and lets them rise out of it', () => {
+    const lvl = makeLevelState(fixture());
+    const fs = [floater(1, 9, '+2 chips'), floater(2, 8, 'Hold'), floater(3, 9, '−1 Lv'), floater(4, 9, 'elsewhere', 2)];
+    const v = cellView(lvl, 9, ctx({ floaters: fs }));
+    expect(v.floaters).toEqual([fs[0], fs[2]]);
+    expect(v.classes).toContain('cell-floating');
+  });
+
+  it('a cell with no Floater has none and stays clipped', () => {
+    const v = cellView(makeLevelState(fixture()), 9, ctx({ floaters: [floater(1, { wall: 'top', x: 1 }, '+180 B')] }));
+    expect(v.floaters).toBeUndefined();
+    expect(v.classes).not.toContain('cell-floating');
+  });
+
+  it("a port cell of the top Wall carries a Floater on that Wall cell, and only that one", () => {
+    const lvl = makeLevelState(fixture());
+    lvl.exit.value = { buried: false, remaining: 0 };
+    const reward = floater(1, { wall: 'top', x: 1 }, '+180 B');
+    const c = ctx({ floaters: [reward, floater(2, 1, 'Hold'), floater(3, { wall: 'top', x: 1 }, '+9 B', 2)] });
+    expect(portView(lvl, 1, c)).toMatchObject({ floaters: [reward], classes: ['wall', 'wall-port', 'wall-port-open', 'cell-floating'] });
+    expect(portView(lvl, 2, c).floaters).toBeUndefined();
+    expect(portView(lvl, 2, c).classes).not.toContain('cell-floating');
+    // Mine cell 1 sits under the port's column 1: the Wall cell's Floater is not on it.
+    expect(cellView(lvl, 1, c).floaters).toEqual([c.floaters[1]]);
   });
 });
 

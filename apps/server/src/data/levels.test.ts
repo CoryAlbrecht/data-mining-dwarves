@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BUG_SPAWN,
   byteLoot,
@@ -26,6 +26,7 @@ import {
   portWidth,
   rockLevelCounts,
   rockMedian,
+  rockSize,
   type LevelDef,
   type LootKind,
   type ProducingKind,
@@ -48,6 +49,7 @@ const FINGERPRINTS: Record<number, string> = {
   9: 'da221104ce58f5b94e7c17cb04237e90dd0f417b11339b7d9651bc4b92e18bb2',
   10: '9d6ab6b4ce28ff65ce81ed5ecd7be37dd1c3725afb60d714e914350571663921',
   11: '8888a9a92dc7b326ce7429d2cc25d3fb2f96f1eb75ae604db12ef8f3179ff2d1',
+  12: '83697619ff0c163c3fa6edc4b1dca6f99464101cc446562bb4a6e9c02fad4115',
 };
 
 /**
@@ -112,6 +114,37 @@ describe('generateLevel', () => {
   });
 });
 
+describe('generateLevel under a multiRock override', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  /** The shared package and the generator loaded afresh, as a server start does, with `env` set. */
+  async function serverStart(env: Record<string, string>) {
+    vi.resetModules();
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    const shared = await import('@dmd/shared');
+    const { generateLevel } = await import('./levels.ts');
+    return { shared, generateLevel };
+  }
+
+  it('gives buried Devices and the port a full rock Size per cell at multiRock 1, under a new Mine identity', async () => {
+    const plain = await serverStart({});
+    const tuned = await serverStart({ DMD_LAYOUT__MULTI_ROCK: '1' });
+    expect(tuned.shared.LAYOUT.multiRock).toBe(1);
+    expect(tuned.shared.MINE_ID).not.toBe(plain.shared.MINE_ID);
+    for (const depth of [1, 12, 40]) {
+      const mine = tuned.generateLevel(depth);
+      const [hardest, second = hardest] = curveLevels(mine);
+      const buried = mine.devices.filter((d) => d.buried);
+      expect(buried.length).toBeGreaterThan(0);
+      for (const d of buried) expect(d.size).toBe(Math.round(rockSize(second!) * (d.w * d.h)));
+      expect(mine.exit.size).toBe(Math.round(rockSize(hardest!) * mine.exit.width));
+    }
+  });
+});
+
 /** DESIGN.md's limits: each holds in every Mine of the sample, bounds read from the tunables. */
 describe('Mine limits (DESIGN.md)', () => {
   it("Byte loot comes mainly from the rock's Level: 120 B for a Level 1 bytes rock on the first Mine, ×1.5 for each Level above that, and ×1.1 for every Mine after the first", () => {
@@ -156,6 +189,18 @@ describe('Mine limits (DESIGN.md)', () => {
       const buried = mine.devices.filter((d) => d.buried);
       expect(buried.length).toBeGreaterThan(0);
       for (const d of buried) expect(d.level).toBe(second);
+    }
+  });
+
+  it("Size: a buried Device's Size is `multiRock` of its Footprint's rock Sizes at its Level, and the port's is `multiRock` of its width's rock Sizes at its Level", () => {
+    expect(BY_COMPUTER.length).toBeGreaterThanOrEqual(3);
+    for (const mine of MINES) {
+      const [hardest, second = hardest] = curveLevels(mine);
+      const { w, h } = deviceFootprint(mine.computer);
+      for (const d of mine.devices.filter((d) => d.buried)) {
+        expect(d.size).toBe(Math.round(rockSize(second!) * (w * h) * LAYOUT.multiRock));
+      }
+      expect(mine.exit.size).toBe(Math.round(rockSize(hardest!) * portWidth(mine.computer) * LAYOUT.multiRock));
     }
   });
 

@@ -30,7 +30,7 @@ _Avoid_: Style, level type
 ## Things in a Mine
 
 **Bit-rock**:
-A cell of solid data that dwarves dig away. It has a Level and a size in bytes, and holds loot.
+A cell of solid data that dwarves dig away. It has a Level and a Size, and holds loot.
 _Avoid_: Rock (fine in conversation), block, tile
 
 **Rock curve**:
@@ -50,8 +50,20 @@ An empty cell. Some Mines start with holes, and digging out a bit-rock leaves on
 _Avoid_: Gap, cave
 
 **Strike**:
-One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the size of the bit-rock, Device or port it's digging; higher-Level dwarves knock off more.
+One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the Size of the bit-rock, Device or port it's digging; higher-Level dwarves knock off more.
 _Avoid_: Hit, tick
+
+**Size**:
+How many bytes a bit-rock, buried Device or port holds before it's dug out. Strikes knock it down; a harder Level or a bigger Footprint means a bigger Size.
+_Avoid_: HP, hardness
+
+**Footprint**:
+The cells a Device or port covers, such as a Device's 2×2 or a port's 3 cells of Wall.
+_Avoid_: Size (that's bytes)
+
+**Multi-rock**:
+A buried Device or a Network/USB port, treated as one mass of bit-rock as big as its Footprint. Its Size, and the bytes paid for uncovering it, are `multiRock` of what its cells would be as separate bit-rocks of its Level.
+_Avoid_: Big rock, boulder
 
 **Item**:
 Loot (bytes, or one or more of a chip) left lying in a cell after its bit-rock breaks, until the player taps it or walks a dwarf onto it.
@@ -154,6 +166,10 @@ Crediting Time away in one go, by the live rules one break at a time rather than
 **Update**:
 A newer build of the game taking the place of the one the player has open. It is applied at a resume, when the player taps its notice, or at once when the Mines were remodelled; it never interrupts play unasked.
 _Avoid_: Upgrade (that's for Devices and dwarves), refresh, patch
+
+**Floater**:
+Short text that rises from a cell and fades, showing what just happened there, such as a Bug's `+3 chips`.
+_Avoid_: Popup, toast, floating label
 
 ## Tuning
 

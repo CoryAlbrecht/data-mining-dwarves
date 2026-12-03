@@ -105,16 +105,24 @@ export const dialogSubject = signal<DialogSubject | null>(null);
 export const drag = signal<{ id: number; x: number; y: number } | null>(null);
 export const message = signal<string | null>(null);
 
-/** A floating label over one cell, such as a fight's `+2 chips`, until its time runs out. */
+/** A cell of the top Wall, by Mine column `x`: where the port sits. */
+export interface TopWallCell {
+  wall: 'top';
+  x: number;
+}
+/** Where a Floater rises: a Mine cell by its index, or a cell of the top Wall. */
+export type FloaterCell = number | TopWallCell;
+
+/** A Floater over one cell, such as a fight's `+2 chips`, until its time runs out. */
 export interface Floater {
   id: number;
   depth: number;
-  cell: number;
+  cell: FloaterCell;
   text: string;
   /** Real seconds left on screen. */
   ttl: number;
 }
-/** The floating labels on screen, oldest first. */
+/** The Floaters on screen, oldest first. */
 export const floaters = signal<Floater[]>([]);
 /**
  * Devices whose fill is draining after a collect, by drainKey(depth, id), each with the fill level
@@ -137,12 +145,16 @@ export interface AwaySummary {
   capped: boolean;
   /** Bytes cron jobs collected. */
   cronBytes: number;
+  /** Bytes paid for uncovering Devices and opening ports. */
+  uncoverBytes: number;
   /** Bytes waiting in Buffers now. */
   bufferedBytes: number;
   rocksBroken: number;
   /** Items lying on the floor now. */
   itemsOnFloor: number;
   devicesUncovered: number;
+  /** Network and USB ports opened. */
+  portsOpened: number;
 }
 /** The welcome-back summary on screen, if any. */
 export const welcomeBack = signal<AwaySummary | null>(null);

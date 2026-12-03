@@ -39,8 +39,8 @@ To try other numbers without editing code, set an env override and restart `npm 
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
   The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`,
-  `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and
-  `UPDATES`. Only each kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new
+  `FLOATER`, `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE`
+  and `UPDATES`. Only each kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new
   one is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
   `tunables.test.ts` fails when they differ.
@@ -367,18 +367,34 @@ Example spreads for a Mine of 60 rocks (Level: count):
 
 ### Hardness of Devices and ports
 
+A buried Device and the Network/USB port are each a multi-rock: a mass of bit-rock as big as its
+Footprint, holding `multiRock` of the bytes its cells would hold as separate bit-rocks of its Level.
+
 ```
 hardest = the highest Level on the curve,  second = the next one down (or hardest if only one)
 
-buried Device:  Level = second,   size = buriedDeviceSize = rockSize(second) · ceil(w·h / 2)
-port / USB:     Level = hardest,  size = portSize        = rockSize(hardest) · portWidth(c)
+buried Device:  Level = second,   Size = buriedDeviceSize = round(rockSize(second) · w·h · multiRock)
+port / USB:     Level = hardest,  Size = portSize        = round(rockSize(hardest) · portWidth(c) · multiRock)
 ```
 
-Source: `buriedDeviceSize`, `portSize` and `LAYOUT.deviceCellsPerRock` in
-[`layout.ts`](../packages/shared/src/layout.ts).
+Source: `buriedDeviceSize`, `portSize` and `LAYOUT.multiRock` in
+[`layout.ts`](../packages/shared/src/layout.ts). Dig time follows from Size through
+`secondsToDig`, as for a bit-rock.
 
-Bigger masses hold proportionally more bytes because more dwarves can dig them at once. For
-example, a C1 Device (2×2) is 2 rocks' worth, a C3 Device (3×3) is 5, and a C3 port is 4.
+<!-- multi-rock -->
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `multiRock` | 0.75 | Share of its cells' rock Sizes a buried Device or port holds |
+
+Bigger masses hold more bytes because more dwarves can dig them at once. For example, a C1 Device
+(2×2) is 3 rocks' worth, a C3 Device (3×3) is 6.75, and a C3 port is 3:
+
+<!-- multi-rock-sizes -->
+| Computer | Device Footprint | Device rocks' worth | Port width | Port rocks' worth |
+| --- | --- | --- | --- | --- |
+| C1 | 2×2 | 3 | 2 | 1.5 |
+| C2 | 2×3 | 4.5 | 3 | 2.25 |
+| C3 on | 3×3 | 6.75 | 4 | 3 |
 
 ---
 
@@ -397,7 +413,7 @@ portSeed  = seed XOR 0x9E3779B9
 ```
 
 The port has its own stream, so retuning the generator never moves it. Any change to what a depth
-generates must bump `GENERATOR_VERSION` (now 9), because browsers and the service worker cache
+generates must bump `GENERATOR_VERSION` (now 12), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`apps/server/src/data/levels.test.ts`) over depths 1–200 fails until it does.
 
@@ -547,6 +563,30 @@ every bytes rock of one Level in one Mine holds the same bytes.
 | L12 | 10,380 | 13,815 | 15,197 | 29,615 | 32,576 | 136,078 | 2,873,118 |
 
 Byte loot depends mainly on the **rock's Level**, with a gentle rise with **depth**.
+
+**Uncovering a multi-rock** pays bytes, no chips, straight into the player's bytes: `multiRock`
+of what its cells would pay as separate bytes bit-rocks of its Level (§4 "Hardness of Devices and
+ports").
+
+```
+multiRockReward(L, cells, depth) = round(byteLoot(L, depth) · cells · multiRock)
+
+buried Device:  L = its Level,  cells = w·h
+port / USB:     L = its Level,  cells = portWidth(c)
+```
+
+Source: `multiRockReward` in [`loot.ts`](../packages/shared/src/loot.ts). The client works it
+out from the Mine definition when the Device is uncovered or the port opened, so it pays in Mines
+cached under an older generator too. fork() is never buried, so it never pays. A port pays as a
+row of `portWidth(c)` cells (§4). By Footprint, at the default
+`multiRock` (0.75):
+
+<!-- uncover-reward -->
+| Footprint | Computer | Bytes rocks' worth | L5, depth 5 | L9, depth 13 | L12, depth 28 |
+| --- | --- | --- | --- | --- | --- |
+| 2×2 | C1 | 3 | 2,667 | 28,956 | 408,234 |
+| 2×3 | C2 | 4.5 | 4,001 | 43,434 | 612,351 |
+| 3×3 | C3 on | 6.75 | 6,001 | 65,151 | 918,527 |
 
 ### Chip stacks
 
@@ -751,6 +791,8 @@ The next Computer's Rock curve starts at the handover median (§4), and its hard
 | Time away credited at once | at most 12 h | `CLOCK.maxOfflineSeconds` in `packages/shared/src/clock.ts` |
 | Welcome-back summary | after more than 10 min away | `CLOCK.welcomeBackSeconds` in `packages/shared/src/clock.ts` |
 | Device fill drain after a collect | 500 ms (at once under reduced motion) | `CLOCK.drainMs` in `packages/shared/src/clock.ts` |
+| Floater on screen | 1.5 s | `FLOATER.seconds` in `packages/shared/src/floater.ts` |
+| Floater rise while on screen | 0.3 of a cell's height | `FLOATER.riseCells` in `packages/shared/src/floater.ts` |
 | Collect minimum | 0.5 B | `ECONOMY.minCollect` in `packages/shared/src/devices.ts` |
 | Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time) | `SPEED` in `apps/client/src/state/loop.ts` |
 
@@ -907,5 +949,5 @@ Odds of each result by the attacker's Level lead, from every roll (`combatOdds`)
 | +3 | 87.3% | 12.3% | 0.4% |
 | +4 | 91.9% | 8.1% | 0.1% |
 
-A floating label shows each result for `FLOATER_SECONDS = 1.5` real seconds (a display constant in
-`actions.ts`, not a rule).
+A Floater shows each result for `FLOATER.seconds` real seconds (a display tunable, not a rule;
+see §10).

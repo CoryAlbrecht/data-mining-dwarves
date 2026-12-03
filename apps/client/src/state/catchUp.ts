@@ -2,7 +2,7 @@ import { batch } from '@preact/signals-react';
 import { CLOCK, DIG_CURVE, strikeDamage, strikesToDig } from '@dmd/shared';
 import { dig, produceFor } from './actions.ts';
 import { chooseTargets, digKey, remainingOf } from './targets.ts';
-import { bytes, dwarves, EXIT, levelAt, levels, welcomeBack, type AwaySummary, type LevelState } from './world.ts';
+import { bytes, dwarves, EXIT, floaters, levelAt, levels, welcomeBack, type AwaySummary, type LevelState } from './world.ts';
 
 /** One thing being dug, and everyone striking it. */
 interface DigJob {
@@ -50,7 +50,8 @@ function waiting(): { items: number; buffered: number } {
  * Dwarves keep striking their targets; dwarves on the same rock add up. When something breaks,
  * each freed dwarf starts on the next adjacent thing in its Level's order, or stands idle. Nobody
  * walks, nothing is picked up, and Bugs don't change. Devices produce throughout, a Device
- * uncovered on the way from the moment it was uncovered.
+ * uncovered on the way from the moment it was uncovered. A Device uncovered or a port opened pays
+ * its reward as live, but without a Floater: the summary reports the bytes.
  *
  * Returns what happened. A long enough absence also opens the welcome-back summary. Like tick(),
  * this is part of the game clock (state/loop.ts calls it), so it writes game state directly.
@@ -61,6 +62,11 @@ export function catchUp(seconds: number): AwaySummary {
   const before = bytes.peek();
   let rocksBroken = 0;
   let devicesUncovered = 0;
+  let portsOpened = 0;
+  /** Bytes paid for uncovering Devices and opening ports: not from cron jobs. */
+  let uncoverBytes = 0;
+  // The summary reports the uncover rewards, so the Floaters they spawn go; earlier ones stay.
+  const floatersBefore = floaters.peek();
 
   batch(() => {
     let strikesLeft = Math.floor(credited / DIG_CURVE.strikeSeconds);
@@ -75,26 +81,28 @@ export function catchUp(seconds: number): AwaySummary {
       produced += step * DIG_CURVE.strikeSeconds;
       for (const job of jobs) {
         const breaks = job.strikes <= step;
-        if (breaks && job.target !== EXIT) {
-          if (job.lvl.blocks.value[job.target]?.kind === 'rock') rocksBroken++;
-          else devicesUncovered++;
-        }
-        dig(job.lvl, job.target, step * job.damage);
+        if (breaks && job.target === EXIT) portsOpened++;
+        else if (breaks && job.lvl.blocks.value[job.target]?.kind === 'rock') rocksBroken++;
+        else if (breaks) devicesUncovered++;
+        uncoverBytes += dig(job.lvl, job.target, step * job.damage);
       }
       strikesLeft -= step;
     }
     produceFor(credited - produced);
+    if (floaters.peek() !== floatersBefore) floaters.value = floatersBefore;
   });
 
   const { items, buffered } = waiting();
   const summary: AwaySummary = {
     seconds: credited,
     capped: away > CLOCK.maxOfflineSeconds,
-    cronBytes: bytes.peek() - before,
+    cronBytes: bytes.peek() - before - uncoverBytes,
+    uncoverBytes,
     bufferedBytes: buffered,
     rocksBroken,
     itemsOnFloor: items,
     devicesUncovered,
+    portsOpened,
   };
   if (away > CLOCK.welcomeBackSeconds) welcomeBack.value = mergeAwaySummaries(welcomeBack.peek(), summary);
   return summary;
@@ -108,7 +116,9 @@ function mergeAwaySummaries(open: AwaySummary | null, next: AwaySummary): AwaySu
     seconds: open.seconds + next.seconds,
     capped: open.capped || next.capped,
     cronBytes: open.cronBytes + next.cronBytes,
+    uncoverBytes: open.uncoverBytes + next.uncoverBytes,
     rocksBroken: open.rocksBroken + next.rocksBroken,
     devicesUncovered: open.devicesUncovered + next.devicesUncovered,
+    portsOpened: open.portsOpened + next.portsOpened,
   };
 }

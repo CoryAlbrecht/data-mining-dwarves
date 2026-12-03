@@ -17,10 +17,12 @@ export function awayHeading(s: AwaySummary): string {
 export function awayLines(s: AwaySummary): string[] {
   const lines: string[] = [];
   if (s.cronBytes > 0) lines.push(`Cron jobs collected ${formatBytes(s.cronBytes)}.`);
+  if (s.uncoverBytes > 0) lines.push(`Uncovering hardware paid ${formatBytes(s.uncoverBytes)}.`);
   if (s.bufferedBytes > 0) lines.push(`${formatBytes(s.bufferedBytes)} waiting in Buffers.`);
   if (s.rocksBroken > 0) lines.push(`${plural(s.rocksBroken, 'bit-rock', 'bit-rocks')} broken.`);
   if (s.itemsOnFloor > 0) lines.push(`${plural(s.itemsOnFloor, 'Item', 'Items')} waiting on the floor.`);
   if (s.devicesUncovered > 0) lines.push(`${plural(s.devicesUncovered, 'Device', 'Devices')} uncovered.`);
+  if (s.portsOpened > 0) lines.push(`${plural(s.portsOpened, 'port', 'ports')} opened.`);
   if (lines.length === 0) lines.push('All quiet in the mines. No packets lost, none found.');
   if (s.capped) {
     lines.push(`Your dwarves clocked out after ${formatDuration(CLOCK.maxOfflineSeconds)}. Even data miners need sleep.`);

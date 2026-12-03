@@ -14,15 +14,18 @@ import {
   DUPLEX_CHIP,
   dwarfPrice,
   ECONOMY,
+  FLOATER,
   FORGE_ID,
   getBug,
   getDeviceModel,
   isRevealedBug,
   mineChipPool,
+  multiRockReward,
   neighbor,
   neighbors,
   nextPortTech,
   portCapacity,
+  portLevelColumn,
   portTech,
   type Block,
   type BugAttack,
@@ -63,6 +66,7 @@ import {
   floaters,
   underExit,
   type Dwarf,
+  type FloaterCell,
   type LevelState,
   welcomeBack,
 } from './world.ts';
@@ -210,27 +214,32 @@ function revealBug(bug: HiddenBug, loot: Loot): Block {
 /**
  * Remove `amount` bytes from what's being mined: a rock cell, a buried Device (via any of its
  * cells), or EXIT (the port). Breaking a rock leaves its loot as an item, under the Bug if one hid
- * in it; a Device or port is uncovered all at once.
+ * in it; a Device or port is uncovered all at once. Returns the bytes an uncovering paid (0 if
+ * nothing was uncovered).
  */
-export function dig(lvl: LevelState, target: number, amount: number) {
-  batch(() => {
+export function dig(lvl: LevelState, target: number, amount: number): number {
+  return batch(() => {
     if (target === EXIT) {
       const exit = lvl.exit.value;
-      if (!exit.buried) return;
+      if (!exit.buried) return 0;
       const remaining = exit.remaining - amount;
       if (remaining > 1e-9) {
         lvl.exit.value = { ...exit, remaining };
-        return;
+        return 0;
       }
       lvl.exit.value = { buried: false, remaining: 0 };
       freeDiggers(lvl, (t) => t === EXIT);
-      if (lvl.def.exit.kind === 'port') {
-        say('Broke through to the network port! Walk a dwarf up into it to reach the next Mine.');
+      const { exit: port, width } = lvl.def;
+      // Paid here, as the port opens: a USB port's bytes are in hand before any Sneakernet.
+      const reward = payMultiRock(lvl, port.level, port.width, { wall: 'top', x: portLevelColumn(port, width) });
+      const paid = `+${formatBytes(reward)}`;
+      if (port.kind === 'port') {
+        say(`Broke through to the network port! ${paid} Walk a dwarf up into it to reach the next Mine.`);
         void loadLevel(lvl.def.depth + 1);
       } else {
-        say('Broke through to a USB port! A dwarf standing under it can take the sneakernet to a new computer.');
+        say(`Broke through to a USB port! ${paid} A dwarf standing under it can take the sneakernet to a new computer.`);
       }
-      return;
+      return reward;
     }
     const b = lvl.blocks.value[target];
     if (b?.kind === 'rock') {
@@ -242,26 +251,46 @@ export function dig(lvl: LevelState, target: number, amount: number) {
         freeDiggers(lvl, (t) => t === target);
         if (b.bug) say(`A ${getBug(b.bug.species).name} crawls out of the rubble, stunned!`);
       }
-      return;
+      return 0;
     }
-    if (b?.kind === 'device') {
-      const id = b.device;
-      const state = lvl.devices.value[id];
-      if (!state?.buried) return;
-      const next = lvl.devices.value.slice();
-      const remaining = state.remaining - amount;
-      next[id] = remaining > 1e-9 ? { buried: true, remaining } : { buried: false, remaining: 0 };
-      lvl.devices.value = next;
-      if (remaining <= 1e-9) {
-        const blocks = lvl.blocks.value;
-        freeDiggers(lvl, (t) => t !== EXIT && blocks[t]?.kind === 'device' && (blocks[t] as { device: number }).device === id);
-        const model = deviceDef(lvl, id).model;
-        if (!deviceLevels.value[model]) deviceLevels.value = { ...deviceLevels.value, [model]: 1 };
-        const m = getDeviceModel(model);
-        say(`Uncovered: ${m.name}! ${m.pun}`);
-      }
-    }
+    if (b?.kind !== 'device') return 0;
+    const id = b.device;
+    const state = lvl.devices.value[id];
+    if (!state?.buried) return 0;
+    const next = lvl.devices.value.slice();
+    const remaining = state.remaining - amount;
+    next[id] = remaining > 1e-9 ? { buried: true, remaining } : { buried: false, remaining: 0 };
+    lvl.devices.value = next;
+    if (remaining > 1e-9) return 0;
+    const blocks = lvl.blocks.value;
+    freeDiggers(lvl, (t) => t !== EXIT && blocks[t]?.kind === 'device' && (blocks[t] as { device: number }).device === id);
+    const { model, level, w, h } = deviceDef(lvl, id);
+    if (!deviceLevels.value[model]) deviceLevels.value = { ...deviceLevels.value, [model]: 1 };
+    const m = getDeviceModel(model);
+    const reward = payMultiRock(lvl, level, w * h, upgradeCell(lvl, id));
+    say(`Uncovered: ${m.name}! +${formatBytes(reward)} ${m.pun}`);
+    return reward;
   });
+}
+
+/**
+ * Pay for uncovering a multi-rock (DESIGN.md "Devices in the Mine", "Network port and the Chain") of Level `level` and `cells`
+ * cells in `lvl`: its multiRockReward goes straight into the bytes, with no chips, and a Floater
+ * shows it on `cell`, the multi-rock's Level cell. Returns the bytes paid.
+ */
+function payMultiRock(lvl: LevelState, level: number, cells: number, cell: FloaterCell): number {
+  const reward = multiRockReward(level, cells, lvl.def.depth);
+  earn(reward);
+  float(lvl.def.depth, cell, `+${formatBytes(reward)}`);
+  return reward;
+}
+
+/** Device `id`'s upgrade (⇧) cell, where its tiny Level shows while buried; its first cell if it has none. */
+function upgradeCell(lvl: LevelState, id: number): number {
+  const i = lvl.blocks.value.findIndex((b) => b.kind === 'device' && b.device === id && b.role === 'upgrade');
+  if (i >= 0) return i;
+  const { x, y } = lvl.def.devices[id]!;
+  return y * lvl.def.width + x;
 }
 
 // ── Moving dwarves ────────────────────────────────────────────────────────────
@@ -624,16 +653,14 @@ export function takeFought(id: number): boolean {
   return fought.delete(id);
 }
 
-/** Real seconds a floating label stays on screen (styles.css times its float to match). */
-export const FLOATER_SECONDS = 1.5;
 let nextFloater = 1;
 
-/** Float `text` over a cell of the Mine at `depth`. */
-function float(depth: number, cell: number, text: string) {
-  floaters.value = [...floaters.value, { id: nextFloater++, depth, cell, text, ttl: FLOATER_SECONDS }];
+/** Float `text` over a cell of the Mine at `depth`: a Floater, for FLOATER.seconds. */
+function float(depth: number, cell: FloaterCell, text: string) {
+  floaters.value = [...floaters.value, { id: nextFloater++, depth, cell, text, ttl: FLOATER.seconds }];
 }
 
-/** Let `realDt` real seconds pass for the floating labels; the expired ones go. */
+/** Let `realDt` real seconds pass for the Floaters; the expired ones go. */
 export function ageFloaters(realDt: number) {
   if (floaters.value.length === 0) return;
   floaters.value = floaters.value.map((f) => ({ ...f, ttl: f.ttl - realDt })).filter((f) => f.ttl > 1e-9);

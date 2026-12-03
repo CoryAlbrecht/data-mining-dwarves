@@ -20,6 +20,7 @@ import {
   PACING_TARGETS,
   dwarfPrice,
   ECONOMY,
+  FLOATER,
   encryptedChipCount,
   encryptedLevel,
   firstDepthOf,
@@ -29,6 +30,12 @@ import {
   HARDWARE_PACE,
   MAX_BUG_LEVEL,
   holeChance,
+  LAYOUT,
+  buriedDeviceSize,
+  multiRockReward,
+  deviceFootprint,
+  portSize,
+  portWidth,
   ladder,
   LOOT,
   MINE_HEIGHT,
@@ -65,6 +72,10 @@ function table(header: (string | number)[], rows: (string | number)[][]): string
 function wide<T>(label: string, xs: T[], head: (x: T) => string | number, rows: [string, (x: T) => string | number][]) {
   return table([label, ...xs.map(head)], rows.map(([name, f]) => [name, ...xs.map(f)]));
 }
+
+/** Each Computer whose Device Footprint differs (C1, C2, then C3 on), with its label and Footprint. */
+const footprintComputers = () =>
+  range(0, 2).map((c) => ({ c, label: c === 2 ? 'C3 on' : `C${c + 1}`, ...deviceFootprint(c) }));
 
 const KINDS: ProducingKind[] = ['cpu', 'dram', 'storage', 'vram'];
 const KIND_NAME: Record<ProducingKind, string> = { cpu: 'CPU', dram: 'DRAM', storage: 'Storage', vram: 'VRAM' };
@@ -176,6 +187,29 @@ export function tables(): Table[] {
     ),
   );
 
+  add(
+    'multi-rock',
+    table(
+      ['Constant', 'Value', 'Meaning'],
+      [['`multiRock`', LAYOUT.multiRock, "Share of its cells' rock Sizes a buried Device or port holds"]],
+    ),
+  );
+  // Rocks' worth: a multi-rock's Size over one rock's, at a Level big enough that rounding vanishes.
+  const worth = (size: number) => fmt(size / rockSize(20));
+  add(
+    'multi-rock-sizes',
+    table(
+      ['Computer', 'Device Footprint', "Device rocks' worth", 'Port width', "Port rocks' worth"],
+      footprintComputers().map(({ c, label, w, h }) => [
+        label,
+        `${w}×${h}`,
+        worth(buriedDeviceSize(20, w, h)),
+        portWidth(c),
+        worth(portSize(20, portWidth(c))),
+      ]),
+    ),
+  );
+
   // ── 5. Generation ──
   add(
     'holes',
@@ -230,6 +264,21 @@ export function tables(): Table[] {
       [1, 4, 5, 12, 13, 28, 60],
       String,
       [1, 3, 5, 7, 9, 12].map((r): [string, (d: number) => string] => [`L${r}`, (d) => fmt(byteLoot(r, d))]),
+    ),
+  );
+  // Rocks' worth: an uncover reward over one bytes rock's loot, at a Level where rounding vanishes.
+  const lootWorth = (cells: number) => fmt(multiRockReward(20, cells, 1) / byteLoot(20, 1));
+  const rewardAt: [number, number][] = [[5, 5], [9, 13], [12, 28]];
+  add(
+    'uncover-reward',
+    table(
+      ['Footprint', 'Computer', "Bytes rocks' worth", ...rewardAt.map(([r, d]) => `L${r}, depth ${d}`)],
+      footprintComputers().map(({ label, w, h }) => [
+        `${w}×${h}`,
+        label,
+        lootWorth(w * h),
+        ...rewardAt.map(([r, d]) => fmt(multiRockReward(r, w * h, d))),
+      ]),
     ),
   );
   const { levelsPerChip } = LOOT;
@@ -361,6 +410,12 @@ export function tables(): Table[] {
           '`CLOCK.welcomeBackSeconds` in `packages/shared/src/clock.ts`',
         ],
         ['Device fill drain after a collect', `${CLOCK.drainMs} ms (at once under reduced motion)`, '`CLOCK.drainMs` in `packages/shared/src/clock.ts`'],
+        ['Floater on screen', `${FLOATER.seconds} s`, '`FLOATER.seconds` in `packages/shared/src/floater.ts`'],
+        [
+          'Floater rise while on screen',
+          `${FLOATER.riseCells} of a cell's height`,
+          '`FLOATER.riseCells` in `packages/shared/src/floater.ts`',
+        ],
         ['Collect minimum', `${ECONOMY.minCollect} B`, '`ECONOMY.minCollect` in `packages/shared/src/devices.ts`'],
         ['Dev fast-forward', '`?speed=N` multiplies every tick, except held-key walking (real time)', '`SPEED` in `apps/client/src/state/loop.ts`'],
       ],

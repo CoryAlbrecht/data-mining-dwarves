@@ -97,6 +97,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   the wear glyph still shows the damage.
 - **Hardness:** the port has the hardest Level on the curve, and buried Devices have the
   second-hardest.
+- **Size:** a buried Device's Size is `multiRock` of its Footprint's rock Sizes at its Level, and
+  the port's is `multiRock` of its width's rock Sizes at its Level (FORMULAS.md §4).
 - **Bugs:** 6 in every Mine, each hiding in an ordinary bit-rock picked at random: never an
   encrypted bit-rock, a Device or the port, and never in the bottom 2 rows. A hidden Bug is
   invisible: its rock looks and digs like any other. When the rock breaks, the Bug appears in
@@ -121,6 +123,12 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   pay.
 - A buried Device is one mass. Any dwarf next to any of its cells digs it, and it's uncovered all
   at once. Uncovered Devices are **solid**: dwarves walk around them.
+- **Uncovering pays bytes.** The strike that uncovers a buried Device pays bytes straight into
+  your bytes, no chips: `multiRock` (0.75) of what its Footprint's cells would pay as bytes
+  bit-rocks of its Level at that depth (FORMULAS.md §6). A **Floater** with the amount rises from
+  its upgrade (`⇧`) cell, where its tiny Level was, and the ticker reads
+  `Uncovered: <name>! +<bytes> <pun>`. It pays in Mines cached before this rule too. fork() is never
+  buried, so it never pays.
 - **Cells:**
   - The **Collect button** (`⇩`; `+` on fork() for "buy a dwarf") and the **upgrade** spot (`⇧`,
     with the Level as a tiny number) are on the side facing the middle of the Mine, collect lowest.
@@ -271,8 +279,8 @@ Network port above its Mine is freed, and it is no longer selected. If that was 
 dwarf anywhere, a free Level 1 dwarf boots up at the Entry of the current Computer's first Mine
 (on the free cell nearest it, if the Entry cell is taken), and is selected.
 
-**On screen.** Every dwarf in an attack stops its drag or held-key walk. A floating label rises
-over the defender: `+N chips`, `−1 Lv` or `Hold`. On a Fumble, `Fumble! −1 Lv` rises over the
+**On screen.** Every dwarf in an attack stops its drag or held-key walk. A Floater rises over the
+defender: `+N chips`, `−1 Lv` or `Hold`. On a Fumble, `Fumble! −1 Lv` rises over the
 attacker instead; a Bug that fumbles itself to death also shows the `+N chips` it pays. A one-line
 status message tells the story.
 
@@ -334,7 +342,8 @@ Dwarves keep digging while the game is closed or in the background, so long dig 
 - **Bugs** never move or fight during a catch-up. A rock that breaks during it reveals its hidden
   Bug, stunned, exactly as live, and the Bug stays stunned until it is back live.
 - A buried Device uncovered during the catch-up produces from the moment it was uncovered (Buffer
-  fill, and cron job if automated). A port opened during it opens as it does live.
+  fill, and cron job if automated). A port opened during it opens as it does live. Each pays its
+  uncover reward as live, with no Floater: the summary reports it.
 - Devices already uncovered produce as live: a Buffer fills to its cap; a cron job earns every
   full Buffer and leaves the remainder.
 - Loot is fixed when the Mine is generated, so breaks during a catch-up need no random rolls.
@@ -342,7 +351,10 @@ Dwarves keep digging while the game is closed or in the background, so long dig 
 **Welcome-back summary.** After more than 10 minutes away, a modal, "You data-mined for …", sits
 over everything until dismissed (a phone that locks during a quick errand doesn't get one). It
 has one line each, leaving out lines that would say zero: bytes collected by cron jobs, bytes
-waiting in Buffers, rocks broken, Items waiting on the floor, Devices uncovered. Away longer than
+paid for uncovering Devices and opening ports ("Uncovering hardware paid 4.2 kB."), bytes waiting
+in Buffers, rocks broken, Items waiting on the floor, Devices uncovered, ports opened. The cron
+jobs line counts only cron earnings. A summary still on screen absorbs the next absence: its
+totals add up, and what's waiting shows the latest. Away longer than
 the cap adds a friendly line: "Your dwarves clocked out after 12h. Even data miners need sleep."
 Nothing in it suggests lost progress.
 
@@ -409,6 +421,18 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   sent by mistake, or brings abandoned dwarves along later.
 - Devices in earlier Mines keep producing. You scroll back up to collect from them, or automate
   them.
+- **Buried port Level:** a buried Network or USB port shows its Level as a tiny number, as a
+  buried Device does, on one cell: the port cell whose column is nearest the Mine's centre line
+  (between columns 3 and 4 of the 8). When two port cells are equally near, the left one gets it.
+  Every port cell's tooltip names the Level, e.g. `Network port, Level 7: 1.2 kB of rock in the
+  way`. Once the port is dug out, the tiny Level and the tooltip's Level go.
+- **Opening a port pays bytes**, as uncovering a buried Device does: the strike that opens a
+  Network or USB port pays `multiRock` (0.75) of what its width's cells would pay as bytes
+  bit-rocks of its Level at that depth (FORMULAS.md §6), straight into your bytes, no chips. A
+  **Floater** with the amount rises from the port's Level cell in the top Wall, where its tiny
+  Level was, and the break-through ticker line carries it: `Broke through to the network port!
+  +<bytes> …`. A USB port pays as it opens, before any Sneakernet, so the bytes carry into the next
+  Computer. It pays in Mines cached before this rule too.
 - **Port labels:** a buried port shows rock with no labels. Once dug out, its cells show small
   label text (like a Device's label cells) instead of the open-port glyph. Tapping it and walking
   dwarves up into it work as before. By the port's width:

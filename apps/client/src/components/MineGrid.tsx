@@ -1,6 +1,7 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { CLOCK } from '@dmd/shared';
 import { cellView, deviceView, portBar, portView, type CellView, type Footprint, type ViewContext } from '../game/cellView.ts';
+import { floaterStyle } from '../game/floater.ts';
 import type { PortLabel } from '../game/labels.ts';
 import { endDrain, tapCell, tapExit } from '../state/actions.ts';
 import { frame } from '../state/clock.ts';
@@ -41,6 +42,7 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
     dwarvesBought: dwarvesBought.value,
     bytes: bytes.value,
     drains: drains.value,
+    floaters: floaters.value,
   };
   const inPort = (x: number) => x >= def.exit.x && x < def.exit.x + def.exit.width;
 
@@ -56,7 +58,9 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
       cells.push(
         <div key={`t${x}`} className={v.classes.join(' ')} title={v.title || undefined} data-depth={depth} data-exit="" onClick={() => tapExit(depth)}>
           {v.label === undefined ? <Glyph glyph={v.glyph} /> : <PortLabelText label={v.label} />}
+          {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
           {v.corner && <span className="corner">{v.corner}</span>}
+          <Floaters v={v} />
         </div>,
       );
     } else {
@@ -134,13 +138,12 @@ function footprintStyle({ x, y, w, h }: Footprint, width: number, height: number
 function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext }) {
   const v = cellView(lvl, i, ctx);
   const depth = lvl.def.depth;
-  const labels = floaters.value.filter((f) => f.depth === depth && f.cell === i);
   return (
     <div
       role="gridcell"
       data-depth={depth}
       data-cell={i}
-      className={[...v.classes, ...(labels.length ? ['cell-floating'] : [])].join(' ')}
+      className={v.classes.join(' ')}
       title={v.title || undefined}
       onClick={() => tapCell(depth, i)}
     >
@@ -159,14 +162,19 @@ function Cell({ lvl, i, ctx }: { lvl: LevelState; i: number; ctx: ViewContext })
         </>
       )}
       <CellDigBar v={v} />
-      {labels.map((f, k) => (
-        // Newest lowest; older labels sit above it.
-        <span key={f.id} className="floater" style={{ '--stack': labels.length - 1 - k } as CSSProperties} aria-live="polite">
-          {f.text}
-        </span>
-      ))}
+      <Floaters v={v} />
     </div>
   );
+}
+
+/** The Floaters rising from a Mine cell or a port cell: the newest lowest, older ones above it. */
+function Floaters({ v }: { v: CellView }) {
+  const fs = v.floaters ?? [];
+  return fs.map((f, k) => (
+    <span key={f.id} className="floater" style={floaterStyle(fs.length - 1 - k)} aria-live="polite">
+      {f.text}
+    </span>
+  ));
 }
 
 /** A rock's dig bar along the top edge of its cell, its width the fraction left. */

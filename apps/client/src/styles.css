@@ -176,8 +176,9 @@ button { font: inherit; color: inherit; }
 .cell-hardware.cell-unaffordable { color: var(--ink-dim); }
 .cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
 
-/* Floating labels over a fight (+2 chips, −1 Lv, Hold, Fumble!): they rise and fade over
-   FLOATER_SECONDS (state/actions.ts), stacking upwards when several share a cell. */
+/* Floaters (+2 chips, −1 Lv, Hold, Fumble!): they rise and fade, stacking upwards when several
+   share a cell. --floater-seconds and --floater-rise (in cell heights) come from the FLOATER
+   tunables (game/floater.ts), so the animation lasts exactly as long as the Floater does. */
 .cell-floating { overflow: visible; z-index: 5; }
 .floater {
   position: absolute;
@@ -190,13 +191,14 @@ button { font: inherit; color: inherit; }
   color: var(--gold);
   text-shadow: 0 0 3px #000, 0 0 1px #000;
   pointer-events: none;
-  animation: float-up 1.5s ease-out forwards;
+  animation: float-up var(--floater-seconds) ease-out forwards;
 }
+/* It starts a third of the rise below its place and ends two thirds above it (cqh: the cell's). */
 @keyframes float-up {
-  0% { opacity: 0; translate: 0 30%; }
+  0% { opacity: 0; translate: 0 calc(var(--floater-rise) * 100cqh / 3); }
   15% { opacity: 1; translate: 0 0; }
   70% { opacity: 1; }
-  100% { opacity: 0; translate: 0 -60%; }
+  100% { opacity: 0; translate: 0 calc(var(--floater-rise) * -200cqh / 3); }
 }
 
 /* Dig bar: along the top edge (clear of the tiny number), shrinking to the left as the bytes run
@@ -211,7 +213,7 @@ button { font: inherit; color: inherit; }
   pointer-events: none;
 }
 
-/* Tiny number: a bit-rock's Level, a Device's Level, a Bug's Level, a dwarf's Level. */
+/* Tiny number: a bit-rock's Level, a Device's or buried port's Level, a Bug's Level, a dwarf's Level. */
 .tiny {
   position: absolute;
   right: 1px;

@@ -26,7 +26,7 @@ export interface BugDef {
 /** The roster: two species at each Level 1–9. Fixed, not tunable. */
 export const BUGS = [
   { id: 'typo-locust', name: 'Typo Locust', glyph: '¿', level: 1,
-    description: 'Hops around with misspelled floating labels (BYets, FRok(), CRno) and acts offended when corrected with a tap.' },
+    description: 'Hops around with misspelled Floaters (BYets, FRok(), CRno) and acts offended when corrected with a tap.' },
   { id: 'rubber-duck-herald', name: 'Rubber Duck Herald', glyph: '♪', level: 1,
     description: 'Waddles around holding a miniature yellow decoy, squawking loudly whenever a dwarf walks past so the player wastes attention checking it.' },
   { id: 'off-by-one-gremlin', name: 'Off-by-One Gremlin', glyph: '±', level: 2,

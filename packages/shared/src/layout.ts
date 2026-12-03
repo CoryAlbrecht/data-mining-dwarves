@@ -6,7 +6,7 @@ import { overridesHash, tunable } from './tunables.ts';
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 11;
+export const GENERATOR_VERSION = 12;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -65,8 +65,11 @@ export const LAYOUT = tunable('LAYOUT', {
   forkLeftChance: 0.5,
   /** Chance the first producing Device goes on the left wall (they alternate from there). */
   firstSideLeftChance: 0.5,
-  /** A buried Device holds one rock's bytes for every this many cells of footprint, rounded up. */
-  deviceCellsPerRock: 2,
+  /**
+   * A multi-rock (buried Device or Network/USB port) holds this share of the bytes its Footprint's
+   * cells would as separate bit-rocks of its Level.
+   */
+  multiRock: 0.75,
 } as const);
 
 /** Seed of the Mine at `depth`: every random choice in it comes from mulberry32(seed). */
@@ -90,14 +93,22 @@ export function bugSeed(seed: number): number {
   return seed ^ 0x85ebca6b;
 }
 
-/** Bytes in a buried Device of footprint w×h at rock Level `level`. Bigger masses take more diggers. */
-export function buriedDeviceSize(level: number, w: number, h: number): number {
-  return rockSize(level) * Math.ceil((w * h) / LAYOUT.deviceCellsPerRock);
+/**
+ * What a multi-rock of `cells` cells holds, given `perRock`, what one of its cells would hold as a
+ * separate bit-rock: `multiRock` of their sum, rounded. Its Size and its uncover reward both scale so.
+ */
+export function multiRockShare(perRock: number, cells: number): number {
+  return Math.round(perRock * cells * LAYOUT.multiRock);
 }
 
-/** Bytes in a Network/USB port `width` cells wide at rock Level `level`. */
+/** Size of a buried Device of Footprint w×h at rock Level `level`. Bigger masses take more diggers. */
+export function buriedDeviceSize(level: number, w: number, h: number): number {
+  return multiRockShare(rockSize(level), w * h);
+}
+
+/** Size of a Network/USB port `width` cells wide at rock Level `level`. */
 export function portSize(level: number, width: number): number {
-  return rockSize(level) * width;
+  return multiRockShare(rockSize(level), width);
 }
 
 /** Width of the Network/USB port's stretch of top Wall: 2 on computer 1, 3 on 2, then 4. */
