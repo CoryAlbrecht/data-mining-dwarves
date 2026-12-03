@@ -47,7 +47,7 @@ describe('computers', () => {
   });
 });
 
-import { rockLevelCounts, holeChance, portWidth } from './layout.ts';
+import { rockLevelCounts, rockLevels, holeChance, portWidth } from './layout.ts';
 
 describe('layout rules', () => {
   it('spreads rock Levels in a bell curve that adds up', () => {
@@ -70,6 +70,10 @@ describe('layout rules', () => {
     expect(mean(4.5)).toBeGreaterThan(mean(4));
     expect(mean(4.5)).toBeLessThan(mean(5));
     expect(mean(4.5)).toBeCloseTo(4.5, 1);
+  });
+
+  it('lists each rock Level once per rock, easiest first', () => {
+    expect(rockLevels(16, 1)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3]);
   });
 
   it('folds Levels below 1 into Level 1', () => {

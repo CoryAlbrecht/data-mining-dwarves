@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
+import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, LOOT, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
 import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
@@ -172,7 +172,7 @@ describe('encrypted bit-rocks', () => {
     for (const depth of [1, 2, 5, 13]) {
       const lvl = await mine(depth);
       const enc = lvl.blocks.flatMap((b, cell) => (b.kind === 'rock' && b.encrypted ? [{ level: b.level, row: Math.floor(cell / lvl.width) }] : []));
-      expect(enc).toHaveLength(8);
+      expect(enc).toHaveLength(LOOT.encrypted.perMine);
       for (const a of enc) for (const b of enc) if (a.row < b.row) expect(a.level).toBeGreaterThanOrEqual(b.level);
     }
   });

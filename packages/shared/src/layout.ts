@@ -179,3 +179,8 @@ export function rockLevelCounts(n: number, median: number): [level: number, coun
     .sort((a, b) => a.level - b.level)
     .map((c) => [c.level, c.count]);
 }
+
+/** The Levels `rockLevelCounts(n, median)` hands out, one per rock, easiest first. */
+export function rockLevels(n: number, median: number): number[] {
+  return rockLevelCounts(n, median).flatMap(([level, count]) => Array<number>(count).fill(level));
+}

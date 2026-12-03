@@ -20,7 +20,7 @@ export const LOOT = tunable('LOOT', {
   bytes: { base: 120, levelGrowth: 1.5, depthGrowth: 1.1 },
   /**
    * Encrypted bit-rocks (the treasure chests): exactly this many in each Mine, one per row down
-   * from the top (so at most 12), with Levels from the Encrypted curve (ROCK_CURVE). Each holds
+   * from the top (so at most MINE_HEIGHT), with Levels from the Encrypted curve (ROCK_CURVE). Each holds
    * bytesTimes a bytes rock's bytes and a stack of chipsMin–chipsMax chips, more for a harder rock.
    */
   encrypted: { perMine: 8, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },

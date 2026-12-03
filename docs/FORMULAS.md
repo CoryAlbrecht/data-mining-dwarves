@@ -393,7 +393,9 @@ Encrypted bit-rocks go first, hardest first, from their own random stream (§5):
 2. If its row has no free cell, it takes one in the next row down that has one. That row then
    holds two, still hardest higher.
 3. Last resort: if no row from its own down has a free cell, it takes a random hole in its own
-   row. The bottom row is all holes, so it never counts as having a free cell.
+   row, or, if its row has no hole left, a hole in the next row down that has one. The bottom row
+   is all holes, so it never counts as having a free cell. If no row from its own down has a hole
+   either (more encrypted rocks than `MINE_HEIGHT` allows), generation fails with an error.
 4. Encrypted rocks are not jittered.
 
 Then the ordinary rocks, in the cells left:

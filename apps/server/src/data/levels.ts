@@ -32,7 +32,7 @@ import {
   portSize,
   portTechChipsFor,
   portWidth,
-  rockLevelCounts,
+  rockLevels,
   rockMedian,
   rockSize,
   type Block,
@@ -151,6 +151,9 @@ export function placeEncrypted(blocks: readonly (Block | null)[], count: number,
   for (let k = 0; k < count; k++) {
     let choices = firstRowWith(k, (i) => blocks[i] === null);
     if (!choices.length) choices = firstRowWith(k, (i) => blocks[i]?.kind === 'empty');
+    if (!choices.length) {
+      throw new Error(`No cell for encrypted bit-rock ${k + 1} of ${count}: a Mine has only ${H} rows (check LOOT.encrypted.perMine)`);
+    }
     const cell = pickWith(rand, choices);
     taken.add(cell);
     cells.push(cell);
@@ -241,9 +244,7 @@ export function generateLevel(depth: number): LevelDef {
   //    one per row down from the top, no jitter. Cells and chips come from their own stream.
   const encRand = mulberry32(encryptedSeed(seed));
   const encMedian = encryptedMedian(depth);
-  const encLevels = rockLevelCounts(LOOT.encrypted.perMine, encMedian)
-    .flatMap(([l, c]) => Array<number>(c).fill(l))
-    .reverse();
+  const encLevels = rockLevels(LOOT.encrypted.perMine, encMedian).reverse();
   const encCells = placeEncrypted(blocks, encLevels.length, encRand);
   encCells.forEach((cell, k) => {
     const level = encLevels[k]!;
@@ -260,7 +261,7 @@ export function generateLevel(depth: number): LevelDef {
     const row = shuffle(Array.from({ length: W }, (_, x) => idx(x, y)).filter((i) => !blocks[i]));
     rockCells.push(...row);
   }
-  const levels = rockLevelCounts(rockCells.length, median).flatMap(([l, c]) => Array<number>(c).fill(l));
+  const levels = rockLevels(rockCells.length, median);
   const levelAt = new Map(rockCells.map((cell, k) => [cell, levels[k]!]));
   for (const cell of rockCells) {
     if (rand() >= LAYOUT.jitterChance) continue;
@@ -303,8 +304,9 @@ export function generateLevel(depth: number): LevelDef {
     blocks[cell] = { kind: 'rock', level, size, remaining: size, loot };
   }
 
-  // 8. Bugs hide in a set number of ordinary bit-rocks, never in the bottom 3 rows, each at its
-  //    rock's Level (capped at 9) and one of that Level's two species. Drawn from their own stream.
+  // 8. Bugs hide in a set number of ordinary bit-rocks, never in the bottom BUG_SPAWN.clearBottom
+  //    rows, each at its rock's Level (capped at 9) and one of that Level's two species. Drawn from
+  //    their own stream.
   const bugRand = mulberry32(bugSeed(seed));
   const lowest = H - BUG_SPAWN.clearBottom;
   const hideouts = rockCells.filter((cell) => Math.floor(cell / W) < lowest).sort((a, b) => a - b);
