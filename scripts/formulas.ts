@@ -21,8 +21,8 @@ import {
   dwarfPrice,
   ECONOMY,
   FLOATER,
+  BELL_HALF,
   encryptedChipCount,
-  encryptedLevel,
   firstDepthOf,
   bugChipCount,
   bugsAtLevel,
@@ -47,6 +47,7 @@ import {
   ROCK_CURVE,
   rockLevelCounts,
   rockMedian,
+  encryptedMedian,
   rockSize,
   strikeDamage,
   byteLoot,
@@ -159,6 +160,8 @@ export function tables(): Table[] {
         ['`firstMedian`', ROCK_CURVE.firstMedian, 'Median of the very first Mine'],
         ['`perMine`', ROCK_CURVE.perMine, 'Rise per Mine within a Computer'],
         ['`handover`', ROCK_CURVE.handover, "A new Computer starts this far up the last one's first-to-last rise"],
+        ['`encryptedMedianAbove`', ROCK_CURVE.encryptedMedianAbove, "Encrypted curve's first median sits this far above `firstMedian`"],
+        ['`encryptedPerMineAbove`', ROCK_CURVE.encryptedPerMineAbove, "Encrypted curve's rise per Mine is this much more than `perMine`"],
       ],
     ),
   );
@@ -171,6 +174,17 @@ export function tables(): Table[] {
         `C${c + 1} (depths ${firstDepthOf(c)}–${lastDepth(c)})`,
         fmt3(rockMedian(firstDepthOf(c))),
         fmt3(rockMedian(lastDepth(c))),
+      ]),
+    ),
+  );
+  add(
+    'encrypted-medians',
+    table(
+      ['Computer', 'First Mine encrypted median', 'Last Mine encrypted median'],
+      range(0, 3).map((c) => [
+        `C${c + 1} (depths ${firstDepthOf(c)}–${lastDepth(c)})`,
+        fmt3(encryptedMedian(firstDepthOf(c))),
+        fmt3(encryptedMedian(lastDepth(c))),
       ]),
     ),
   );
@@ -289,14 +303,13 @@ export function tables(): Table[] {
       ['Ordinary stack', ([a]) => `${chipCount(a, 1)} (${pct(LOOT.bonusChance)}: ${chipCount(a, 0)})`],
     ]),
   );
-  // Steps above the hardest ordinary Level, read back from encryptedLevel's lowest and highest rolls.
-  const e = LOOT.encrypted;
-  const hardest = 1 - e.levelFrom; // high enough that no step is clamped at Level 1
-  const encSteps = range(encryptedLevel(hardest, 0) - hardest, encryptedLevel(hardest, 1) - hardest);
+  // Steps across the Encrypted curve's span, Level − round(median), at a median whose span stays above Level 1.
+  const spanMedian = BELL_HALF + 1;
+  const encSteps = range(-BELL_HALF, BELL_HALF);
   add(
     'encrypted-chips',
-    wide('Level − hardest', encSteps, (k) => (k > 0 ? `+${k}` : k === 0 ? '0' : `−${-k}`), [
-      ['Chips', (k) => encryptedChipCount(hardest + k, hardest)],
+    wide('Level − round(median)', encSteps, (k) => (k > 0 ? `+${k}` : k === 0 ? '0' : `−${-k}`), [
+      ['Chips', (k) => encryptedChipCount(spanMedian + k, spanMedian)],
     ]),
   );
 

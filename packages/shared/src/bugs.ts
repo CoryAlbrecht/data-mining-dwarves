@@ -7,7 +7,7 @@ import { tunable } from './tunables.ts';
 export const BUG_SPAWN = tunable('BUG_SPAWN', {
   perMine: 6,
   /** Rows at the bottom of a Mine that never hold a Bug. */
-  clearBottom: 2,
+  clearBottom: 3,
   chipsPerLevel: 0.5,
   chipsBase: 1,
 } as const);

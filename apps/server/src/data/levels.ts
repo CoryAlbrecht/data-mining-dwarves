@@ -11,9 +11,9 @@ import {
   deviceFootprint,
   DUPLEX_CHIP,
   encryptedBytes,
-  encryptedCandidates,
   encryptedChipCount,
-  encryptedLevel,
+  encryptedMedian,
+  encryptedSeed,
   FORGE_ID,
   forkChipCount,
   mineChipPool,
@@ -32,7 +32,7 @@ import {
   portSize,
   portTechChipsFor,
   portWidth,
-  rockLevelCounts,
+  rockLevels,
   rockMedian,
   rockSize,
   type Block,
@@ -131,6 +131,37 @@ function shuffleWith<T>(rand: () => number, xs: T[]): T[] {
 }
 
 /**
+ * Cells for `count` encrypted bit-rocks, hardest first, in a grid where a free cell is `null`
+ * (not a hole or part of a Device). Rock k aims at row k from the top and takes a random free
+ * cell there; if its row has none it takes one in the next row down that has one, so that row
+ * can hold two. As a last resort it takes a random hole in its own row (or, should that row have
+ * none left, in the next row down that has one: the bottom row is all holes).
+ */
+export function placeEncrypted(blocks: readonly (Block | null)[], count: number, rand: () => number): number[] {
+  const taken = new Set<number>();
+  const row = (y: number) => Array.from({ length: W }, (_, x) => idx(x, y)).filter((i) => !taken.has(i));
+  const firstRowWith = (from: number, ok: (i: number) => boolean) => {
+    for (let y = from; y < H; y++) {
+      const cells = row(y).filter(ok);
+      if (cells.length) return cells;
+    }
+    return [];
+  };
+  const cells: number[] = [];
+  for (let k = 0; k < count; k++) {
+    let choices = firstRowWith(k, (i) => blocks[i] === null);
+    if (!choices.length) choices = firstRowWith(k, (i) => blocks[i]?.kind === 'empty');
+    if (!choices.length) {
+      throw new Error(`No cell for encrypted bit-rock ${k + 1} of ${count}: a Mine has only ${H} rows (check LOOT.encrypted.perMine)`);
+    }
+    const cell = pickWith(rand, choices);
+    taken.add(cell);
+    cells.push(cell);
+  }
+  return cells;
+}
+
+/**
  * Deterministically generate a Mine. The same depth always yields the same Mine, which keeps
  * leaderboard runs comparable and lets the client cache Mines offline.
  */
@@ -209,14 +240,28 @@ export function generateLevel(depth: number): LevelDef {
   const portTechChips = portTechChipsFor(depth);
   const localChips = mineChipPool(depth);
 
-  // 5. Bit-rocks: Levels from a bell curve, easiest at the bottom, hardest at the top, then
-  //    each rock has a 50% chance to swap with one up to 2 rows away.
+  // 5. Encrypted bit-rocks (the treasure chests): Levels from the Encrypted curve, hardest first,
+  //    one per row down from the top, no jitter. Cells and chips come from their own stream.
+  const encRand = mulberry32(encryptedSeed(seed));
+  const encMedian = encryptedMedian(depth);
+  const encLevels = rockLevels(LOOT.encrypted.perMine, encMedian).reverse();
+  const encCells = placeEncrypted(blocks, encLevels.length, encRand);
+  encCells.forEach((cell, k) => {
+    const level = encLevels[k]!;
+    const size = rockSize(level);
+    const chip = pickWith(encRand, localChips);
+    const loot: Loot = { kind: 'chip', chip, count: encryptedChipCount(level, encMedian), bytes: encryptedBytes(level, depth) };
+    blocks[cell] = { kind: 'rock', level, size, remaining: size, encrypted: true, loot };
+  });
+
+  // 6. Ordinary bit-rocks in the cells left: Levels from the Rock curve, easiest at the bottom,
+  //    hardest at the top, then each rock has a 50% chance to swap with one up to 1 row away.
   const rockCells: number[] = [];
   for (let y = H - 1; y >= 0; y--) {
     const row = shuffle(Array.from({ length: W }, (_, x) => idx(x, y)).filter((i) => !blocks[i]));
     rockCells.push(...row);
   }
-  const levels = rockLevelCounts(rockCells.length, median).flatMap(([l, c]) => Array<number>(c).fill(l));
+  const levels = rockLevels(rockCells.length, median);
   const levelAt = new Map(rockCells.map((cell, k) => [cell, levels[k]!]));
   for (const cell of rockCells) {
     if (rand() >= LAYOUT.jitterChance) continue;
@@ -250,38 +295,28 @@ export function generateLevel(depth: number): LevelDef {
     return { kind: 'bytes', amount: byteLoot(level, depth) };
   };
 
-  // Encrypted bit-rocks (the treasure chests): a set number, among the upper rocks
-  // (LOOT.encrypted.placeFrom), around the curve's hardest Level and above it.
-  const encrypted = new Set(shuffle(encryptedCandidates(rockCells)).slice(0, LOOT.encrypted.perMine));
-  // fork() chips: a set number, one each in ordinary bit-rocks picked at random.
-  const ordinary = rockCells.filter((cell) => !encrypted.has(cell));
-  const forkCells = new Set(shuffle(ordinary).slice(0, forkChipCount(rand())));
+  // 7. fork() chips: a set number, one each in ordinary bit-rocks picked at random.
+  const forkCells = new Set(shuffle([...rockCells]).slice(0, forkChipCount(rand())));
   for (const cell of rockCells) {
-    if (encrypted.has(cell)) {
-      const level = encryptedLevel(hardest, rand());
-      const size = rockSize(level);
-      const loot: Loot = { kind: 'chip', chip: pick(localChips), count: encryptedChipCount(level, hardest), bytes: encryptedBytes(level, depth) };
-      blocks[cell] = { kind: 'rock', level, size, remaining: size, encrypted: true, loot };
-    } else {
-      const level = levelAt.get(cell)!;
-      const size = rockSize(level);
-      const loot: Loot = forkCells.has(cell) ? { kind: 'chip', chip: FORGE_ID, count: 1 } : rockLoot(level);
-      blocks[cell] = { kind: 'rock', level, size, remaining: size, loot };
-    }
+    const level = levelAt.get(cell)!;
+    const size = rockSize(level);
+    const loot: Loot = forkCells.has(cell) ? { kind: 'chip', chip: FORGE_ID, count: 1 } : rockLoot(level);
+    blocks[cell] = { kind: 'rock', level, size, remaining: size, loot };
   }
 
-  // 6. Bugs hide in a set number of ordinary bit-rocks, never in the bottom 2 rows, each at its
-  //    rock's Level (capped at 9) and one of that Level's two species. Drawn from their own stream.
+  // 8. Bugs hide in a set number of ordinary bit-rocks, never in the bottom BUG_SPAWN.clearBottom
+  //    rows, each at its rock's Level (capped at 9) and one of that Level's two species. Drawn from
+  //    their own stream.
   const bugRand = mulberry32(bugSeed(seed));
   const lowest = H - BUG_SPAWN.clearBottom;
-  const hideouts = ordinary.filter((cell) => Math.floor(cell / W) < lowest).sort((a, b) => a - b);
+  const hideouts = rockCells.filter((cell) => Math.floor(cell / W) < lowest).sort((a, b) => a - b);
   for (const cell of shuffleWith(bugRand, hideouts).slice(0, BUG_SPAWN.perMine)) {
     const rock = blocks[cell] as RockBlock;
     const level = bugLevelFor(rock.level);
     rock.bug = { species: bugSpecies(level, bugRand()), level, chip: pickWith(bugRand, localChips) };
   }
 
-  // 7. Hardness: buried Devices use the second-hardest ordinary Level; the port the hardest. Bigger
+  // 9. Hardness: buried Devices use the second-hardest ordinary Level; the port the hardest. Bigger
   //    masses hold proportionally more bytes, since more dwarves can dig them at once.
   for (const d of devices) {
     if (!d.buried) continue;
