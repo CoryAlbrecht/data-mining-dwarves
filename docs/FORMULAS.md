@@ -367,9 +367,11 @@ w(L)  = (1 − share) · BELL centred on low  +  share · BELL centred on low+1
   so Level 1 gets 7 of every 64 rocks.
 - For `n` rocks, each Level gets `floor(w(L) · n)` rocks, and the leftover rocks go to the
   Levels with the largest remainders, so the counts add up to exactly `n`.
-- The curve shares Levels among whatever cells are still rocks after holes and Devices have
-  been placed (Bugs hide in rocks, so they take none). The encrypted bit-rocks then take their own Levels
-  ([§6](#encrypted-bit-rocks)), so the curve's counts hold for the other rocks.
+- The encrypted bit-rocks take their own Levels first, from the Encrypted curve: the same
+  `rockLevelCounts` over `LOOT.encrypted.perMine = 8` rocks at `encryptedMedian(depth)`
+  ([§6](#encrypted-bit-rocks)). The Rock curve then shares Levels among whatever cells are left
+  after holes, Devices and the encrypted bit-rocks (Bugs hide in rocks, so they take none), so
+  its counts hold exactly for the ordinary rocks.
 
 Example spreads for a Mine of 60 rocks (Level: count):
 
@@ -384,10 +386,24 @@ Example spreads for a Mine of 60 rocks (Level: count):
 
 ### Placement
 
+Encrypted bit-rocks go first, hardest first, from their own random stream (§5):
+
+1. Encrypted rock *k* (0 = the hardest) aims at row *k* from the top, and takes a random **free**
+   cell in it: not a hole, not part of a Device and not already an encrypted rock.
+2. If its row has no free cell, it takes one in the next row down that has one. That row then
+   holds two, still hardest higher.
+3. Last resort: if no row from its own down has a free cell, it takes a random hole in its own
+   row. The bottom row is all holes, so it never counts as having a free cell.
+4. Encrypted rocks are not jittered.
+
+Then the ordinary rocks, in the cells left:
+
 1. Rock cells are listed bottom row first, and each row is shuffled.
 2. The sorted Levels are handed out easiest first, so easy rocks end up low and hard rocks high.
-3. **Jitter:** each rock has a `jitterChance = 0.5` chance to swap Levels with a random rock up
-   to `jitterRows = 1` row away, in any column.
+3. **Jitter:** each ordinary rock has a `jitterChance = 0.5` chance to swap Levels with a random
+   ordinary rock up to `jitterRows = 1` row away, in any column.
+
+`hardest` and `second` below come from the ordinary rocks' Rock curve only.
 
 ### Hardness of Devices and ports
 
@@ -430,14 +446,17 @@ Source: `LAYOUT` and `holeChance` in [`layout.ts`](../packages/shared/src/layout
 ### Seeds and random streams
 
 ```
-seed      = mineSeed(depth)  = (depth · 2654435761) mod 2^32
-rand      = mulberry32(seed)                      (everything except the port's position)
-portX     = floor(mulberry32(portSeed(seed))() · (8 − portWidth + 1))
-portSeed  = seed XOR 0x9E3779B9
+seed           = mineSeed(depth)  = (depth · 2654435761) mod 2^32
+rand           = mulberry32(seed)                 (everything without a stream of its own)
+portX          = floor(mulberry32(portSeed(seed))() · (8 − portWidth + 1))
+portSeed       = seed XOR 0x9E3779B9
+encryptedSeed  = seed XOR 0xC2B2AE35              (encrypted bit-rocks' cells and chips)
+bugSeed        = seed XOR 0x85EBCA6B              (Bugs, below)
 ```
 
-The port has its own stream, so retuning the generator never moves it. Any change to what a depth
-generates must bump `GENERATOR_VERSION` (now 12), because browsers and the service worker cache
+The port has its own stream, so retuning the generator never moves it. The encrypted bit-rocks
+have their own too, so retuning them never reshuffles holes, ordinary rocks or their loot. Any
+change to what a depth generates must bump `GENERATOR_VERSION` (now 13), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`apps/server/src/data/levels.test.ts`) over depths 1–200 fails until it does.
 
@@ -564,7 +583,7 @@ One uniform roll picks the kind:
 fork() chips have no share. Each Mine hides `LOOT.forkChips` = 2–4 of them (evenly), one each
 in ordinary bit-rocks picked at random, in place of what those rocks would have held. Encrypted
 bit-rocks and Bugs add more, since they draw from `localChipPool` (below), which holds
-fork(): over depths 1–200 a Mine holds 8.3 fork() chips in all on average (`npm run mine-stats`
+fork(): over depths 1–200 a Mine holds 8.7 fork() chips in all on average (`npm run mine-stats`
 reports it per Mine).
 
 ### Byte loot
@@ -627,23 +646,28 @@ fork(), duplex, cron  = always 1 in an ordinary bit-rock
 ### Encrypted bit-rocks
 
 ```
-LOOT.encrypted.perMine = 6 in every Mine, picked at random from the rocks above the
-                         LOOT.encrypted.placeFrom = 0.5 share of them (the upper half; the
-                         rocks in placement order, easiest at the bottom)
-encryptedLevel         = hardest − 1 … hardest + 2, evenly, at least 1
-                         (hardest = the hardest Level on the Rock curve, the port's)
-encryptedChipCount     = 2 … 6 chips, stepping up with the Level   (table below)
+LOOT.encrypted.perMine   = 8 in every Mine, one per row down from the top (needs perMine ≤ 12)
+Levels                   = rockLevelCounts(8, m), hardest first        m = encryptedMedian(depth), §4
+Size                     = rockSize(Level), as for any bit-rock
+placement                = rock k in row k from the top, a random free cell (§4 "Placement")
+encryptedChipCount(r, m) = stepAcross(clamp(r − (round(m) − 3), 0, 6), 6, 2, 6)
+                         = 2 … 6 chips across the curve's span round(m) − 3 … round(m) + 3,
+                           clamped outside it                                (table below)
 encryptedBytes(r, depth) = round(1.5 · 120 · 1.5^(r−1) · 1.1^(depth−1))   1.5 × byteLoot at
                            the encrypted rock's own Level r, rounded once
 ```
 
-<!-- encrypted-chips -->
-| Level − hardest | −1 | 0 | +1 | +2 |
-| --- | --- | --- | --- | --- |
-| Chips | 2 | 3 | 5 | 6 |
+Levels, cells and chip picks all come from the encrypted stream, `mulberry32(encryptedSeed(seed))`
+(§5).
 
-So an encrypted bit-rock can be up to two Levels harder than the port. It holds its chips and
-its bytes together: breaking it leaves one item, and stepping onto it picks up both.
+<!-- encrypted-chips -->
+| Level − round(median) | −3 | −2 | −1 | 0 | +1 | +2 | +3 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Chips | 2 | 3 | 3 | 4 | 5 | 5 | 6 |
+
+The Encrypted curve sits a Level above the Rock curve and climbs faster, so the top encrypted
+bit-rocks can be harder than the port. An encrypted bit-rock holds its chips and its bytes
+together: breaking it leaves one item, and stepping onto it picks up both.
 
 The chip is picked from `localChipPool`: each producing Device's chip twice, fork() once,
 and each Port technology chip once (`LOOT.localChipWeights`). That makes a Device chip twice as

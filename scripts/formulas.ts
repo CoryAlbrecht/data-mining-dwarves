@@ -21,8 +21,8 @@ import {
   dwarfPrice,
   ECONOMY,
   FLOATER,
+  BELL_HALF,
   encryptedChipCount,
-  encryptedLevel,
   firstDepthOf,
   bugChipCount,
   bugsAtLevel,
@@ -303,14 +303,13 @@ export function tables(): Table[] {
       ['Ordinary stack', ([a]) => `${chipCount(a, 1)} (${pct(LOOT.bonusChance)}: ${chipCount(a, 0)})`],
     ]),
   );
-  // Steps above the hardest ordinary Level, read back from encryptedLevel's lowest and highest rolls.
-  const e = LOOT.encrypted;
-  const hardest = 1 - e.levelFrom; // high enough that no step is clamped at Level 1
-  const encSteps = range(encryptedLevel(hardest, 0) - hardest, encryptedLevel(hardest, 1) - hardest);
+  // Steps across the Encrypted curve's span, Level − round(median), at a median whose span stays above Level 1.
+  const spanMedian = BELL_HALF + 1;
+  const encSteps = range(-BELL_HALF, BELL_HALF);
   add(
     'encrypted-chips',
-    wide('Level − hardest', encSteps, (k) => (k > 0 ? `+${k}` : k === 0 ? '0' : `−${-k}`), [
-      ['Chips', (k) => encryptedChipCount(hardest + k, hardest)],
+    wide('Level − round(median)', encSteps, (k) => (k > 0 ? `+${k}` : k === 0 ? '0' : `−${-k}`), [
+      ['Chips', (k) => encryptedChipCount(spanMedian + k, spanMedian)],
     ]),
   );
 

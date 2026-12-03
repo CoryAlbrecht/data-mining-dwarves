@@ -45,11 +45,14 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
     go through. With duplex installed, a dwarf walks down into the Entry to go back up the Chain.
 - The **Chain grows upward**: the newest Mine is at the top of the page, and you scroll down to
   older Mines.
+- **Generation order:** fork() and the Entry, then the producing Devices, then holes, then the
+  encrypted bit-rocks, then the ordinary bit-rocks (the Rock curve over the cells left, then the
+  placement swap), then fork() chips, then Bugs.
 - **Holes:** the bottom row and the cells around fork() start empty. From row 2 up, 60% of cells
   start as holes, falling steadily to 12% in the top row. Holes are just empty cells.
 - **Bit-rock Levels** follow the **Rock curve**: a bell curve (binomial, 7 Levels wide, about ±1.2 Levels) around
-  the Mine's median Level. Holes are carved first, and the curve shares Levels out among the rocks
-  that remain.
+  the Mine's median Level. Holes, Devices and the encrypted bit-rocks come first, and the curve
+  shares Levels out among the ordinary rocks that remain.
 - **The median climbs a quarter Level every Mine**, smoothly: a fractional median blends the
   curves either side, so each Mine is a little harder than the last. After Sneakernet the next Computer
   starts **a quarter of the way up** the previous Computer's first-to-last range, since the player
@@ -66,9 +69,9 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   or a tunable applies only to Mines not yet opened (a Mine opens when the port above the one
   before it is broken through). A Mine saved before this rule is fetched
   once more and the save laid on top, as before, and saved whole from then on.
-- **Placement:** rocks are sorted easiest at the bottom to hardest at the top, then each one has a
-  50% chance to swap with a rock in the same row or the next one up or down, so the layers aren't
-  perfectly stratified.
+- **Placement:** ordinary rocks are sorted easiest at the bottom to hardest at the top, then each
+  one has a 50% chance to swap with another ordinary rock in the same row or the next one up or
+  down, so the layers aren't perfectly stratified. Encrypted bit-rocks never swap.
 - **Loot odds** for ordinary bit-rocks: 58% bytes, 24% chips for this Mine's producing Devices,
   6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
 - **Byte loot** comes mainly from the rock's Level: 120 B for a Level 1 bytes rock on the first
@@ -76,16 +79,18 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   random spread.
 - **fork() chips:** every Mine hides 2 to 4 of them in ordinary bit-rocks, one each in rocks
   picked at random. Encrypted bit-rocks and Bugs can hold fork() chips too, sometimes several
-  at once, so a Mine holds about 8 of them on average.
+  at once, so a Mine holds about 9 of them on average.
 - **Chip stacks:** a model chip comes as a stack that grows with the rock's Level, sometimes with
   one extra. In an ordinary bit-rock, fork(), duplex and cron chips come one at a time. With the
-  encrypted bit-rocks and Bugs below, the first two Computers hold about 10 chips per
+  encrypted bit-rocks and Bugs below, the first two Computers hold about 13 chips per
   producing Device per Mine.
-- **Encrypted bit-rocks** (the treasure chests): **6 in every Mine**, among the upper half of the
-  rocks. Each is from one Level below to two Levels above the hardest Level on the Rock curve (the
-  port's Level), so some are harder than the port. Each holds 2 to 6 chips (more for a harder
-  one), usually for this Mine's Devices, and 1.5 times the bytes of a bytes rock of its own Level as
-  well.
+- **Encrypted bit-rocks** (the treasure chests): **8 in every Mine**, with Levels from the
+  **Encrypted curve**: the Rock curve's bell around its own median, which starts a Level above the
+  Rock curve's and climbs a little faster (0.35 a Mine). They sit one per row down from the top,
+  the hardest in the top row, each in a random column of its row, and never swap. A row with no
+  room (all holes and Devices) passes its rock to the next row down, which then holds two. Each
+  holds 2 to 6 chips (more for a harder one), stepping up across its curve's 7 Levels, usually for
+  this Mine's Devices, and 1.5 times the bytes of a bytes rock of its own Level as well.
 - **Rocks show only a tiny Level number**, and what's inside is a surprise. The glyph wears down
   (▓ → ▒ → ░) as it's dug.
 - **Dig bar:** while at least one dwarf is digging a bit-rock, an encrypted bit-rock, a buried

@@ -94,6 +94,14 @@ export function bugSeed(seed: number): number {
 }
 
 /**
+ * Seed of the encrypted bit-rocks' own random stream (their cells and chips). Keeping it apart
+ * means retuning them never reshuffles holes, ordinary rocks or their loot.
+ */
+export function encryptedSeed(seed: number): number {
+  return seed ^ 0xc2b2ae35;
+}
+
+/**
  * What a multi-rock of `cells` cells holds, given `perRock`, what one of its cells would hold as a
  * separate bit-rock: `multiRock` of their sum, rounded. Its Size and its uncover reward both scale so.
  */
@@ -139,7 +147,8 @@ export function holeChance(rowFromBottom: number): number {
 
 /** Binomial weights for Levels median−3 … median+3: a discrete bell curve, σ ≈ 1.22. */
 const BELL = [1, 6, 15, 20, 15, 6, 1];
-const BELL_HALF = (BELL.length - 1) / 2;
+/** Levels either side of a curve's median that its bell reaches: median − 3 … median + 3. */
+export const BELL_HALF = (BELL.length - 1) / 2;
 const BELL_TOTAL = BELL.reduce((a, w) => a + w, 0);
 
 /**

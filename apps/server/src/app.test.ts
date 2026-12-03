@@ -129,7 +129,7 @@ describe('bit-rock loot', () => {
   const chipLoot = (lvl: LevelDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
 
-  it('holds about 10 chips per producing Device in each Mine of the first two Computers, Bugs included', async () => {
+  it('holds about 13 chips per producing Device in each Mine of the first two Computers, Bugs included', async () => {
     let chips = 0;
     let devices = 0;
     for (let depth = 1; depth <= 12; depth++) {
@@ -139,8 +139,8 @@ describe('bit-rock loot', () => {
       chips += [...chipLoot(lvl), ...bugLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
       devices += producing.size;
     }
-    expect(chips / devices).toBeGreaterThanOrEqual(9);
-    expect(chips / devices).toBeLessThanOrEqual(11);
+    expect(chips / devices).toBeGreaterThanOrEqual(11);
+    expect(chips / devices).toBeLessThanOrEqual(15);
   });
 
   it('hides 2 to 4 fork() chips in each Mine, one per ordinary bit-rock', async () => {
@@ -168,15 +168,12 @@ const localChip = (lvl: LevelDef, chip: string) =>
   lvl.devices.some((d) => d.model === chip) || chip.startsWith('net:') || chip === 'fork';
 
 describe('encrypted bit-rocks', () => {
-  it('puts 6 in each Mine, from one Level below to two above the port', async () => {
+  it('puts 8 in each Mine, harder ones higher up', async () => {
     for (const depth of [1, 2, 5, 13]) {
       const lvl = await mine(depth);
-      const enc = lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.encrypted ? [b] : []));
-      expect(enc).toHaveLength(6);
-      for (const r of enc) {
-        expect(r.level).toBeGreaterThanOrEqual(lvl.exit.level - 1);
-        expect(r.level).toBeLessThanOrEqual(lvl.exit.level + 2);
-      }
+      const enc = lvl.blocks.flatMap((b, cell) => (b.kind === 'rock' && b.encrypted ? [{ level: b.level, row: Math.floor(cell / lvl.width) }] : []));
+      expect(enc).toHaveLength(8);
+      for (const a of enc) for (const b of enc) if (a.row < b.row) expect(a.level).toBeGreaterThanOrEqual(b.level);
     }
   });
 

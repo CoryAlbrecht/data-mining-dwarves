@@ -1,6 +1,6 @@
 import { hardwareFor, placeOf } from './computers.ts';
 import { FORGE_ID } from './devices.ts';
-import { multiRockShare, startTech } from './layout.ts';
+import { BELL_HALF, multiRockShare, startTech } from './layout.ts';
 import { nextPortTech } from './network.ts';
 import { tunable } from './tunables.ts';
 
@@ -19,13 +19,11 @@ export const LOOT = tunable('LOOT', {
    */
   bytes: { base: 120, levelGrowth: 1.5, depthGrowth: 1.1 },
   /**
-   * Encrypted bit-rocks (the treasure chests): this many in each Mine, picked from the rocks above
-   * the placeFrom share of them (rocks in placement order, easiest at the bottom), each from
-   * levelFrom to levelTo Levels around the hardest Level on the Mine's Rock curve (the port's).
-   * Each holds bytesTimes a bytes rock's bytes and a stack of chipsMin–chipsMax chips, more for a
-   * harder rock.
+   * Encrypted bit-rocks (the treasure chests): exactly this many in each Mine, one per row down
+   * from the top (so at most 12), with Levels from the Encrypted curve (ROCK_CURVE). Each holds
+   * bytesTimes a bytes rock's bytes and a stack of chipsMin–chipsMax chips, more for a harder rock.
    */
-  encrypted: { perMine: 6, placeFrom: 0.5, levelFrom: -1, levelTo: 2, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
+  encrypted: { perMine: 8, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
   /**
    * How often each chip appears in an encrypted bit-rock's or a Bug's chip: every producing
    * Device's chip this many times, fork() and each Port technology chip once each.
@@ -140,26 +138,19 @@ export function mineChipPool(depth: number): string[] {
   return localChipPool(hardwareFor(depth).map((d) => d.id), FORGE_ID, portTechChipsFor(depth));
 }
 
-/** Level of an encrypted bit-rock in a Mine whose Rock curve tops out at `hardest` (the port's Level). */
-export function encryptedLevel(hardest: number, roll: number): number {
+/**
+ * Chips in an encrypted bit-rock of `level`, in a Mine whose Encrypted curve has `median`: chipsMin
+ * to chipsMax, stepping up across the curve's span round(median) − 3 … round(median) + 3, clamped.
+ */
+export function encryptedChipCount(level: number, median: number): number {
   const e = LOOT.encrypted;
-  return Math.max(1, evenPick(hardest + e.levelFrom, hardest + e.levelTo, roll));
-}
-
-/** Chips in an encrypted bit-rock of `level`, in a Mine whose Rock curve tops out at `hardest`. */
-export function encryptedChipCount(level: number, hardest: number): number {
-  const e = LOOT.encrypted;
-  return stepAcross(level - (hardest + e.levelFrom), e.levelTo - e.levelFrom, e.chipsMin, e.chipsMax);
+  const step = Math.min(2 * BELL_HALF, Math.max(0, level - (Math.round(median) - BELL_HALF)));
+  return stepAcross(step, 2 * BELL_HALF, e.chipsMin, e.chipsMax);
 }
 
 /** Bytes in an encrypted bit-rock of `level` at `depth`: bytesTimes a bytes rock's of that Level. */
 export function encryptedBytes(level: number, depth: number): number {
   return Math.round(LOOT.encrypted.bytesTimes * unroundedByteLoot(level, depth));
-}
-
-/** The rocks, in placement order (easiest at the bottom), that encrypted bit-rocks are picked from. */
-export function encryptedCandidates<T>(rocks: readonly T[]): T[] {
-  return rocks.slice(Math.floor(rocks.length * LOOT.encrypted.placeFrom));
 }
 
 /** fork() chips hidden in ordinary bit-rocks in one Mine. */

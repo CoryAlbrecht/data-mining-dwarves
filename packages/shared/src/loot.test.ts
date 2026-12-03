@@ -5,7 +5,6 @@ import {
   chipCount,
   encryptedBytes,
   encryptedChipCount,
-  encryptedLevel,
   forkChipCount,
   multiRockReward,
 } from './loot.ts';
@@ -35,16 +34,16 @@ describe('byte loot', () => {
 });
 
 describe('encrypted bit-rocks', () => {
-  it('sit from one Level below to two above the hardest ordinary rock', () => {
-    expect([0, 0.3, 0.6, 0.99].map((r) => encryptedLevel(6, r))).toEqual([5, 6, 7, 8]);
+  it("hold 2 to 6 chips, stepping up across the Encrypted curve's span median − 3 … median + 3", () => {
+    // Median 4: Levels 1 … 7 are the span's 6 steps, 2 + step · 4/6 rounded.
+    expect([1, 2, 3, 4, 5, 6, 7].map((l) => encryptedChipCount(l, 4))).toEqual([2, 3, 3, 4, 5, 5, 6]);
   });
 
-  it('never go below Level 1', () => {
-    expect(encryptedLevel(1, 0)).toBe(1);
-  });
-
-  it('hold 2 to 6 chips, more for a harder rock', () => {
-    expect([5, 6, 7, 8].map((l) => encryptedChipCount(l, 6))).toEqual([2, 3, 5, 6]);
+  it('round the median to find the span, and clamp outside it to 2 … 6', () => {
+    // Median 4.5 rounds to 5: span 2 … 8.
+    expect([2, 5, 8].map((l) => encryptedChipCount(l, 4.5))).toEqual([2, 4, 6]);
+    expect(encryptedChipCount(1, 5)).toBe(2);
+    expect(encryptedChipCount(12, 5)).toBe(6);
   });
 
   it('hold 1.5 times the bytes of a bytes rock of their Level as well', () => {
