@@ -5,18 +5,30 @@ import { bigLabel, deviceLabels, portLabels, smallLabel } from './labels.ts';
 const port = (p: Partial<PortState> = {}): PortState => ({ ...NEW_PORT, ...p });
 
 describe('deviceLabels', () => {
+  const texts = (...args: Parameters<typeof deviceLabels>) => deviceLabels(...args).map((l) => l.text);
+
   it('puts the kind first, then one model word per cell', () => {
-    expect(deviceLabels('storage:8-80-kb-floppy', 4)).toEqual(['DISK', '8″', '80kB', 'FD']);
+    expect(texts('storage:8-80-kb-floppy', 4)).toEqual(['DISK', '8″', '80kB', 'FD']);
   });
 
   it('joins the leftover words in the last cell with spaces, so the cell can wrap them', () => {
-    expect(deviceLabels('storage:8-80-kb-floppy', 2)).toEqual(['DISK', '8″ 80kB FD']);
+    expect(texts('storage:8-80-kb-floppy', 2)).toEqual(['DISK', '8″ 80kB FD']);
   });
 
   it("gives fork() ⑂ and the next dwarf's price, with no space before the unit", () => {
-    expect(deviceLabels('fork', 2)).toEqual(['⑂', '50B']);
-    expect(deviceLabels('fork', 2, 1)).toEqual(['⑂', '63B']);
-    expect(deviceLabels('fork', 2, 14)).toEqual(['⑂', '1.11kB']);
+    expect(texts('fork', 2)).toEqual(['⑂', '50B']);
+    expect(texts('fork', 2, { dwarvesBought: 1, bytes: 1e9 })).toEqual(['⑂', '63B']);
+    expect(texts('fork', 2, { dwarvesBought: 14, bytes: 1e9 })).toEqual(['⑂', '1.11kB']);
+  });
+
+  it("draws fork()'s ⑂ big, and dims its price only while the player can't afford it", () => {
+    expect(deviceLabels('fork', 3, { dwarvesBought: 0, bytes: 50 }).map((l) => l.classes)).toEqual([['cell-fork-mark'], [], []]);
+    expect(deviceLabels('fork', 2, { dwarvesBought: 0, bytes: 49 }).map((l) => l.classes)).toEqual([['cell-fork-mark'], ['cell-unaffordable']]);
+    expect(deviceLabels('fork', 2, { dwarvesBought: 1, bytes: 50 })[1]!.classes).toEqual(['cell-unaffordable']);
+  });
+
+  it("never marks or dims a producing Device's labels", () => {
+    expect(deviceLabels('cpu:4004-cpu', 2, { dwarvesBought: 0, bytes: 0 }).map((l) => l.classes)).toEqual([[], []]);
   });
 });
 

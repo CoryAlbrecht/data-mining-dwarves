@@ -154,7 +154,7 @@ button { font: inherit; color: inherit; }
 .bug { color: inherit; font-family: inherit; }
 .item:focus-visible, .bug:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 /* A producing Device fills like a tank: one level (--fill, 0..1) across its whole footprint,
-   eased between ticks. After a collect it drains from the level it had (deviceView() holds --fill
+   eased between ticks. After a collect it drains from the level it had (its DeviceView holds --fill
    there) to empty over --drain-ms (CLOCK.drainMs); the animation's end ends the drain (endDrain),
    and the fill rises from empty with the usual ease. */
 @property --fill { syntax: '<number>'; inherits: false; initial-value: 0; }
