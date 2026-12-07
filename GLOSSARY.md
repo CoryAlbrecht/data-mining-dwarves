@@ -54,15 +54,15 @@ An empty cell. Some Mines start with holes, and digging out a bit-rock leaves on
 _Avoid_: Gap, cave
 
 **Strike**:
-One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the Size of the bit-rock, Device or port it's digging; higher-Level dwarves knock off more.
+One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the Size of the bit-rock, Device, Comm port or USB port it's digging; higher-Level dwarves knock off more.
 _Avoid_: Hit, tick
 
 **Size**:
-How many bytes a bit-rock, buried Device or port holds before it's dug out. Strikes knock it down; a harder Level or a bigger Footprint means a bigger Size.
+How many bytes a bit-rock, buried Device, Comm port or USB port holds before it's dug out. Strikes knock it down; a harder Level or a bigger Footprint means a bigger Size.
 _Avoid_: HP, hardness
 
 **Footprint**:
-The cells a Device or port covers, such as a Device's 2×2 or a port's 3 cells of Wall.
+The cells a Device, Comm port or USB port covers, such as a Device's 2×2 or a Comm port's 3 cells of Wall.
 _Avoid_: Size (that's bytes)
 
 **Multi-rock**:
@@ -93,11 +93,11 @@ The Device that spawns new dwarves for bytes.
 _Avoid_: Forge
 
 **Comm port**:
-A 2–4 cell stretch of a Mine's top Wall that dwarves dig through to reach the next Mine in the Chain, by serial line or network. Its Level and its Comm Port Technology set its Comm port capacity and its Bandwidth. "Communications port" in full, in prose only.
-_Avoid_: Network port, Data port, Port (on its own)
+A 2–4 cell stretch of a Mine's top Wall that dwarves dig through to reach the next Mine in the Chain, by serial line or network. Its Level and its Comm Port Technology set its Comm port capacity and its Bandwidth.
+_Avoid_: Network port, Data port, Port (on its own); "Communications port" only as the long form in prose
 
 **Comm Port Technology**:
-What a Comm port is: one rung of a ladder from 300 bps Serial up to Gigabit Ethernet, each with its own chip. A newer one passes more and higher-Level dwarves at the same Level.
+A Comm port's generation: one rung of a ladder from 300 bps Serial up to Gigabit Ethernet, each with its own chip.
 _Avoid_: Port technology, Network technology
 
 **Comm port capacity**:
@@ -105,11 +105,11 @@ How many dwarves can be through a Comm port at the same time. Bringing a dwarf b
 _Avoid_: Port capacity
 
 **Bandwidth**:
-The highest dwarf Level that can pass through a Comm port.
-_Avoid_: Width (that is the port's cells of Wall), max Level, cap
+The highest dwarf Level that can pass through a Comm port, set by its Level and its Comm Port Technology together.
+_Avoid_: Width (a Comm port's cells of Wall are its Footprint), max Level, cap
 
 **USB port**:
-Takes the place of the Comm port in the top Wall of a Computer's last Mine. It leads by Sneakernet to the next Computer. It is not a Comm port: it has no capacity or Bandwidth.
+Takes the place of the Comm port in the top Wall of a Computer's last Mine, with no capacity or Bandwidth. It leads by Sneakernet to the next Computer.
 
 **Bug**:
 A hostile creature in a Mine, one of the 18 species on the roster, with its own Level. It hides in a bit-rock and appears when the rock breaks. Tapping it shows its info card; it never harms it.
