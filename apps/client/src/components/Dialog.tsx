@@ -20,6 +20,8 @@ import { formatBytes } from '../game/format.ts';
 import {
   automate,
   buyDwarf,
+  canCollect,
+  canSneakernet,
   closeDialog,
   collect,
   installDuplex,
@@ -30,13 +32,11 @@ import {
 } from '../state/actions.ts';
 import {
   bytes,
-  dwarves,
   dwarvesBought,
   inventory,
   levelAt,
   levelOf,
   dialogSubject,
-  underExit,
   type LevelState,
 } from '../state/world.ts';
 import { themeVars } from './theme.ts';
@@ -92,7 +92,7 @@ function DeviceDetails({ lvl, device }: { lvl: LevelState; device: number }) {
       </p>
       <div className="panel-actions">
         {!automated && (
-          <button type="button" disabled={buffered < 1} onClick={() => collect(depth, device)}>
+          <button type="button" disabled={!canCollect(depth, device)} onClick={() => collect(depth, device)}>
             Collect {formatBytes(buffered)}
           </button>
         )}
@@ -109,7 +109,7 @@ function PortDetails({ lvl }: { lvl: LevelState }) {
   const open = !lvl.exit.value.buried;
 
   if (lvl.def.exit.kind === 'usb') {
-    const carrier = dwarves.value.some((d) => d.depth === depth && underExit(lvl.def, d.pos));
+    const ready = canSneakernet(depth);
     return (
       <>
         <h3>USB port: sneakernet</h3>
@@ -119,10 +119,10 @@ function PortDetails({ lvl }: { lvl: LevelState }) {
           start over with one L1 dwarf.
         </p>
         <div className="panel-actions">
-          <button type="button" disabled={!open || !carrier} onClick={() => void sneakernet(depth)}>
+          <button type="button" disabled={!ready} onClick={() => void sneakernet(depth)}>
             {!open
               ? 'Dig through to the USB port first'
-              : carrier
+              : ready
                 ? `Sneakernet to computer ${lvl.def.computer + 2}`
                 : 'Walk a dwarf under the USB port first'}
           </button>
