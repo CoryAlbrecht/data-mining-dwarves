@@ -21,27 +21,37 @@ const SHORTEN: [RegExp, string][] = [
   [UNIT_SPACE, '$1$2'],
 ];
 
-/** fork()'s mark, drawn big on its label cell FORK_MARK_LABEL. */
-const FORK_MARK = '⑂';
-/** Which of fork()'s label cells shows its ⑂ mark. */
-export const FORK_MARK_LABEL = 0;
-/** Which of fork()'s label cells shows the next dwarf's price (`50B`, `1.11kB`). */
-export const FORK_PRICE_LABEL = 1;
+/** What a Device's label cell draws: its text, and the classes that style it. */
+export interface DeviceLabel {
+  text: string;
+  /** `cell-fork-mark` draws fork()'s ⑂ big; `cell-unaffordable` dims a price the player is short of. */
+  classes: string[];
+}
+
+/** What fork()'s labels depend on: the dwarves bought so far set the price, the player's bytes dim it. */
+export interface ForkWallet {
+  dwarvesBought: number;
+  bytes: number;
+}
+
+const deviceLabel = (text: string, ...classes: string[]): DeviceLabel => ({ text, classes });
+const noDeviceLabel = () => deviceLabel('');
 
 /**
- * Text for a Device's label cells, in reading order: the kind first, then the model spread over
- * the remaining cells. E.g. a 2×2 CPU → ["CPU", "4004"]; a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
+ * A Device's label cells, in reading order: the kind first, then the model spread over the
+ * remaining cells. E.g. a 2×2 CPU → ["CPU", "4004"]; a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
  * When there are more words than cells, the last cell takes the rest joined by spaces, and the
  * cell wraps them across lines: a 2-label-cell 8″ 80 kB Floppy → ["DISK", "8″ 80kB FD"].
- * fork() instead shows ⑂ and the price of the next dwarf, given `dwarvesBought`: ["⑂", "63B"].
+ * fork() instead shows ⑂, drawn big, then the price of the next dwarf given `wallet` (["⑂", "63B"]),
+ * dimmed while the player's bytes are short of it.
  */
-export function deviceLabels(model: string, cells: number, dwarvesBought = 0): string[] {
+export function deviceLabels(model: string, cells: number, wallet: ForkWallet = { dwarvesBought: 0, bytes: Infinity }): DeviceLabel[] {
   const m = getDeviceModel(model);
   if (m.kind === 'forge') {
-    const out: string[] = [];
-    out[FORK_MARK_LABEL] = FORK_MARK;
-    out[FORK_PRICE_LABEL] = formatBytes(dwarfPrice(dwarvesBought)).replace(UNIT_SPACE, '$1$2');
-    return padTo(out, cells, () => '');
+    const price = dwarfPrice(wallet.dwarvesBought);
+    const text = formatBytes(price).replace(UNIT_SPACE, '$1$2');
+    const out = [deviceLabel('⑂', 'cell-fork-mark'), wallet.bytes < price ? deviceLabel(text, 'cell-unaffordable') : deviceLabel(text)];
+    return padTo(out, cells, noDeviceLabel);
   }
   let name = m.name;
   for (const [re, to] of SHORTEN) name = name.replace(re, to);
@@ -53,7 +63,7 @@ export function deviceLabels(model: string, cells: number, dwarvesBought = 0): s
     if (out.length - 1 < room) out.push(word);
     else out[out.length - 1] = `${out.at(-1)} ${word}`;
   }
-  return padTo(out, cells, () => '');
+  return padTo(out.map((t) => deviceLabel(t)), cells, noDeviceLabel);
 }
 
 /** Short Port technology names for the port's label cells, by technology id. */
