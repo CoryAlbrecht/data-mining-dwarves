@@ -153,6 +153,17 @@ the rest
 - An item qualifies when it has no assignee and no open blocker (see **Count open blockers** in
   `issue-tracker.md`). A sub-issue never qualifies on its own: it is built through its spec.
 - **Claim** by assigning yourself (`--add-assignee @me`) as the session's first write.
+- **Sub-issue claims.** A spec run claims its sub-issues one at a time: the orchestrator
+  (`/implement-spec`) runs `gh issue edit <sub> --add-assignee @me` just before it starts that
+  sub-issue's implementer subagent, as the sub-issue reaches the frontier. Implementer
+  subagents leave all issue state to the orchestrator. Each claim lasts until the spec PR's
+  `Closes #n` closes the sub-issue, through review, `changes requested` and fix-up. The one release: a spec run that stops before opening its PR removes its assignee from
+  the spec and from every sub-issue it claimed. A dead session's claims stay for the human to
+  clear. No hook enforces this, since a hook cannot tell a deliberate abandonment from a mistake.
+- **Claim guard.** `/implement` refuses a ticket that has an assignee (other than this session's
+  own `/next-work` claim) and a sub-issue whose spec has one. It gathers evidence, reports the
+  claim as **live**, **likely stale** or **unclear**, and stops; it takes the claim over only
+  when the human explicitly says so. `/next-work` skips assigned items without that check.
 - **Hand off**: PR → review or fix (PR lifecycle step 5); spec ticket → `/implement-spec`; lone
   ticket → `/implement`.
 - When nothing qualifies, say so and stop.

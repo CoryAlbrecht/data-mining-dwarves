@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Implement the work described by the user in the spec or tickets, on its own branch, and hand it off as a PR. The rules behind each step live in `docs/agents/workflow.md`.
 
-1. **Ticket.** If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
+1. **Ticket.** If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask. Then read its assignees and its spec, if any (`gh api 'repos/{owner}/{repo}/issues/<n>' --jq '{assignees: [.assignees[].login], spec: (.parent_issue_url // "" | split("/") | last)}'`), and the spec's assignees the same way. If the ticket has an assignee and `/next-work` did not just claim it for this session, or its spec has one, run **Claim guard** below instead of the remaining steps.
 
 2. **Worktree.** Call `EnterWorktree` (skip this if the session already runs in a worktree other than the main checkout), then run `npm ci` in it.
 
@@ -25,3 +25,20 @@ Implement the work described by the user in the spec or tickets, on its own bran
 9. **Clean up.** The branch now lives at `origin`, so leave the worktree as **Leaving a worktree** in `docs/agents/workflow.md` says. (If the session was already in a worktree at step 2, leave that worktree as it was.)
 
 10. **Hand off.** Report the PR link (after the attachments checklist, if any) and stop. A different session reviews and merges it (`/review-pr`); this session's part ends at the PR.
+
+## Claim guard
+
+An assigned ticket, or a sub-issue whose spec is assigned, belongs to another run (**Claim guard** in `docs/agents/workflow.md`). Gather each piece of evidence below, then report and stop. `<spec>` is the spec number, or the ticket's own number when it has no spec.
+
+- **Sessions asked**: `ListAgents`, then `SendMessage` to every local session (names are labels the sessions choose, so ask each one) asking whether it is working on spec #<spec> or ticket #<n>. Send without waiting; report the replies that arrived before you stop, and name every session asked.
+- **Worktrees**: `git worktree list`, looking for a branch matching `*/<spec>-*` (this covers the sub-branches `feat/<spec>-*--<n>`).
+- **Branch and PR**: `git ls-remote --heads origin '*/<spec>-*'`, whether an open PR closes the spec or the ticket (`gh pr list --search '"Closes #<spec>" in:body' --json number,title,headRefName`, then the same with `#<n>`), and the time of each matching branch's latest commit (`git fetch origin <branch>`, then `git log -1 --format=%cI FETCH_HEAD`).
+- **Issue timeline**: when the assignee was set and the latest comment, on the ticket and on its spec: `gh api --paginate 'repos/{owner}/{repo}/issues/<n>/timeline' --jq '.[] | select(.event == "assigned" or .event == "commented") | {event, created_at, who: (.assignee.login // .user.login)}'`.
+
+Give exactly one verdict:
+
+- **live**: a session says it holds the work, or a matching worktree exists, or a matching commit, assignment or comment is under a day old;
+- **likely stale**: no session claims it, no matching worktree, and every timestamp found is over a day old;
+- **unclear**: anything else.
+
+Report the four evidence sources and the verdict, then stop whatever the verdict. Take the claim over (`gh issue edit <n> --add-assignee @me`, then step 2) only when the human explicitly tells you to.
