@@ -35,9 +35,9 @@ import {
   type LevelDef,
   type Loot,
 } from '@dmd/shared';
-import { api } from '../api/client.ts';
 import { MineIdMismatchError, mineIdMismatchLine } from '../api/errors.ts';
 import { updateAfterMismatch } from './update.ts';
+import { simulationAdapters } from './simulationAdapters.ts';
 import { formatBytes } from '../game/format.ts';
 import {
   arrivalCell,
@@ -162,11 +162,7 @@ function nearestFree(lvl: LevelState, from: number): number | null {
 // ── Mines ─────────────────────────────────────────────────────────────────────
 /** Tell the player a Mine fetch failed: why, if it was a Mine identity mismatch, else `fallback`. */
 function sayMineFetchFailed(err: unknown, fallback: string) {
-  // `import.meta.env` is Vite's. The pace simulator (scripts/pace-sim.ts) runs this under tsx
-  // without it: it serves one Mine, so `loadLevel` lands here once the port is dug out. Keep the
-  // `?.`. Whoever moves, renames or rewrites this must update the pace sim to match and run
-  // `npm run pace-sim` to see it still finish.
-  const dev = import.meta.env?.DEV === true;
+  const { dev } = simulationAdapters();
   if (dev && err instanceof Error) console.error(err.message);
   // In production the Mines were remodelled by a new deploy: fetch it and reload onto it.
   if (!dev && err instanceof MineIdMismatchError && updateAfterMismatch()) return;
@@ -181,7 +177,7 @@ export async function loadLevel(depth: number, saved?: RestoredMine): Promise<bo
   if (levelAt(depth)) return true;
   loading.value = true;
   try {
-    const def = saved?.def ?? (await api.level(depth));
+    const def = saved?.def ?? (await simulationAdapters().fetchLevel(depth));
     const last = levels.value.at(-1)?.def.depth;
     if (!levelAt(depth) && (last === undefined || last === depth - 1)) {
       levels.value = [...levels.value, makeLevelState(def, saved)];
@@ -999,7 +995,7 @@ export async function sneakernet(depth: number) {
   }
   loading.value = true;
   try {
-    const def = await api.level(depth + 1);
+    const def = await simulationAdapters().fetchLevel(depth + 1);
     batch(() => {
       levels.value = [makeLevelState(def)];
       dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
