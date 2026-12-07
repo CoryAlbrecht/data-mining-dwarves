@@ -8,6 +8,15 @@ import { tlsFiles } from './tlsFiles.ts';
 
 const TIMEOUT_MS = 5_000;
 
+// A body that isn't JSON counts as unhealthy, not as a crash inside the response callback.
+function reportsOk(body: string): boolean {
+  try {
+    return (JSON.parse(body) as { ok?: unknown }).ok === true;
+  } catch {
+    return false;
+  }
+}
+
 function check(): Promise<string> {
   const port = listenPort(process.env);
   // The certificate is issued for the Install's public name, not 127.0.0.1, and may be
@@ -21,8 +30,7 @@ function check(): Promise<string> {
         res.setEncoding('utf8');
         res.on('data', (chunk: string) => (body += chunk));
         res.on('end', () => {
-          const ok = res.statusCode === 200 && (JSON.parse(body) as { ok?: unknown }).ok === true;
-          if (ok) resolve(body);
+          if (res.statusCode === 200 && reportsOk(body)) resolve(body);
           else reject(new Error(`/api/health answered ${res.statusCode}: ${body}`));
         });
       },
