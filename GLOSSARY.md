@@ -105,11 +105,11 @@ How many dwarves can be through a Comm port at the same time. Bringing a dwarf b
 _Avoid_: Port capacity
 
 **Bandwidth**:
-The highest dwarf Level that can pass through a Comm port, set by its Level and its Comm Port Technology together.
+The highest dwarf Level that can pass through a Comm port.
 _Avoid_: Width (a Comm port's cells of Wall are its Footprint), max Level, cap
 
 **USB port**:
-Takes the place of the Comm port in the top Wall of a Computer's last Mine, with no capacity or Bandwidth. It leads by Sneakernet to the next Computer.
+Takes the place of the Comm port in the top Wall of a Computer's last Mine, with no Comm port capacity or Bandwidth. It leads by Sneakernet to the next Computer.
 
 **Bug**:
 A hostile creature in a Mine, one of the 18 species on the roster, with its own Level. It hides in a bit-rock and appears when the rock breaks. Tapping it shows its info card; it never harms it.
@@ -134,7 +134,7 @@ _Avoid_: Death, dying
 
 **Level**:
 The rank of a dwarf, bit-rock, Device, Comm port or Bug. Never used for a Mine.
-_Avoid_: Tier (an internal word, for formulas only, for a Device model's or Comm Port Technology's place in its ladder; never shown to the player)
+_Avoid_: Tier (formulas only, for a Device model's or Comm Port Technology's place in its ladder; never shown to the player)
 
 **Dwarf**:
 A digger that stands on one cell, mines the cells next to it, and moves only when the player moves it.
