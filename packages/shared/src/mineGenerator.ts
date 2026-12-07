@@ -1,49 +1,29 @@
+/**
+ * MineGenerator: makes the Mine at a depth. `generateLevel(depth)` is its interface; everything
+ * else here (seeds, the per-rock curve picker, hole chance, loot kind, encrypted bit-rock and
+ * Device placement) stays inside, so the generator can change without touching `@dmd/shared`.
+ * Every random choice comes from the depth's seeded streams, never `Math.random`, the clock or
+ * saved state. A change to what any depth generates bumps GENERATOR_VERSION (layout.ts).
+ */
+import { BUG_SPAWN, bugLevelFor, bugSpecies } from './bugs.ts';
+import { encryptedMedian, hardwareFor, placeOf, rockMedian } from './computers.ts';
+import { DEVICE_MODELS, FORGE_ID } from './devices.ts';
+import { rockSize } from './digging.ts';
 import {
-  BUG_SPAWN,
-  bugLevelFor,
-  bugSeed,
-  bugSpecies,
   buriedDeviceSize,
-  byteLoot,
-  chipCount,
-  CRON_CHIP,
-  DEVICE_MODELS,
   deviceFootprint,
-  DUPLEX_CHIP,
-  encryptedBytes,
-  encryptedChipCount,
-  encryptedMedian,
-  encryptedSeed,
-  FORGE_ID,
-  forkChipCount,
-  mineChipPool,
   FORK_FOOTPRINT,
-  hardwareFor,
-  holeChance,
   LAYOUT,
-  LOOT,
-  lootKind,
   MINE_HEIGHT,
   MINE_WIDTH,
-  mineSeed,
-  mulberry32,
-  placeOf,
-  portSeed,
   portSize,
-  portTechChipsFor,
   portWidth,
-  rockLevels,
-  rockMedian,
-  rockSize,
-  type Block,
-  type DeviceDef,
-  type DeviceRole,
-  type LevelDef,
-  type LevelGlyphs,
-  type LevelTheme,
-  type Loot,
-  type RockBlock,
-} from '@dmd/shared';
+  rockLevelCounts,
+} from './layout.ts';
+import { byteLoot, chipCount, encryptedBytes, encryptedChipCount, LOOT, mineChipPool, portTechChipsFor } from './loot.ts';
+import { CRON_CHIP, DUPLEX_CHIP } from './network.ts';
+import { mulberry32 } from './rng.ts';
+import type { Block, DeviceDef, DeviceRole, LevelDef, LevelGlyphs, LevelTheme, Loot, RockBlock } from './types.ts';
 
 const W = MINE_WIDTH;
 const H = MINE_HEIGHT;
@@ -94,6 +74,72 @@ function themeFor(computer: number, index: number): LevelTheme {
 
 const idx = (x: number, y: number) => y * W + x;
 
+/** Seed of the Mine at `depth`: every random choice in it comes from mulberry32(seed). */
+function mineSeed(depth: number): number {
+  return (depth * 2654435761) >>> 0;
+}
+
+/**
+ * Seed of the port's own random stream. Keeping the port's position apart means retuning holes,
+ * rocks or loot never moves it under a saved Mine.
+ */
+function portSeed(seed: number): number {
+  return seed ^ 0x9e3779b9;
+}
+
+/**
+ * Seed of the hidden Bugs' own random stream (which rocks, species, chips). Keeping it apart means
+ * retuning Bugs never reshuffles rocks or loot, and retuning those moves Bugs only with their rocks.
+ */
+function bugSeed(seed: number): number {
+  return seed ^ 0x85ebca6b;
+}
+
+/**
+ * Seed of the encrypted bit-rocks' own random stream (their cells and chips). Keeping it apart
+ * means retuning them never reshuffles holes, ordinary rocks or their loot.
+ */
+function encryptedSeed(seed: number): number {
+  return seed ^ 0xc2b2ae35;
+}
+
+/**
+ * Share of starting holes for a row, counted from the bottom (0 = bottom row). Exported from this
+ * file only for `npm run formulas`'s table; it is not on `@dmd/shared`.
+ */
+export function holeChance(rowFromBottom: number): number {
+  if (rowFromBottom === 0) return 1;
+  const t = (rowFromBottom - 1) / (MINE_HEIGHT - 2);
+  return LAYOUT.holesLow + (LAYOUT.holesTop - LAYOUT.holesLow) * t;
+}
+
+/** The Levels `rockLevelCounts(n, median)` hands out, one per rock, easiest first. */
+function rockLevels(n: number, median: number): number[] {
+  return rockLevelCounts(n, median).flatMap(([level, count]) => Array<number>(count).fill(level));
+}
+
+type LootKind = keyof typeof LOOT.share;
+
+/** Which kind of loot a bit-rock holds, from a uniform 0–1 roll. */
+function lootKind(roll: number): LootKind {
+  let edge = 0;
+  for (const [kind, share] of Object.entries(LOOT.share) as [LootKind, number][]) {
+    edge += share;
+    if (roll < edge) return kind;
+  }
+  return 'cron';
+}
+
+/** One of the whole numbers from..to, picked evenly by `roll`, a uniform 0–1 draw. */
+function evenPick(from: number, to: number, roll: number): number {
+  return from + Math.min(to - from, Math.floor(roll * (to - from + 1)));
+}
+
+/** fork() chips hidden in ordinary bit-rocks in one Mine. */
+function forkChipCount(roll: number): number {
+  return evenPick(LOOT.forkChips.min, LOOT.forkChips.max, roll);
+}
+
 /**
  * Where the port sits in the top Wall. It has its own random stream, so retuning holes, rocks or
  * loot never moves the port under a saved Mine.
@@ -137,7 +183,7 @@ function shuffleWith<T>(rand: () => number, xs: T[]): T[] {
  * can hold two. As a last resort it takes a random hole in its own row (or, should that row have
  * none left, in the next row down that has one: the bottom row is all holes).
  */
-export function placeEncrypted(blocks: readonly (Block | null)[], count: number, rand: () => number): number[] {
+function placeEncrypted(blocks: readonly (Block | null)[], count: number, rand: () => number): number[] {
   const taken = new Set<number>();
   const row = (y: number) => Array.from({ length: W }, (_, x) => idx(x, y)).filter((i) => !taken.has(i));
   const firstRowWith = (from: number, ok: (i: number) => boolean) => {

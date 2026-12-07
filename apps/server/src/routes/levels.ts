@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
-import { MINE_ID, MINE_ID_PARAM } from '@dmd/shared';
-import { generateLevel } from '../data/levels.ts';
+import { generateLevel, MINE_ID, MINE_ID_PARAM } from '@dmd/shared';
 
 /** Body of the refusal a Mine request gets when its identity is not this server's. */
 export interface MineIdMismatch {
