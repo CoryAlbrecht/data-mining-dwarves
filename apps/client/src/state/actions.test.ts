@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUG_TURN, deviceRate, FLOATER, getDeviceModel, mineChipPool } from '@dmd/shared';
 import { empty, fixture, rock } from './testMine.ts';
 
@@ -8,7 +8,8 @@ vi.mock('../api/client.ts', async () => {
 });
 
 const A = await import('./actions.ts');
-const { advanceTo, resetTimers, tick } = await import('./loop.ts');
+const { advanceTo, initSimulation, resetTimers, tick } = await import('./loop.ts');
+const { MineIdMismatchError } = await import('../api/errors.ts');
 const W = await import('./world.ts');
 const K = await import('./keyboard.ts');
 const { dwarves, inventory, levelAt, levels, message, EXIT } = W;
@@ -599,6 +600,42 @@ describe('sneakernet', () => {
     await A.sneakernet(4);
     expect(levels.value.map((l) => l.def.depth)).toEqual([5]);
     expect(W.bytes.value).toBe(240);
+  });
+});
+
+describe('Mines come through the level-fetch adapter the simulation was started with', () => {
+  afterEach(() => {
+    initSimulation({});
+    vi.restoreAllMocks();
+  });
+
+  it('loads a Mine from an in-memory adapter', async () => {
+    const asked: number[] = [];
+    initSimulation({
+      fetchLevel: async (depth) => {
+        asked.push(depth);
+        return fixture(depth);
+      },
+    });
+    expect(await A.loadLevel(3)).toBe(true);
+    expect(asked).toEqual([3]);
+    expect(levelAt(3)?.def.depth).toBe(3);
+  });
+
+  it('in a dev build, explains a Mine identity mismatch', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    initSimulation({ dev: true, fetchLevel: async () => Promise.reject(new MineIdMismatchError('v1 ≠ v2')) });
+    expect(await A.loadLevel(3)).toBe(false);
+    expect(message.value).toMatch(/^Blueprint mismatch/);
+    expect(console.error).toHaveBeenCalledWith('v1 ≠ v2');
+  });
+
+  it('outside a dev build, says the connection was lost when a fetch fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    initSimulation({ fetchLevel: async () => Promise.reject(new Error('offline')) });
+    expect(await A.loadLevel(3)).toBe(false);
+    expect(message.value).toBe('Connection lost. The mine shaft is buffering…');
+    expect(console.error).not.toHaveBeenCalled();
   });
 });
 

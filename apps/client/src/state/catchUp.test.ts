@@ -17,7 +17,7 @@ vi.mock('../api/client.ts', async () => {
 const A = await import('./actions.ts');
 const W = await import('./world.ts');
 const { catchUp } = await import('./catchUp.ts');
-const { advanceTo } = await import('./loop.ts');
+const { advanceTo, initSimulation } = await import('./loop.ts');
 const { awayLines } = await import('../game/awayLines.ts');
 const { dwarves, levelAt, levels } = W;
 
@@ -263,6 +263,18 @@ describe('advanceTo', () => {
     advanceTo(900_000);
     expect(block(0)).toMatchObject({ remaining: 120 });
     expect(W.lastSimulatedAt.value).toBe(900_000);
+  });
+
+  it('runs a short gap at the speed the simulation was started with', () => {
+    initSimulation({ speed: 10 });
+    try {
+      dwarves.value = [dwarf(1, 1, 4)];
+      W.lastSimulatedAt.value = 1_000_000;
+      advanceTo(1_000_000 + 2_000); // 2 s at ×10: rock 0 takes 20 game seconds
+      expect(block(0)?.kind).toBe('item');
+    } finally {
+      initSimulation({ speed: 1 });
+    }
   });
 });
 
