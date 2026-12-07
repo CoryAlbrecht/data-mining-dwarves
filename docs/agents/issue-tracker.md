@@ -7,6 +7,10 @@ Issues and specs for this repo live as GitHub issues in the public repo `CoryAlb
 - **Spec ticket**: an issue with sub-issues. It is the source of truth for its feature; work on it
   happens through its sub-issues, on one shared branch and PR.
 - **Sub-issue**: an issue whose parent is a spec ticket. It is built only as part of its spec.
+  The spec run's orchestrator assigns it just before starting its implementer, and the assignee
+  stays until the spec PR closes it or the run is abandoned before its PR. Rules, and how
+  `/implement` and `/next-work` treat an assigned ticket: **Sub-issue claims** and **Claim
+  guard** in `workflow.md`.
 - **Lone ticket**: an issue with no parent and no sub-issues (a bug, a chore, an atomic feature).
 
 ## Conventions
