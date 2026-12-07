@@ -1,0 +1,47 @@
+/**
+ * Tunables reach the client at runtime (docs/adr/0006-tunables-served-at-runtime.md): the server,
+ * or `npm run dev`, serves `/dmd-env.js`, generated from its own overrides, and index.html loads it
+ * as a classic blocking script before the game's module bundle, so `currentEnv()` (tunables.ts)
+ * finds the values in `globalThis.__DMD_ENV__` from the game's first line of code.
+ */
+import { levelsCacheName } from './layout.ts';
+import { type Env, overridesHash, overridesIn } from './tunables.ts';
+
+/** Where the client loads its overrides from. */
+export const ENV_SCRIPT_PATH = '/dmd-env.js';
+
+/** The body of `/dmd-env.js` for `env`: its `DMD_*` overrides, nothing else. */
+export function envScript(env: Env): string {
+  return `globalThis.__DMD_ENV__ = ${JSON.stringify(Object.fromEntries(overridesIn(env)))};\n`;
+}
+
+/** The precache revision of `/dmd-env.js` under overrides that hash to `hash`. */
+export function envScriptRevision(hash: string): string {
+  return `dmd-env-${hash || 'default'}`;
+}
+
+/**
+ * What the build writes into sw.js, whatever env it ran in: the no-override Mines cache name and
+ * `/dmd-env.js` revision (apps/client/vite.config.ts). The server patches both per its overrides.
+ */
+export const SW_BUILD_VALUES = { levelsCache: levelsCacheName(''), envScriptRevision: envScriptRevision('') } as const;
+
+/**
+ * The built service worker `sw` patched for `env`'s overrides: its Mines cache name and the
+ * precache revision of `/dmd-env.js` follow their hash. New overrides therefore make a new worker,
+ * which reaches players as an Update (docs/adr/0005-the-game-picks-when-an-update-takes-over.md),
+ * offline play included. Throws if `sw` lacks either build value, e.g. a build from older code.
+ */
+export function serviceWorkerFor(sw: string, env: Env): string {
+  const hash = overridesHash(env);
+  let out = sw;
+  for (const [built, runtime] of [
+    [SW_BUILD_VALUES.levelsCache, levelsCacheName(hash)],
+    [SW_BUILD_VALUES.envScriptRevision, envScriptRevision(hash)],
+  ]) {
+    const quoted = JSON.stringify(built);
+    if (!out.includes(quoted)) throw new Error(`the built service worker holds no ${quoted}`);
+    out = out.replaceAll(quoted, JSON.stringify(runtime));
+  }
+  return out;
+}
