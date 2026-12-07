@@ -28,6 +28,15 @@ const https = tls && {
 };
 const scheme = tls ? 'https' : 'http';
 
-serve({ fetch: server.fetch, port, ...https }, (info) => {
+const listener = serve({ fetch: server.fetch, port, ...https }, (info) => {
   logger.info(`⛏  Data Mining Dwarves ${what} listening on ${scheme}://localhost:${info.port}${path}`);
 });
+
+// A stop (docker stop, Ctrl-C, the dotenvx launch forwarding either) closes the port and exits 0,
+// so a supervisor sees a clean shutdown rather than a death by signal.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    logger.info(`${signal}: shutting down`);
+    listener.close(() => process.exit(0));
+  });
+}

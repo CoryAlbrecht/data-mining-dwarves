@@ -1,6 +1,6 @@
 // The official launch: `dotenvx run -f <file> … -- node apps/server/src/index.ts`. Plain node runs
 // the TypeScript through its built-in type stripping, imports through the @dmd/shared link included.
-import { spawn, type ChildProcess, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFileSync, spawn, spawnSync, type ChildProcess, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -56,7 +56,7 @@ function launch(files: string[]): Promise<number> {
     let out = '';
     const onData = (chunk: Buffer) => {
       out += String(chunk);
-      const m = /listening on http:\/\/localhost:(\d+)/.exec(out);
+      const m = /listening on https?:\/\/localhost:(\d+)/.exec(out);
       if (m) resolve(Number(m[1]));
     };
     proc.stdout.on('data', onData);
@@ -94,4 +94,61 @@ describe('launching through a dotenvx file list', () => {
     expect(out).toContain('TLS_CERT_FILE is set but TLS_KEY_FILE is not');
     expect(out).not.toContain('listening on');
   }, 20_000);
+});
+
+describe('stopping', () => {
+  it('exits 0 on SIGTERM to the dotenvx launch, which forwards it to the server', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'dmd-launch-'));
+    const envFile = join(dir, 'install.env');
+    writeFileSync(envFile, `PORT=${await freePort()}\n`);
+    await launch([envFile]);
+
+    const proc = child!;
+    const exited = new Promise<number | null>((resolve) => proc.on('exit', resolve));
+    proc.kill('SIGTERM');
+    expect(await exited).toBe(0);
+  }, 20_000);
+});
+
+/** Runs the health check through dotenvx with these env files, as the Docker HEALTHCHECK does. */
+function healthcheck(files: string[]): { status: number | null; output: string } {
+  const args = ['run', '--quiet', '--ignore=MISSING_ENV_FILE', ...files.flatMap((f) => ['-f', f]), '--', 'node', 'apps/server/src/healthcheck.ts'];
+  const res = spawnSync(dotenvx, args, { cwd: root, env: cleanEnv(), encoding: 'utf8', timeout: 15_000 });
+  return { status: res.status, output: res.stdout + res.stderr };
+}
+
+const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
+
+describe('the health check', () => {
+  it('passes against a running server, finding its port in the same env files', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'dmd-health-'));
+    const envFile = join(dir, 'install.env');
+    writeFileSync(envFile, `PORT=${await freePort()}\n`);
+    await launch([envFile]);
+
+    const { status, output } = healthcheck([envFile]);
+    expect(output).toContain('All systems mining.');
+    expect(status).toBe(0);
+  }, 30_000);
+
+  it('fails when nothing listens on the port', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'dmd-health-'));
+    const envFile = join(dir, 'install.env');
+    writeFileSync(envFile, `PORT=${await freePort()}\n`);
+
+    expect(healthcheck([envFile]).status).not.toBe(0);
+  }, 30_000);
+
+  it.skipIf(!hasOpenssl)('passes against a server on HTTPS with a self-signed certificate', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'dmd-health-'));
+    const [cert, key] = [join(dir, 'cert.pem'), join(dir, 'key.pem')];
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=localhost', '-days', '1', '-keyout', key, '-out', cert], { stdio: 'ignore' });
+    const envFile = join(dir, 'install.env');
+    writeFileSync(envFile, `PORT=${await freePort()}\nTLS_CERT_FILE=${cert}\nTLS_KEY_FILE=${key}\n`);
+    await launch([envFile]);
+
+    const { status, output } = healthcheck([envFile]);
+    expect(output).toContain('All systems mining.');
+    expect(status).toBe(0);
+  }, 30_000);
 });
