@@ -38,6 +38,11 @@ export interface Dwarf {
   path: number[];
   /** What to mine once the path is walked: a cell, EXIT, or null. */
   goal: number | null;
+  /**
+   * How many Attacks this dwarf has been in (absent: none yet). Only its changes matter: they
+   * tell a held key that a Bug attacked between steps, so the walk stops.
+   */
+  attacks?: number;
 }
 
 /** The changing part of a Device or port: is it still buried, and how much is left to dig. */
