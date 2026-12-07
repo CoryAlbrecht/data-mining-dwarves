@@ -3,17 +3,11 @@ import { CLOCK, DIG_CURVE, strikeDamage } from '@dmd/shared';
 import { ageFloaters, dig, idleBugs, produceFor, reachGoal, resetBugIdle, walkStep } from './actions.ts';
 import { catchUp } from './catchUp.ts';
 import { walkHeldKey } from './keyboard.ts';
+import { simulationAdapters } from './simulationAdapters.ts';
 import { chooseTargets, digKey } from './targets.ts';
 import { dwarves, lastSimulatedAt, levels } from './world.ts';
 
-/** Dev-only fast-forward for playtesting and balancing: http://localhost:5173/?speed=20 */
-const SPEED =
-  // `import.meta.env` is Vite's. The pace simulator (scripts/pace-sim.ts) runs this under tsx
-  // without it, so keep the `?.`. Whoever moves, renames or rewrites this must update the pace sim
-  // to match and run `npm run pace-sim` to see it still finish.
-  import.meta.env?.DEV && typeof location !== 'undefined'
-    ? Number(new URLSearchParams(location.search).get('speed')) || 1
-    : 1;
+export { initSimulation } from './simulationAdapters.ts';
 
 // Per-dwarf timers are transient (not game state), so they live outside signals.
 const walkClock = new Map<number, number>();
@@ -95,7 +89,7 @@ export function advanceTo(now: number) {
     catchUp(gap);
     resetTimers(); // strike and walk timers belonged to before the gap
   } else if (gap > 0) {
-    tick(gap * SPEED, gap);
+    tick(gap * simulationAdapters().speed, gap);
   }
 }
 

@@ -35,9 +35,9 @@ import {
   type LevelDef,
   type Loot,
 } from '@dmd/shared';
-import { api } from '../api/client.ts';
 import { MineIdMismatchError, mineIdMismatchLine } from '../api/errors.ts';
 import { updateAfterMismatch } from './update.ts';
+import { simulationAdapters } from './simulationAdapters.ts';
 import { formatBytes } from '../game/format.ts';
 import {
   arrivalCell,
@@ -162,11 +162,7 @@ function nearestFree(lvl: LevelState, from: number): number | null {
 // ── Mines ─────────────────────────────────────────────────────────────────────
 /** Tell the player a Mine fetch failed: why, if it was a Mine identity mismatch, else `fallback`. */
 function sayMineFetchFailed(err: unknown, fallback: string) {
-  // `import.meta.env` is Vite's. The pace simulator (scripts/pace-sim.ts) runs this under tsx
-  // without it: it serves one Mine, so `loadLevel` lands here once the port is dug out. Keep the
-  // `?.`. Whoever moves, renames or rewrites this must update the pace sim to match and run
-  // `npm run pace-sim` to see it still finish.
-  const dev = import.meta.env?.DEV === true;
+  const { dev } = simulationAdapters();
   if (dev && err instanceof Error) console.error(err.message);
   // In production the Mines were remodelled by a new deploy: fetch it and reload onto it.
   if (!dev && err instanceof MineIdMismatchError && updateAfterMismatch()) return;
@@ -181,7 +177,7 @@ export async function loadLevel(depth: number, saved?: RestoredMine): Promise<bo
   if (levelAt(depth)) return true;
   loading.value = true;
   try {
-    const def = saved?.def ?? (await api.level(depth));
+    const def = saved?.def ?? (await simulationAdapters().fetchLevel(depth));
     const last = levels.value.at(-1)?.def.depth;
     if (!levelAt(depth) && (last === undefined || last === depth - 1)) {
       levels.value = [...levels.value, makeLevelState(def, saved)];
@@ -798,10 +794,15 @@ export function useDevice(depth: number, id: number) {
 }
 
 // ── Devices ───────────────────────────────────────────────────────────────────
+/** Would collect() take Device `id`'s Buffer in the Mine at `depth` now? Its Collect button asks this too. */
+export function canCollect(depth: number, id: number): boolean {
+  return (levelAt(depth)?.buffers.value[id] ?? 0) >= ECONOMY.minCollect;
+}
+
 export function collect(depth: number, id: number) {
   const lvl = levelAt(depth);
-  const amount = lvl?.buffers.value[id] ?? 0;
-  if (!lvl || amount < ECONOMY.minCollect) return;
+  if (!lvl || !canCollect(depth, id)) return;
+  const amount = lvl.buffers.value[id]!;
   batch(() => {
     earn(amount);
     startDrain(depth, id, fillFraction(lvl, id, deviceLevels.value));
@@ -989,17 +990,30 @@ export function startFresh(def: LevelDef) {
  * The old Computer is gone for good. You keep bytes, chips and Device Levels, and start over with
  * a single L1 dwarf.
  */
+/** Is a dwarf standing under the Exit of the Mine at `depth`, to carry the stick? */
+function hasExitCarrier(lvl: LevelState): boolean {
+  return dwarves.value.some((d) => d.depth === lvl.def.depth && underExit(lvl.def, d.pos));
+}
+
+/**
+ * Would sneakernet() go now: the Mine at `depth` has an open USB port with a dwarf under it?
+ * Its Sneakernet button asks this too.
+ */
+export function canSneakernet(depth: number): boolean {
+  const lvl = levelAt(depth);
+  return !!lvl && lvl.def.exit.kind === 'usb' && !lvl.exit.value.buried && hasExitCarrier(lvl);
+}
+
 export async function sneakernet(depth: number) {
   const lvl = levelAt(depth);
   if (!lvl || lvl.def.exit.kind !== 'usb' || lvl.exit.value.buried) return;
-  const carrier = dwarves.value.some((d) => d.depth === depth && underExit(lvl.def, d.pos));
-  if (!carrier) {
+  if (!canSneakernet(depth)) {
     say('Walk a dwarf under the USB port first. Someone has to carry the stick.');
     return;
   }
   loading.value = true;
   try {
-    const def = await api.level(depth + 1);
+    const def = await simulationAdapters().fetchLevel(depth + 1);
     batch(() => {
       levels.value = [makeLevelState(def)];
       dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
