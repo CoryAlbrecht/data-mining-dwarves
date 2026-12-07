@@ -30,6 +30,9 @@ npm run fonts:unifont  # regenerate the Unifont chunks (needs Python: fonttools 
 
 ## Running in production
 
+The canonical way to host it is the Docker image: build, run, settings and HTTPS are in
+[docker/README.md](docker/README.md). Without Docker:
+
 ```sh
 npm run build && npm start
 ```
@@ -50,8 +53,10 @@ same-origin Content Security Policy
   TypeScript directly, with no build step for the server. To launch with your own files, run that
   yourself with more `-f` files in front, e.g. `npx dotenvx run -f my.env -f config/.env --env
   NODE_ENV=production -- node apps/server/src/index.ts`.
-- **TLS and compression are not its job.** The server speaks plain HTTP; run it behind a proxy or
-  platform that terminates HTTPS (the service worker needs it) and compresses responses.
+- **HTTPS is optional; compression is not its job.** The service worker needs HTTPS anywhere but
+  `localhost`: set `TLS_CERT_FILE` and `TLS_KEY_FILE` for the server to serve it itself, or run it
+  behind a proxy or platform that terminates HTTPS. Either way, leave compressing responses to a
+  proxy or CDN.
 - **Tunables need a restart, not a rebuild.** A build holds no `DMD_*` overrides: the server reads
   them at startup and hands them to the game as `/dmd-env.js`, and patches the built service
   worker so that players already running the game get the new values as an Update

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Starts the server through dotenvx with the Install's env files (see env-files.sh). tini, PID 1,
+# runs this; exec hands its place to dotenvx, which forwards SIGTERM to node.
+set -eu
+
+# Everything under /config belongs to the image's node user. Try a real write: a read-only mount
+# or a directory owned by someone else both fail here, instead of later on the first save.
+probe="/config/.write-test.$$"
+if ! (: > "$probe") 2>/dev/null; then
+  echo "dmd: /config is not writable by uid $(id -u), gid $(id -g)." >&2
+  echo "dmd: Mount /config read-write, and make it and everything in it belong to 1000:1000" >&2
+  echo "dmd: (the image's node user), e.g. sudo chown -R 1000:1000 <host dir>." >&2
+  exit 1
+fi
+rm -f "$probe"
+
+# First start: the committed template, every tunable listed and commented out. Never overwritten.
+if [ ! -e /config/.env ]; then
+  cp /app/config/.env /config/.env
+  echo "dmd: created /config/.env from the template; edit it and restart to change settings."
+fi
+
+. /app/docker/env-files.sh
+exec /app/node_modules/.bin/dotenvx run --ignore=MISSING_ENV_FILE "$@" -- node apps/server/src/index.ts
