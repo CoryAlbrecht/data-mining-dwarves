@@ -51,10 +51,9 @@ import {
   type LevelDef,
 } from '@dmd/shared';
 import { generateLevel } from '../apps/server/src/data/levels.ts';
-import { api } from '../apps/client/src/api/client.ts';
 import { formatBytes } from '../apps/client/src/game/format.ts';
 import * as A from '../apps/client/src/state/actions.ts';
-import { resetTimers, tick } from '../apps/client/src/state/loop.ts';
+import { initSimulation, resetTimers, tick } from '../apps/client/src/state/loop.ts';
 import * as W from '../apps/client/src/state/world.ts';
 
 export const STRATEGIES = ['nearest', 'port-rush', 'hardware-first'] as const;
@@ -92,19 +91,22 @@ const { EXIT } = W;
  * Put the game in the state of a fresh start on Mine `def`. The Mine is served in place of the
  * server's (the game asks for the next Mine once the port is dug out): only `def` itself loads.
  *
- * The sim runs the client's own code under tsx, where Vite's `import.meta.env` is undefined. It
- * leans on `tick()` and `resetTimers()` in the game loop, and on `startFresh`, `loadLevel`, `dig`,
- * `walkTo`, `buyDwarf`, `collect`, `tapCell`, `upgradeDevice` and `setCombatRandom` in the actions.
- * Once the port is dug out, `dig` asks for the next Mine, this stub refuses it, and `loadLevel`
- * reports the failure through `sayMineFetchFailed`. Every `import.meta.env` read on that path
- * keeps a `?.` and a comment pointing back here. When one of them moves or changes, update this
- * file to match; the "runs under tsx" test in pace-sim.test.ts fails when it doesn't.
+ * The sim runs the client's own code under tsx, where Vite's `import.meta.env` is undefined, so it
+ * starts the simulation the way main.tsx does, with explicit adapters: real-time speed, a
+ * production build, and a level fetch that serves only `def`. Once the port is dug out, `dig`
+ * asks for the next Mine, this adapter refuses it, and `loadLevel` reports the failure. The
+ * "runs under tsx" test in pace-sim.test.ts fails if client code on this path reads
+ * `import.meta.env` again.
  */
 async function serveAndStart(def: LevelDef) {
-  api.level = async (depth: number) => {
-    if (depth !== def.depth) throw new Error(`The pace simulator plays only Mine ${def.depth}.`);
-    return def;
-  };
+  initSimulation({
+    speed: 1,
+    dev: false,
+    fetchLevel: async (depth) => {
+      if (depth !== def.depth) throw new Error(`The pace simulator plays only Mine ${def.depth}.`);
+      return def;
+    },
+  });
   resetTimers();
   A.startFresh(def);
   if (!(await A.loadLevel(def.depth))) throw new Error(`Could not load Mine ${def.depth}.`);

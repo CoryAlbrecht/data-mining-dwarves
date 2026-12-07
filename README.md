@@ -100,7 +100,7 @@ All game state lives in `@preact/signals-react` signals in `apps/client/src/stat
 
 - State is a `signal()`. Derived values are `computed()`. Never copy one signal into another.
 - State lives in `state/world.ts`. Change it only through the functions in `state/actions.ts`
-  (the clock is `state/loop.ts`, with `state/catchUp.ts` for time away). Use `batch()` when several signals change together.
+  (the clock is `state/loop.ts`, with `state/catchUp.ts` for time away; it reads no build or browser globals, but runs on the speed and Mine-fetch adapters passed to `initSimulation` at startup, see `state/simulationAdapters.ts`). Use `batch()` when several signals change together.
 - Each level in the chain owns its own signals (`LevelState`), so a change on one level only
   re-renders that level.
 - Components read `.value` and call actions. Don't use `useState` for game state, and don't use
