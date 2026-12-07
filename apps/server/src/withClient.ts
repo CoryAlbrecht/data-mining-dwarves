@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
+import { currentEnv, ENV_SCRIPT_PATH, envScript, serviceWorkerFor, type Env } from '@dmd/shared';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { API_NOT_FOUND, type AppType } from './app.ts';
 
@@ -47,16 +48,36 @@ const clientFiles = (distDir: string): MiddlewareHandler => {
  * navigations itself); a missing `/api` path stays a JSON 404. The API's security headers and
  * request log cover the client's responses too.
  *
+ * `/dmd-env.js` is generated, not a file: it hands the client the `DMD_*` overrides in `env`, the
+ * ones the server itself started with (docs/adr/0006-tunables-served-at-runtime.md). `/sw.js` is
+ * the built worker patched once, here, for those overrides (`serviceWorkerFor`), so a restart with
+ * new ones reaches installed players as an Update.
+ *
  * Throws if `distDir` holds no index.html, so a server started before `npm run build` stops
- * instead of serving 404s.
+ * instead of serving 404s, or if its sw.js cannot be patched.
  */
-export function withClient(api: AppType, distDir: string): Hono {
+export function withClient(api: AppType, distDir: string, env: Env = currentEnv()): Hono {
   const index = join(distDir, 'index.html');
   if (!existsSync(index)) {
     throw new Error(`No built client at ${index}. Run \`npm run build\` first, or point CLIENT_DIST at a build.`);
   }
-  return new Hono()
-    .route('/', api)
+  const generated = new Hono().route('/', api);
+  const serveScript = (path: string, body: string) =>
+    generated.get(path, (c) => {
+      c.header('Content-Type', 'text/javascript; charset=utf-8');
+      c.header('Cache-Control', clientCacheControl(path));
+      return c.body(body);
+    });
+  serveScript(ENV_SCRIPT_PATH, envScript(env));
+  const swFile = join(distDir, 'sw.js');
+  if (existsSync(swFile)) {
+    try {
+      serveScript('/sw.js', serviceWorkerFor(readFileSync(swFile, 'utf8'), env));
+    } catch (err) {
+      throw new Error(`${swFile}: ${(err as Error).message}. Rebuild the client with \`npm run build\`.`);
+    }
+  }
+  return generated
     .use('*', clientFiles(distDir))
     .notFound((c) => (isApi(c.req.path) ? c.json(API_NOT_FOUND, 404) : c.text('not found', 404)));
 }

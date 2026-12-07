@@ -1,0 +1,15 @@
+# The build context is the repo root (docker build -f docker/Dockerfile .). Send only what the
+# build needs: sources and the lockfile. BuildKit reads this file because it sits next to the
+# Dockerfile and is named after it, so nothing new goes at the repo root.
+**/node_modules
+**/dist
+**/dev-dist
+**/coverage
+**/.vite
+**/*.log
+.git
+.claude
+.serve-private
+attachments
+config/*.local.env
+docker/config

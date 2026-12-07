@@ -31,8 +31,11 @@ is the first Computer.
 ## Overriding a tunable
 
 Every table below shows the code's defaults, which tests, `npm run formulas` and production play.
-To try other numbers without editing code, set an env override and restart `npm run dev`
-(decision: [ADR 0002](adr/0002-tunables-from-env-overrides.md)).
+To try other numbers without editing code, set an env override and restart `npm run dev`, or
+the server in production; nothing needs rebuilding (decisions:
+[ADR 0002](adr/0002-tunables-from-env-overrides.md),
+[ADR 0006](adr/0006-tunables-served-at-runtime.md)). The client gets the values from the server
+it loads from, as `/dmd-env.js`.
 
 - **Name**: `DMD_<OBJECT>__<KEY>`, the exported constant's name and then its key in
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
@@ -61,11 +64,12 @@ To try other numbers without editing code, set an env override and restart `npm 
     is skipped), never committed. Put your own tweaks here.
   - `config/.env.development` holds shared dev overrides every developer should play; it is
     usually empty.
-  - The production runs (`npm run build`, `npm start -w @dmd/server`) load only `config/.env`.
-    The committed copy sets nothing (a test checks), so the defaults ship. An install tunes its
-    own production by uncommenting lines there, then runs `npm run build` and restarts the
-    server: the client takes the values when it is built and the server when it starts, and a
-    client and server with different values refuse each other's Mines (**Saves** below).
+  - The production server (`npm start`) loads only `config/.env`; `npm run build` loads no env
+    file, and a build holds no overrides. The committed copy sets nothing (a test checks), so the
+    defaults ship. An Install tunes its own production by uncommenting lines there and restarting
+    the server: the server reads them at startup and hands them to the client as `/dmd-env.js`.
+    Its service worker changes with them, so players already running the game get the new values
+    as an Update, installed and offline ones included (**Saves** below).
 
   Presets go in `config/presets/`, and other personal files in `config/<name>.local.env` (also
   git-ignored); put one in front with
@@ -82,9 +86,9 @@ To try other numbers without editing code, set an env override and restart `npm 
   (`/api/levels/<depth>?g=<version>-<hash>`, `minePath` in `layout.ts`), and so does the service
   worker's Mine cache name. New values therefore get freshly generated Mines: no browser HTTP cache
   or service worker can answer with one made under other values. The server refuses (409, naming
-  both identities) a request whose identity is missing or differs from its own, e.g. a client and
-  server started with different overrides: restart `npm run dev`. Saves are not converted, so use
-  `?reset` after switching presets.
+  both identities) a request whose identity is missing or differs from its own, e.g. from a page
+  still open from before the server restarted with new values; in production that page then
+  takes the Update at once. Saves are not converted, so use `?reset` after switching presets.
 
 ---
 

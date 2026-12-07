@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { runInNewContext } from 'node:vm';
 import { dirname, join, resolve } from 'node:path';
 import type { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { minePath } from '@dmd/shared';
+import { GENERATOR_VERSION, MINE_ID, minePath, overridesHash } from '@dmd/shared';
 import { app } from './app.ts';
 import { captureLogs } from './captureLogs.ts';
 import { clientDistDir, DEFAULT_CLIENT_DIST, withClient } from './withClient.ts';
@@ -11,7 +12,8 @@ import { clientDistDir, DEFAULT_CLIENT_DIST, withClient } from './withClient.ts'
 /** A small stand-in for apps/client/dist, one file per cache class. */
 const FILES: Record<string, string> = {
   'index.html': '<!doctype html><title>Data Mining Dwarves</title>',
-  'sw.js': 'self.addEventListener("install", () => {});',
+  // The two strings the server patches, as the build writes them with no overrides.
+  'sw.js': `precacheAndRoute([{url:"dmd-env.js",revision:"dmd-env-default"}]);cacheName:"dmd-levels-v${GENERATOR_VERSION}";`,
   'registerSW.js': 'navigator.serviceWorker.register("/sw.js");',
   'workbox-6829fd8d.js': '/* workbox runtime */',
   'manifest.webmanifest': '{"name":"Data Mining Dwarves"}',
@@ -46,6 +48,13 @@ const expectHardened = (res: Response) => {
   expect(res.headers.get('strict-transport-security')).toContain('max-age=');
 };
 
+/** What a page that ran `script` would find in `globalThis.__DMD_ENV__`. */
+function envAfterRunning(script: string): unknown {
+  const page: { __DMD_ENV__?: unknown } = {};
+  runInNewContext(script, page);
+  return page.__DMD_ENV__;
+}
+
 describe('withClient', () => {
   it('serves index.html at / with no-cache', async () => {
     const res = await server.request('/');
@@ -71,10 +80,63 @@ describe('withClient', () => {
     expectHardened(res);
   });
 
+  it('serves /dmd-env.js as a no-cache script holding the env it was started with', async () => {
+    const tuned = withClient(app, dist, { DMD_LOOT__BYTES__BASE: '10', HOME: '/home/dwarf' });
+    const res = await tuned.request('/dmd-env.js');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/javascript');
+    expect(res.headers.get('cache-control')).toBe('no-cache');
+    expectHardened(res);
+    expect(envAfterRunning(await res.text())).toEqual({ DMD_LOOT__BYTES__BASE: '10' });
+  });
+
+  describe('sw.js', () => {
+    const swFor = async (env: Record<string, string>) => (await withClient(app, dist, env).request('/sw.js')).text();
+
+    it('is the built worker as is with no overrides', async () => {
+      expect(await swFor({ HOME: '/home/dwarf' })).toBe(FILES['sw.js']);
+    });
+
+    it('names the Mines cache after the overrides, as the client does, and re-precaches /dmd-env.js', async () => {
+      const env = { DMD_LOOT__BYTES__BASE: '10' };
+      const sw = await swFor(env);
+      expect(sw).toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}-${overridesHash(env)}"`);
+      expect(sw).not.toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}"`);
+      expect(sw).toContain('url:"dmd-env.js"');
+      expect(sw).not.toContain('revision:"dmd-env-default"');
+    });
+
+    it('changes whenever the overrides do, so a restart with new ones is an Update', async () => {
+      const a = await swFor({ DMD_LOOT__BYTES__BASE: '10' });
+      const b = await swFor({ DMD_LOOT__BYTES__BASE: '11' });
+      expect(a).not.toBe(b);
+      expect(a).not.toBe(FILES['sw.js']);
+    });
+
+    it('is served as a no-cache script', async () => {
+      const res = await withClient(app, dist, { DMD_LOOT__BYTES__BASE: '10' }).request('/sw.js');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/javascript');
+      expect(res.headers.get('cache-control')).toBe('no-cache');
+      expectHardened(res);
+    });
+
+    it('stops startup when the built worker lacks what the server patches, naming the file', () => {
+      const old = mkdtempSync(join(tmpdir(), 'dmd-old-dist-'));
+      try {
+        writeFileSync(join(old, 'index.html'), FILES['index.html']!);
+        writeFileSync(join(old, 'sw.js'), 'self.addEventListener("install", () => {});');
+        expect(() => withClient(app, old, {})).toThrow(join(old, 'sw.js'));
+      } finally {
+        rmSync(old, { recursive: true, force: true });
+      }
+    });
+  });
+
   it('still serves the API, its own cache headers intact', async () => {
     const health = await server.request('/api/health');
     expect(health.status).toBe(200);
-    expect(await health.json()).toMatchObject({ ok: true });
+    expect(await health.json()).toMatchObject({ ok: true, mineId: MINE_ID });
     expectHardened(health);
     expect(health.headers.get('cache-control')).toBeNull();
     const mine = await server.request(`/api${minePath(1)}`);

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertKnownOverrides,
+  currentEnv,
   DIG_CURVE,
   envKeyPart,
   LEVELS_CACHE,
@@ -162,6 +163,19 @@ describe('the Mine request URL', () => {
     expect(new Set([none, one, changed, two]).size).toBe(4);
     // Removing the override takes the URL back to the no-override one.
     expect(minePath(1, mineId(overridesHash({ HOME: '/x' })))).toBe(none);
+  });
+});
+
+describe('currentEnv', () => {
+  it('reads the copy /dmd-env.js leaves in globalThis.__DMD_ENV__ when there is one', () => {
+    const g = globalThis as { __DMD_ENV__?: Env };
+    g.__DMD_ENV__ = { DMD_DIG_CURVE__ROCK_GROWTH: '3' };
+    try {
+      expect(currentEnv()).toEqual({ DMD_DIG_CURVE__ROCK_GROWTH: '3' });
+    } finally {
+      delete g.__DMD_ENV__;
+    }
+    expect(currentEnv()).not.toHaveProperty('DMD_DIG_CURVE__ROCK_GROWTH');
   });
 });
 

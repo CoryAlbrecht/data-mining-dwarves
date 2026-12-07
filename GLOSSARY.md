@@ -173,14 +173,22 @@ Crediting Time away in one go, by the live rules one break at a time rather than
 ## Running the game
 
 **Update**:
-A newer build of the game taking the place of the one the player has open. It is applied at a resume, when the player taps its notice, or at once when the Mines were remodelled; it never interrupts play unasked.
+A newer build of the game, or new Tunables on its server, taking the place of the one the player has open. It is applied at a resume, when the player taps its notice, or at once when the Mines were remodelled; it never interrupts play unasked.
 _Avoid_: Upgrade (that's for Devices and dwarves), refresh, patch
+
+**Install**:
+One hosted copy of the game, server plus the game it serves, with its own Tunables.
+_Avoid_: Instance, deployment, server (that's only half of it)
 
 **Floater**:
 Short text that rises from a cell and fades, showing what just happened there, such as a Bug's `+3 chips`.
 _Avoid_: Popup, toast, floating label
 
 ## Tuning
+
+**Tunable**:
+A number in the game's rules that an Install can change without changing the game's code, with a `DMD_*` override. The code holds its default.
+_Avoid_: Setting, config value
 
 **Pacing target**:
 A target time for one dwarf of a given Level to dig a bit-rock of a given Level. The constants in `DIG_CURVE` are fitted to a table of them; the targets are our own, not taken from any other game.

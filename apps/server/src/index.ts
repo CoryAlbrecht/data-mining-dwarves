@@ -1,13 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:https';
 import { serve } from '@hono/node-server';
 import { assertKnownOverrides } from '@dmd/shared';
 import { app } from './app.ts';
+import { listenPort } from './listenPort.ts';
 import { logger } from './logger.ts';
+import { tlsFiles } from './tlsFiles.ts';
 import { clientDistDir, withClient } from './withClient.ts';
 
 // A DMD_* variable that names no tunable is a typo: stop rather than play the defaults silently.
 assertKnownOverrides();
 
-const port = Number(process.env.API_PORT ?? process.env.PORT ?? 8787);
+const port = listenPort(process.env);
+const tls = tlsFiles(process.env);
 
 // Production serves the built client from this origin too; in dev, Vite serves it and proxies /api.
 const { server, what, path } =
@@ -15,6 +20,23 @@ const { server, what, path } =
     ? { server: withClient(app, clientDistDir(process.env)), what: 'game and API', path: '/' }
     : { server: app, what: 'API', path: '/api' };
 
-serve({ fetch: server.fetch, port }, (info) => {
-  logger.info(`⛏  Data Mining Dwarves ${what} listening on http://localhost:${info.port}${path}`);
+// HTTPS when both TLS files are set, on the same one port. They are read once: a renewed
+// certificate needs a restart.
+const https = tls && {
+  createServer,
+  serverOptions: { cert: readFileSync(tls.cert), key: readFileSync(tls.key) },
+};
+const scheme = tls ? 'https' : 'http';
+
+const listener = serve({ fetch: server.fetch, port, ...https }, (info) => {
+  logger.info(`⛏  Data Mining Dwarves ${what} listening on ${scheme}://localhost:${info.port}${path}`);
 });
+
+// A stop (docker stop, Ctrl-C, the dotenvx launch forwarding either) closes the port and exits 0,
+// so a supervisor sees a clean shutdown rather than a death by signal.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    logger.info(`${signal}: shutting down`);
+    listener.close(() => process.exit(0));
+  });
+}

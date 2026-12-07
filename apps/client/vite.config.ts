@@ -2,7 +2,7 @@ import babel from '@rolldown/plugin-babel';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { assertKnownOverrides, LEVELS_CACHE, overridesIn } from '@dmd/shared';
+import { assertKnownOverrides, ENV_SCRIPT_PATH, envScript, SW_BUILD_VALUES } from '@dmd/shared';
 import { CLEAR_SITE_DATA_PATH } from './src/state/clearSiteData.ts';
 
 // Ports and cache dir can be moved, e.g. to run a second copy beside a developer's own `npm run dev`:
@@ -12,6 +12,27 @@ const env = process.env;
 // Tunable overrides (DMD_*, from the env files `npm run dev` loads; see packages/shared/src/tunables.ts).
 // Loading @dmd/shared already threw on a malformed value; an unknown name stops startup here.
 assertKnownOverrides(env);
+
+/**
+ * The client reads its overrides from `/dmd-env.js`, as in production, where the server generates
+ * it (docs/adr/0006-tunables-served-at-runtime.md). Here Vite does, once at startup from its own
+ * env: change a value, restart `npm run dev`. Nothing of the env goes into a build.
+ */
+const envScriptPlugin: Plugin = {
+  name: 'dmd-env-script',
+  configureServer(server) {
+    server.middlewares.use(ENV_SCRIPT_PATH, serveEnvScript);
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(ENV_SCRIPT_PATH, serveEnvScript);
+  },
+};
+const script = envScript(env);
+function serveEnvScript(_req: unknown, res: import('node:http').ServerResponse) {
+  res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.end(script);
+}
 
 /**
  * Dev `?reset` fetches this path to have the browser drop the origin's HTTP cache, which page
@@ -31,9 +52,6 @@ const clearSiteData: Plugin = {
 };
 
 export default defineConfig({
-  // The client reads its overrides from this copy, written in once at startup: change a value,
-  // restart `npm run dev`.
-  define: { __DMD_ENV__: JSON.stringify(Object.fromEntries(overridesIn(env))) },
   ...(env.VITE_CACHE_DIR ? { cacheDir: env.VITE_CACHE_DIR } : {}),
   // Fonts stay files under /assets, never data: URLs inlined in the CSS: the production CSP's
   // font-src is 'self' only (docs/adr/0004-strict-same-origin-csp.md).
@@ -46,6 +64,7 @@ export default defineConfig({
   },
   plugins: [
     clearSiteData,
+    envScriptPlugin,
     react(),
     // Auto-tracks `signal.value` reads inside components, so they re-render on change
     // without useSignals() boilerplate or useState/useEffect plumbing.
@@ -82,14 +101,18 @@ export default defineConfig({
         // game asks (SKIP_WAITING), so this never puts an old page under a new worker unasked.
         clientsClaim: true,
         navigateFallbackDenylist: [/^\/api\//],
+        // Precached so an installed game starts offline. Its revision, like the Mines cache name
+        // below, is the no-override value here; the server patches both per its own overrides
+        // (serviceWorkerFor, packages/shared/src/envScript.ts), so new overrides are an Update.
+        additionalManifestEntries: [{ url: ENV_SCRIPT_PATH.slice(1), revision: SW_BUILD_VALUES.envScriptRevision }],
         runtimeCaching: [
           {
             // Mines are deterministic per depth and identity (generator version + overrides hash,
             // carried in the URL): cache forever so play works offline. The cache name changes with
-            // the identity too, and levelCache.ts drops the old ones.
+            // the identity too (the server patches it in), and levelCache.ts drops the old ones.
             urlPattern: ({ url }) => url.pathname.startsWith('/api/levels/'),
             handler: 'CacheFirst',
-            options: { cacheName: LEVELS_CACHE, expiration: { maxEntries: 200 } },
+            options: { cacheName: SW_BUILD_VALUES.levelsCache, expiration: { maxEntries: 200 } },
           },
           {
             // Fonts (incl. the Unifont chunks) download on demand; keep whatever was used.

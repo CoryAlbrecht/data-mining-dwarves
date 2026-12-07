@@ -16,3 +16,5 @@ coverage/
 !config/.env
 !config/.env.development
 config/*.local.env
+# The Docker /config directory: an Install's settings and certificates.
+/docker/config/

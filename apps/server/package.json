@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "start": "dotenvx run -f ../../config/.env --env NODE_ENV=production -- tsx src/index.ts",
+    "start": "dotenvx run -f ../../config/.env --env NODE_ENV=production -- node src/index.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

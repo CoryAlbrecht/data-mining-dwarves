@@ -37,6 +37,15 @@ describe('api', () => {
     }
   });
 
+  it('reports health and the Mine identity this server generates', async () => {
+    const res = await app.request('/api/health');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; mineId: string };
+    expect(body).toMatchObject({ ok: true, mineId: MINE_ID });
+    // The reported identity is the one Mine requests must carry.
+    expect((await app.request(`/api${minePath(1, body.mineId)}`)).status).toBe(200);
+  });
+
   it('records and ranks leaderboard entries', async () => {
     const post = (body: object) =>
       app.request('/api/leaderboard', {

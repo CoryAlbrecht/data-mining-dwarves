@@ -30,22 +30,37 @@ npm run fonts:unifont  # regenerate the Unifont chunks (needs Python: fonttools 
 
 ## Running in production
 
+The canonical way to host it is the Docker image: build, run, settings and HTTPS are in
+[docker/README.md](docker/README.md). Without Docker:
+
 ```sh
 npm run build && npm start
 ```
 
 `npm start` runs one Hono process, with `NODE_ENV=production`, that serves the built game from
-`apps/client/dist` and the API under `/api` on the same port (`PORT`, default 8787; an `API_PORT` left set takes precedence). It does not
-build: with no `index.html` in the dist directory it stops and says to run `npm run build`. Set
+`apps/client/dist` and the API under `/api` on the same port (`PORT`, default 8787; an `API_PORT`
+left set takes precedence). The server settings `config/.env` documents (`PORT`, `LOG_LEVEL`,
+`TLS_CERT_FILE`, `TLS_KEY_FILE`) go there or in any env file you pass. Setting both TLS files
+serves HTTPS on that same port instead of HTTP; the files are read at startup, so a renewed
+certificate needs a restart. It does not build: with no `index.html` in the dist directory it stops and says to run `npm run build`. Set
 `CLIENT_DIST` to serve a build from somewhere else. Every response carries a strict
 same-origin Content Security Policy
 ([ADR 0004](docs/adr/0004-strict-same-origin-csp.md)).
 
-- **TLS and compression are not its job.** The server speaks plain HTTP; run it behind a proxy or
-  platform that terminates HTTPS (the service worker needs it) and compresses responses.
-- **Build and start must load the same env file.** Both load `config/.env` only, so the build's
-  Mine identity (generator version plus the hash of any `DMD_*` overrides) matches the server's.
-  A client built with other overrides gets a 409 for every Mine it asks for.
+- **The launch is a dotenvx file list.** `npm start` is
+  `dotenvx run -f config/.env -- node apps/server/src/index.ts`: dotenvx loads the files into the
+  environment (for each name the first file that sets it wins), and Node (22.18 or later) runs the
+  TypeScript directly, with no build step for the server. To launch with your own files, run that
+  yourself with more `-f` files in front, e.g. `npx dotenvx run -f my.env -f config/.env --env
+  NODE_ENV=production -- node apps/server/src/index.ts`.
+- **HTTPS is optional; compression is not its job.** The service worker needs HTTPS anywhere but
+  `localhost`: set `TLS_CERT_FILE` and `TLS_KEY_FILE` for the server to serve it itself, or run it
+  behind a proxy or platform that terminates HTTPS. Either way, leave compressing responses to a
+  proxy or CDN.
+- **Tunables need a restart, not a rebuild.** A build holds no `DMD_*` overrides: the server reads
+  them at startup and hands them to the game as `/dmd-env.js`, and patches the built service
+  worker so that players already running the game get the new values as an Update
+  ([ADR 0006](docs/adr/0006-tunables-served-at-runtime.md)).
 - **`npm run preview` is not production.** It is Vite's preview server for the built client:
   it proxies `/api` to a separately running API, as `npm run dev` does, and sends none of the
   production security or cache headers. Use `npm start` to check what

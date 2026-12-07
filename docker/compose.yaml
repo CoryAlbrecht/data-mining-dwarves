@@ -1,0 +1,18 @@
+# The reference way to run the canonical image. From the repo root:
+#   docker compose -f docker/compose.yaml up -d --build
+# Settings live in docker/config (or the directory DWARVES_CONFIG names), mounted at /config,
+# which must belong to 1000:1000. DWARVES_PORT picks the host port. See docker/README.md.
+services:
+  dwarves:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: data-mining-dwarves
+    restart: unless-stopped
+    ports:
+      - "${DWARVES_PORT:-8787}:8787"
+    volumes:
+      - ${DWARVES_CONFIG:-./config}:/config
+    # Settings here beat every env file in /config, e.g.:
+    # environment:
+    #   LOG_LEVEL: debug

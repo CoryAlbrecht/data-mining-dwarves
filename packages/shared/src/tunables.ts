@@ -6,8 +6,10 @@
  * `KERNEL_PANIC`). Only numbers and arrays of numbers can be overridden. An array override must be
  * exactly as long as its default.
  *
- * On the server the variables come from `process.env`; in the client Vite writes every `DMD_*`
- * value in as `__DMD_ENV__` when it starts (apps/client/vite.config.ts).
+ * On the server the variables come from `process.env`. In the client they come from
+ * `globalThis.__DMD_ENV__`, which `/dmd-env.js` sets before the game's own code runs: the server
+ * (and `npm run dev`) generate it from their own overrides with `envScript` (envScript.ts,
+ * docs/adr/0006-tunables-served-at-runtime.md).
  */
 
 /** Every variable this module reads starts with this. */
@@ -15,12 +17,10 @@ export const OVERRIDE_PREFIX = 'DMD_';
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
-declare const __DMD_ENV__: Env | undefined;
-
-/** The variables in effect: Vite's copy in the client, `process.env` elsewhere. */
+/** The variables in effect: `/dmd-env.js`'s copy in the client, `process.env` elsewhere. */
 export function currentEnv(): Env {
-  if (typeof __DMD_ENV__ !== 'undefined') return __DMD_ENV__;
-  return (globalThis as { process?: { env: Env } }).process?.env ?? {};
+  const g = globalThis as { __DMD_ENV__?: Env; process?: { env: Env } };
+  return g.__DMD_ENV__ ?? g.process?.env ?? {};
 }
 
 /** Only the `DMD_*` entries of `env`, sorted by name. */
