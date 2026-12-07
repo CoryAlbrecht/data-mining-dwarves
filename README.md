@@ -35,12 +35,19 @@ npm run build && npm start
 ```
 
 `npm start` runs one Hono process, with `NODE_ENV=production`, that serves the built game from
-`apps/client/dist` and the API under `/api` on the same port (`PORT`, default 8787; an `API_PORT` left set takes precedence). It does not
-build: with no `index.html` in the dist directory it stops and says to run `npm run build`. Set
+`apps/client/dist` and the API under `/api` on the same port (`PORT`, default 8787; an `API_PORT`
+left set takes precedence). The server settings `config/.env` documents (`PORT`, `LOG_LEVEL`) go
+there or in any env file you pass. It does not build: with no `index.html` in the dist directory it stops and says to run `npm run build`. Set
 `CLIENT_DIST` to serve a build from somewhere else. Every response carries a strict
 same-origin Content Security Policy
 ([ADR 0004](docs/adr/0004-strict-same-origin-csp.md)).
 
+- **The launch is a dotenvx file list.** `npm start` is
+  `dotenvx run -f config/.env -- node apps/server/src/index.ts`: dotenvx loads the files into the
+  environment (for each name the first file that sets it wins), and Node (22.18 or later) runs the
+  TypeScript directly, with no build step for the server. To launch with your own files, run that
+  yourself with more `-f` files in front, e.g. `npx dotenvx run -f my.env -f config/.env --env
+  NODE_ENV=production -- node apps/server/src/index.ts`.
 - **TLS and compression are not its job.** The server speaks plain HTTP; run it behind a proxy or
   platform that terminates HTTPS (the service worker needs it) and compresses responses.
 - **Build and start must load the same env file.** Both load `config/.env` only, so the build's

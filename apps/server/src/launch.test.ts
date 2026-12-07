@@ -1,0 +1,75 @@
+// The official launch: `dotenvx run -f <file> … -- node apps/server/src/index.ts`. Plain node runs
+// the TypeScript through its built-in type stripping, imports through the @dmd/shared link included.
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const dotenvx = join(root, 'node_modules/.bin/dotenvx');
+
+/** A port nothing is listening on right now. */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer().listen(0, () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => resolve(port));
+    });
+    probe.on('error', reject);
+  });
+}
+
+/** The environment of a shell with none of the settings under test, and not inside vitest. */
+function cleanEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (/^(DMD_|VITEST)/.test(key) || ['API_PORT', 'PORT', 'NODE_ENV', 'CLIENT_DIST'].includes(key)) delete env[key];
+  }
+  return env;
+}
+
+let child: ChildProcess | undefined;
+let dir: string | undefined;
+
+afterEach(() => {
+  child?.kill();
+  child = undefined;
+  if (dir) rmSync(dir, { recursive: true, force: true });
+  dir = undefined;
+});
+
+/** Launches the server with these env files and resolves with the port its startup line names. */
+function launch(files: string[]): Promise<number> {
+  const args = ['run', '--ignore=MISSING_ENV_FILE', ...files.flatMap((f) => ['-f', f]), '--', 'node', 'apps/server/src/index.ts'];
+  const proc = spawn(dotenvx, args, { cwd: root, env: cleanEnv() });
+  child = proc;
+  return new Promise((resolve, reject) => {
+    let out = '';
+    const onData = (chunk: Buffer) => {
+      out += String(chunk);
+      const m = /listening on http:\/\/localhost:(\d+)/.exec(out);
+      if (m) resolve(Number(m[1]));
+    };
+    proc.stdout.on('data', onData);
+    proc.stderr.on('data', onData);
+    proc.on('exit', (code) => reject(new Error(`server exited (${code}) before listening:\n${out}`)));
+  });
+}
+
+describe('launching through a dotenvx file list', () => {
+  it('serves the game under plain node on the PORT an env file sets', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'dmd-launch-'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>dwarves</title>');
+    const port = await freePort();
+    const envFile = join(dir, 'install.env');
+    writeFileSync(envFile, `NODE_ENV=production\nPORT=${port}\nCLIENT_DIST=${dir}\n`);
+
+    expect(await launch([join(dir, 'missing.env'), envFile])).toBe(port);
+    const page = await fetch(`http://localhost:${port}/`);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('<title>dwarves</title>');
+  }, 20_000);
+});

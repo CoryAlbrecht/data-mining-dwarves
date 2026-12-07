@@ -32,6 +32,14 @@ describe('config/.env', () => {
     expect(Object.keys(parse(text))).toEqual([]);
   });
 
+  // `npm run tunables:env` rewrites only the generated block, so the settings above it survive.
+  it('documents the server settings, commented out, above the generated block', () => {
+    const settings = text.slice(0, text.indexOf(BEGIN));
+    expect(settings).toMatch(/^# PORT=8787$/m);
+    expect(settings).toMatch(/^# LOG_LEVEL=info$/m);
+    expect(withBlock(text).slice(0, text.indexOf(BEGIN))).toBe(settings);
+  });
+
   it('lists every tunable with its code default', () => {
     expect(text, 'config/.env is stale: run `npm run tunables:env`').toBe(withBlock(text));
   });
