@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { dirname, join, resolve } from 'node:path';
 import type { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GENERATOR_VERSION, minePath, overridesHash } from '@dmd/shared';
+import { GENERATOR_VERSION, MINE_ID, minePath, overridesHash } from '@dmd/shared';
 import { app } from './app.ts';
 import { captureLogs } from './captureLogs.ts';
 import { clientDistDir, DEFAULT_CLIENT_DIST, withClient } from './withClient.ts';
@@ -136,7 +136,7 @@ describe('withClient', () => {
   it('still serves the API, its own cache headers intact', async () => {
     const health = await server.request('/api/health');
     expect(health.status).toBe(200);
-    expect(await health.json()).toMatchObject({ ok: true });
+    expect(await health.json()).toMatchObject({ ok: true, mineId: MINE_ID });
     expectHardened(health);
     expect(health.headers.get('cache-control')).toBeNull();
     const mine = await server.request(`/api${minePath(1)}`);
