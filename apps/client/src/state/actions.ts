@@ -794,10 +794,15 @@ export function useDevice(depth: number, id: number) {
 }
 
 // ── Devices ───────────────────────────────────────────────────────────────────
+/** Would collect() take Device `id`'s Buffer in the Mine at `depth` now? Its Collect button asks this too. */
+export function canCollect(depth: number, id: number): boolean {
+  return (levelAt(depth)?.buffers.value[id] ?? 0) >= ECONOMY.minCollect;
+}
+
 export function collect(depth: number, id: number) {
   const lvl = levelAt(depth);
-  const amount = lvl?.buffers.value[id] ?? 0;
-  if (!lvl || amount < ECONOMY.minCollect) return;
+  if (!lvl || !canCollect(depth, id)) return;
+  const amount = lvl.buffers.value[id]!;
   batch(() => {
     earn(amount);
     startDrain(depth, id, fillFraction(lvl, id, deviceLevels.value));
@@ -985,11 +990,24 @@ export function startFresh(def: LevelDef) {
  * The old Computer is gone for good. You keep bytes, chips and Device Levels, and start over with
  * a single L1 dwarf.
  */
+/** Is a dwarf standing under the Exit of the Mine at `depth`, to carry the stick? */
+function hasExitCarrier(lvl: LevelState): boolean {
+  return dwarves.value.some((d) => d.depth === lvl.def.depth && underExit(lvl.def, d.pos));
+}
+
+/**
+ * Would sneakernet() go now: the Mine at `depth` has an open USB port with a dwarf under it?
+ * Its Sneakernet button asks this too.
+ */
+export function canSneakernet(depth: number): boolean {
+  const lvl = levelAt(depth);
+  return !!lvl && lvl.def.exit.kind === 'usb' && !lvl.exit.value.buried && hasExitCarrier(lvl);
+}
+
 export async function sneakernet(depth: number) {
   const lvl = levelAt(depth);
   if (!lvl || lvl.def.exit.kind !== 'usb' || lvl.exit.value.buried) return;
-  const carrier = dwarves.value.some((d) => d.depth === depth && underExit(lvl.def, d.pos));
-  if (!carrier) {
+  if (!canSneakernet(depth)) {
     say('Walk a dwarf under the USB port first. Someone has to carry the stick.');
     return;
   }
