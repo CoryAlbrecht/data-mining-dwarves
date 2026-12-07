@@ -4,7 +4,7 @@
  * button in another cell) or clicking a dialog button can't break the next keystroke.
  */
 import { DIG_CURVE, type Direction } from '@dmd/shared';
-import { closeDialog, moveDwarf, selectDwarf, takeFought, useAdjacentDevice } from './actions.ts';
+import { attacksOf, closeDialog, moveDwarf, selectDwarf, useAdjacentDevice } from './actions.ts';
 import { dwarves, dialogSubject, selectedDwarf } from './world.ts';
 
 const MOVES: Record<string, Direction> = {
@@ -30,21 +30,24 @@ interface HeldKey {
   id: number;
   /** Real seconds since the dwarf's last step (not sped up by ?speed=N). */
   sinceStep: number;
+  /** The dwarf's Attack count after its last step: a change means a Bug attacked it since. */
+  attacks: number;
 }
 let held: HeldKey | null = null;
 
+/** The dwarf's Attack count, or null once it is gone (merged away or crashed). */
+function attacksNow(id: number): number | null {
+  const d = dwarves.value.find((x) => x.id === id);
+  return d ? attacksOf(d) : null;
+}
+
 /**
- * Move the dwarf one cell. True if it walked to a new cell; false if it started mining whatever it
- * bumped into, was blocked, merged away or fought a Bug. Only a real step keeps a held key walking.
+ * Move the dwarf one cell. Only a plain step (`moved`) keeps a held key walking: mining, merging,
+ * an Attack or a blocked step ends the walk. Returns the held key's next state.
  */
-function walkOneCell(id: number, dir: Direction): boolean {
-  const find = () => dwarves.value.find((d) => d.id === id);
-  const before = find();
-  takeFought(id); // forget fights from before this key
-  moveDwarf(id, dir);
-  const after = find();
-  if (takeFought(id)) return false;
-  return !!before && !!after && after.target === null && (after.pos !== before.pos || after.depth !== before.depth);
+function walkOneCell(key: string, id: number, dir: Direction): HeldKey | null {
+  if (moveDwarf(id, dir) !== 'moved') return null;
+  return { key, dir, id, sinceStep: 0, attacks: attacksNow(id)! };
 }
 
 /** Is the key going into something the player types in? Those keep their keys. */
@@ -76,7 +79,7 @@ export function handleKey(e: KeyPress): boolean {
   const dir = MOVES[key];
   if (dir) {
     if (e.repeat) return true; // held keys walk at the walking pace (walkHeldKey), not the OS repeat rate
-    held = walkOneCell(id, dir) ? { key, dir, id, sinceStep: 0 } : null;
+    held = walkOneCell(key, id, dir);
     return true;
   }
   if (key === 'e') {
@@ -94,14 +97,15 @@ export function handleKeyUp(e: { key: string }) {
 /** Called by the game loop with real seconds: while a direction key is held, step once per DIG_CURVE.walkSeconds. */
 export function walkHeldKey(realDt: number) {
   if (!held) return;
-  if (selectedDwarf.value !== held.id || dialogSubject.value || takeFought(held.id)) {
+  if (selectedDwarf.value !== held.id || dialogSubject.value || attacksNow(held.id) !== held.attacks) {
     held = null; // deselected (Escape), another dwarf picked, a dialog opened, or a Bug attacked: stop
     return;
   }
   held.sinceStep += realDt;
   while (held && held.sinceStep >= DIG_CURVE.walkSeconds) {
-    held.sinceStep -= DIG_CURVE.walkSeconds;
-    if (!walkOneCell(held.id, held.dir)) held = null;
+    const sinceStep = held.sinceStep - DIG_CURVE.walkSeconds;
+    held = walkOneCell(held.key, held.id, held.dir);
+    if (held) held.sinceStep = sinceStep;
   }
 }
 

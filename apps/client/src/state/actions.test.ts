@@ -236,6 +236,58 @@ describe('moving and mining', () => {
   });
 });
 
+describe('moveDwarf says what the step did', () => {
+  it("'moved' when the dwarf walks into a hole", () => {
+    dwarves.value = [dwarf(1, 1, 9)];
+    expect(A.moveDwarf(1, 'right')).toBe('moved');
+  });
+
+  it("'mined' when it bumps into a rock, a buried Device or the buried port", () => {
+    dwarves.value = [dwarf(1, 1, 4), dwarf(2, 1, 10)];
+    expect(A.moveDwarf(1, 'up')).toBe('mined');
+    expect(A.moveDwarf(2, 'up')).toBe('mined');
+    A.setBlock(levelAt(1)!, 1, empty());
+    dwarves.value = [dwarf(3, 1, 1)];
+    expect(A.moveDwarf(3, 'up')).toBe('mined');
+  });
+
+  it("'blocked' by a Wall, an uncovered Device, a dwarf of another Level, or no such dwarf", () => {
+    levelAt(1)!.devices.value = [{ buried: false, remaining: 0 }];
+    dwarves.value = [dwarf(1, 1, 10), dwarf(2, 2, 11)];
+    expect(A.moveDwarf(1, 'down')).toBe('blocked');
+    expect(A.moveDwarf(1, 'up')).toBe('blocked');
+    expect(A.moveDwarf(1, 'right')).toBe('blocked');
+    expect(A.moveDwarf(99, 'left')).toBe('blocked');
+    expect(get(1)!.pos).toBe(10);
+  });
+
+  it("'merged' when it steps into a dwarf of its own Level", () => {
+    dwarves.value = [dwarf(1, 1, 9), dwarf(2, 1, 10)];
+    expect(A.moveDwarf(1, 'right')).toBe('merged');
+    expect(dwarves.value).toEqual([expect.objectContaining({ id: 2, level: 2 })]);
+  });
+
+  it("'moved' through an open port to the next Mine, and back up a duplex one", () => {
+    A.setBlock(levelAt(1)!, 1, empty());
+    levelAt(1)!.exit.value = { buried: false, remaining: 0 };
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, duplex: true };
+    dwarves.value = [dwarf(1, 1, 1)];
+    expect(A.moveDwarf(1, 'up')).toBe('moved');
+    expect(get(1)!.depth).toBe(2);
+    expect(A.moveDwarf(1, 'down')).toBe('moved');
+    expect(get(1)!.depth).toBe(1);
+  });
+
+  it("'blocked' going up through a full port or down through a half duplex one", () => {
+    A.setBlock(levelAt(1)!, 1, empty());
+    levelAt(1)!.exit.value = { buried: false, remaining: 0 };
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, passed: 1 };
+    dwarves.value = [dwarf(1, 1, 1), dwarf(2, 1, 9, 2)];
+    expect(A.moveDwarf(1, 'up')).toBe('blocked');
+    expect(A.moveDwarf(2, 'down')).toBe('blocked');
+  });
+});
+
 describe('Bugs step toward the nearest dwarf after each dwarf step', () => {
   const BUG = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: false } as const;
 
@@ -811,6 +863,42 @@ describe('dwarves and Bugs fight', () => {
     dice(...HOLD); // one fight only: a Bug attack after it would run out of dice
     A.moveDwarf(1, 'left');
     expect(cell(8)).toEqual(BUG);
+  });
+
+  it("a step is 'fought' when the dwarf bumps a Bug or attacks one next to its new cell", () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8)];
+    dice(...HOLD);
+    expect(A.moveDwarf(1, 'up')).toBe('fought'); // the bump
+    A.setBlock(levelAt(1)!, 4, empty());
+    A.setBlock(levelAt(1)!, 8, { ...BUG, stunned: true });
+    dwarves.value = [dwarf(1, 1, 10)];
+    dice(...HOLD);
+    expect(A.moveDwarf(1, 'left')).toBe('fought'); // 10 → 9, next to the Bug at 8
+    expect(get(1)!.pos).toBe(9);
+  });
+
+  it('a step that crashes the dwarf in a fight is still fought', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8), dwarf(2, 1, 11)];
+    dice(...FUMBLE);
+    expect(A.moveDwarf(1, 'up')).toBe('fought');
+    expect(get(1)).toBeUndefined();
+  });
+
+  it('a held key stops walking when a Bug attacks its dwarf between steps', () => {
+    K.handleKeyUp({ key: 'a' });
+    dwarves.value = [dwarf(1, 1, 11)];
+    W.selectedDwarf.value = 1;
+    press('a'); // 11 → 10
+    expect(get(1)!.pos).toBe(10);
+    A.setBlock(levelAt(1)!, 9, BUG);
+    dice(...HOLD);
+    A.idleBugs(BUG_TURN.idleSeconds); // the Bug at 9 goes for the dwarf at 10: an attack, held off
+    expect(get(1)!.pos).toBe(10);
+    tick(1); // no more steps, so no bump into the Bug (which would need more dice)
+    expect(get(1)!.pos).toBe(10);
+    K.handleKeyUp({ key: 'a' });
   });
 
   it('bumping into a Bug by key attacks it, and is not a Bug turn', () => {

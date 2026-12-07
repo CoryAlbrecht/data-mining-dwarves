@@ -370,27 +370,36 @@ function afterStep(lvl: LevelState, id: number) {
 }
 
 /**
- * Try to step dwarf `id` into adjacent cell `n`. A rock or buried Device in the way gets mined
- * instead; a same-level dwarf merges; an item is picked up. Returns true if the dwarf moved.
+ * What one dwarf step did (DESIGN.md "Moving dwarves"): walked to another cell (`moved`, through a
+ * port too), started mining what it bumped into (`mined`), was in an Attack (`fought`), merged into
+ * a same-level dwarf (`merged`), or went nowhere (`blocked`).
  */
-function stepInto(id: number, n: number, fromPath: boolean): boolean {
+export type StepOutcome = 'moved' | 'mined' | 'fought' | 'merged' | 'blocked';
+
+/**
+ * Try to step dwarf `id` into adjacent cell `n`. A rock or buried Device in the way gets mined
+ * instead; a revealed Bug gets attacked; a same-level dwarf merges; an item is picked up. A step
+ * onto the cell is `moved` even if Attacks follow it; moveDwarf tells those apart.
+ */
+function stepInto(id: number, n: number, fromPath: boolean): StepOutcome {
   const d = getDwarf(id);
   const lvl = d && levelAt(d.depth);
-  if (!d || !lvl) return false;
+  if (!d || !lvl) return 'blocked';
   const b = lvl.blocks.value[n];
 
   if (isMinable(lvl, n)) {
     updateDwarf(id, { ...STOP, target: n });
-    return false;
+    return 'mined';
   }
   if (b?.kind === 'bug') {
     updateDwarf(id, STOP);
-    if (b.revealed) fight(lvl, id, n, 'dwarf'); // a bump: no Bug turn
-    return false;
+    if (!b.revealed) return 'blocked';
+    fight(lvl, id, n, 'dwarf'); // a bump: no Bug turn
+    return 'fought';
   }
   if (b?.kind === 'device') {
     updateDwarf(id, STOP);
-    return false; // uncovered Devices are solid
+    return 'blocked'; // uncovered Devices are solid
   }
 
   const other = dwarfAt(d.depth, n);
@@ -398,7 +407,7 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
     if (other.level !== d.level) {
       updateDwarf(id, STOP);
       say(`An L${other.level} dwarf is in the way. Only same-level dwarves merge.`);
-      return false;
+      return 'blocked';
     }
     batch(() => {
       dwarves.value = dwarves.value
@@ -408,53 +417,64 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
       say(`Merged into an L${d.level + 1} dwarf!`);
       afterStep(lvl, other.id);
     });
-    return true;
+    return 'merged';
   }
-  if (!isWalkable(b)) return false;
+  if (!isWalkable(b)) return 'blocked';
 
   batch(() => {
     updateDwarf(id, { pos: n, target: null, ...(fromPath ? { path: d.path.slice(1) } : STOP) });
     pickUpItem(lvl, n);
     afterStep(lvl, id);
   });
-  return true;
+  return 'moved';
 }
 
 /** Up into the top Wall: mine the buried port, go through an open one, or stand by the USB port. */
-function stepIntoExit(id: number): boolean {
+function stepIntoExit(id: number): StepOutcome {
   const d = getDwarf(id)!;
   const lvl = levelAt(d.depth)!;
   if (lvl.exit.value.buried) {
     updateDwarf(id, { ...STOP, target: EXIT });
-    return false;
+    return 'mined';
   }
-  if (lvl.def.exit.kind === 'port') return travelDown(id);
+  if (lvl.def.exit.kind === 'port') return travelDown(id) ? 'moved' : 'blocked';
   updateDwarf(id, STOP);
   dialogSubject.value = { kind: 'port', depth: d.depth };
   say('This dwarf is at the USB port. Ready to sneakernet to the next computer?');
-  return false;
+  return 'blocked';
 }
 
-/** One keyboard step (WASD / arrows), including into the Walls. */
-export function moveDwarf(id: number, dir: Direction) {
+/**
+ * One keyboard step (WASD / arrows), including into the Walls. Says what the step did: `fought`
+ * whenever the dwarf was in an Attack during it, even one that followed a step onto a new cell or
+ * crashed the dwarf.
+ */
+export function moveDwarf(id: number, dir: Direction): StepOutcome {
   const d = getDwarf(id);
   const lvl = d && levelAt(d.depth);
-  if (!d || !lvl) return;
+  if (!d || !lvl) return 'blocked';
   const { def } = lvl;
   const n = neighbor(d.pos, dir, def.width, def.height);
-  if (n !== null) {
-    stepInto(id, n, false);
-    return;
-  }
-  if (dir === 'up' && underExit(def, d.pos)) stepIntoExit(id);
-  else if (dir === 'down' && d.pos === arrivalCell(def)) travelUp(id);
+  let outcome: StepOutcome = 'blocked';
+  if (n !== null) outcome = stepInto(id, n, false);
+  else if (dir === 'up' && underExit(def, d.pos)) outcome = stepIntoExit(id);
+  else if (dir === 'down' && d.pos === arrivalCell(def)) outcome = travelUp(id) ? 'moved' : 'blocked';
+  if (outcome !== 'moved') return outcome;
+  const after = getDwarf(id);
+  return !after || attacksOf(after) !== attacksOf(d) ? 'fought' : 'moved';
 }
 
-/** Path step used by the game loop. Returns true if the dwarf moved. */
+/** How many Attacks dwarf `d` has been in (Dwarf.attacks; none counted yet is 0). */
+export function attacksOf(d: Dwarf): number {
+  return d.attacks ?? 0;
+}
+
+/** Path step used by the game loop. Returns true if the dwarf moved or merged. */
 export function walkStep(id: number): boolean {
   const d = getDwarf(id);
   if (!d || d.path.length === 0) return false;
-  return stepInto(id, d.path[0]!, true);
+  const outcome = stepInto(id, d.path[0]!, true);
+  return outcome === 'moved' || outcome === 'merged';
 }
 
 /** After a walked path ends: start on the goal (a cell next to the dwarf, or the port above). */
@@ -645,14 +665,6 @@ export function setCombatRandom(rng: () => number) {
   combatRandom = rng;
 }
 
-/** Dwarves in a fight since takeFought last asked about them. Input state for held keys, not game state. */
-const fought = new Set<number>();
-
-/** Was dwarf `id` in a fight since the last call for it? Answers once, then forgets. */
-export function takeFought(id: number): boolean {
-  return fought.delete(id);
-}
-
 let nextFloater = 1;
 
 /** Float `text` over a cell of the Mine at `depth`: a Floater, for FLOATER.seconds. */
@@ -715,8 +727,7 @@ function fight(lvl: LevelState, id: number, cell: number, attacker: 'dwarf' | 'b
   const depth = lvl.def.depth;
   const name = getBug(bug.species).name;
   const yours = `your L${d.level} dwarf`;
-  fought.add(id);
-  updateDwarf(id, STOP);
+  updateDwarf(id, { ...STOP, attacks: attacksOf(d) + 1 });
   const byDwarf = attacker === 'dwarf';
   const result = byDwarf ? combat(d.level, bug.level, combatRandom) : combat(bug.level, d.level, combatRandom);
 
