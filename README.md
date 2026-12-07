@@ -36,8 +36,10 @@ npm run build && npm start
 
 `npm start` runs one Hono process, with `NODE_ENV=production`, that serves the built game from
 `apps/client/dist` and the API under `/api` on the same port (`PORT`, default 8787; an `API_PORT`
-left set takes precedence). The server settings `config/.env` documents (`PORT`, `LOG_LEVEL`) go
-there or in any env file you pass. It does not build: with no `index.html` in the dist directory it stops and says to run `npm run build`. Set
+left set takes precedence). The server settings `config/.env` documents (`PORT`, `LOG_LEVEL`,
+`TLS_CERT_FILE`, `TLS_KEY_FILE`) go there or in any env file you pass. Setting both TLS files
+serves HTTPS on that same port instead of HTTP; the files are read at startup, so a renewed
+certificate needs a restart. It does not build: with no `index.html` in the dist directory it stops and says to run `npm run build`. Set
 `CLIENT_DIST` to serve a build from somewhere else. Every response carries a strict
 same-origin Content Security Policy
 ([ADR 0004](docs/adr/0004-strict-same-origin-csp.md)).
