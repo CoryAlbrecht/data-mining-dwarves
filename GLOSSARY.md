@@ -14,7 +14,7 @@ One screen of the game: a grid of cells that dwarves dig through. A Computer's M
 _Avoid_: Level (that word means a rank), screen, floor
 
 **Chain**:
-The current Computer's Mines, linked by their Network ports. The player can scroll back through them.
+The current Computer's Mines, linked by their Comm ports. The player can scroll back through them.
 
 **Depth**:
 A Mine's position in the game, counted from 1 and continuing across Computers.
@@ -46,7 +46,7 @@ A bit-rock whose Level comes from the Encrypted curve. There are eight in every 
 _Avoid_: Chest
 
 **Wall**:
-The frame around a Mine. Stretches of it are the Entry and the Network port or USB port.
+The frame around a Mine. Stretches of it are the Entry and the Comm port or USB port.
 _Avoid_: Border
 
 **Hole**:
@@ -54,19 +54,19 @@ An empty cell. Some Mines start with holes, and digging out a bit-rock leaves on
 _Avoid_: Gap, cave
 
 **Strike**:
-One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the Size of the bit-rock, Device or port it's digging; higher-Level dwarves knock off more.
+One blow of a dwarf's pick, once a second. Each strike knocks some bytes off the Size of the bit-rock, Device, Comm port or USB port it's digging; higher-Level dwarves knock off more.
 _Avoid_: Hit, tick
 
 **Size**:
-How many bytes a bit-rock, buried Device or port holds before it's dug out. Strikes knock it down; a harder Level or a bigger Footprint means a bigger Size.
+How many bytes a bit-rock, buried Device, Comm port or USB port holds before it's dug out. Strikes knock it down; a harder Level or a bigger Footprint means a bigger Size.
 _Avoid_: HP, hardness
 
 **Footprint**:
-The cells a Device or port covers, such as a Device's 2×2 or a port's 3 cells of Wall.
+The cells a Device, Comm port or USB port covers, such as a Device's 2×2 or a Comm port's 3 cells of Wall.
 _Avoid_: Size (that's bytes)
 
 **Multi-rock**:
-A buried Device or a Network/USB port, treated as one mass of bit-rock as big as its Footprint. Its Size, and the bytes paid for uncovering it, are `multiRock` of what its cells would be as separate bit-rocks of its Level.
+A buried Device, Comm port or USB port, treated as one mass of bit-rock as big as its Footprint. Its Size, and the bytes paid for uncovering it, are `multiRock` of what its cells would be as separate bit-rocks of its Level.
 _Avoid_: Big rock, boulder
 
 **Item**:
@@ -92,19 +92,24 @@ _Avoid_: collect spot
 The Device that spawns new dwarves for bytes.
 _Avoid_: Forge
 
-**Network port**:
-A 2–4 cell stretch of a Mine's top Wall that dwarves dig through to reach the next Mine in the Chain. Its Port technology caps the dwarf Level that can pass through.
-_Avoid_: Data port
+**Comm port**:
+A 2–4 cell stretch of a Mine's top Wall that dwarves dig through to reach the next Mine in the Chain, by serial line or network. Its Level and its Comm Port Technology set its Comm port capacity and its Bandwidth.
+_Avoid_: Network port, Data port, Port (on its own); "Communications port" only as the long form in prose
 
-**Port technology**:
-The Network port's generation, from Serial up to Gigabit Ethernet. It caps the dwarf Level that can pass through.
-_Avoid_: Network technology
+**Comm Port Technology**:
+A Comm port's generation: one rung of a ladder from 300 bps Serial up to Gigabit Ethernet, each with its own chip.
+_Avoid_: Port technology, Network technology
 
-**Port capacity**:
-How many dwarves can be through a Network port at the same time. The port's Level sets it; bringing a dwarf back up frees its place.
+**Comm port capacity**:
+How many dwarves can be through a Comm port at the same time. Bringing a dwarf back up frees its place.
+_Avoid_: Port capacity
+
+**Bandwidth**:
+The highest dwarf Level that can pass through a Comm port.
+_Avoid_: Width (a Comm port's cells of Wall are its Footprint), max Level, cap
 
 **USB port**:
-Takes the place of the Network port in the top Wall of a Computer's last Mine. It leads by Sneakernet to the next Computer.
+Takes the place of the Comm port in the top Wall of a Computer's last Mine, with no Comm port capacity or Bandwidth. It leads by Sneakernet to the next Computer.
 
 **Bug**:
 A hostile creature in a Mine, one of the 18 species on the roster, with its own Level. It hides in a bit-rock and appears when the rock breaks. Tapping it shows its info card; it never harms it.
@@ -128,8 +133,8 @@ _Avoid_: Death, dying
 ## Progress
 
 **Level**:
-The rank of a dwarf, bit-rock, Device, Network port or Bug. Never used for a Mine.
-_Avoid_: Tier (except for a Device model's place in its ladder)
+The rank of a dwarf, bit-rock, Device, Comm port or Bug. Never used for a Mine.
+_Avoid_: Tier (formulas only, for a Device model's or Comm Port Technology's place in its ladder; never shown to the player)
 
 **Dwarf**:
 A digger that stands on one cell, mines the cells next to it, and moves only when the player moves it.
@@ -146,14 +151,14 @@ The in-game currency. There is never a real-money path.
 _Avoid_: Bits, coins, gold
 
 **Chip**:
-A card-like collectible for one specific Device model, Port technology, or special use. Spending chips raises a Level.
+A card-like collectible for one specific Device model, Comm Port Technology, or special use. Spending chips raises a Level.
 _Avoid_: Card
 
 **Cron job**:
 A special chip that automates a Device so it collects its own bytes: each time the Device's Buffer is full, the cron job empties it into the player's bytes.
 
 **Duplex chip**:
-A special chip that lets dwarves travel back up through a Network port.
+A special chip that lets dwarves travel back up through a Comm port.
 
 **Sneakernet**:
 Carrying the data on a USB stick to the next Computer. The old Computer is left behind and the player starts over with one Level 1 dwarf.
