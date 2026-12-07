@@ -50,9 +50,10 @@ same-origin Content Security Policy
   NODE_ENV=production -- node apps/server/src/index.ts`.
 - **TLS and compression are not its job.** The server speaks plain HTTP; run it behind a proxy or
   platform that terminates HTTPS (the service worker needs it) and compresses responses.
-- **Build and start must load the same env file.** Both load `config/.env` only, so the build's
-  Mine identity (generator version plus the hash of any `DMD_*` overrides) matches the server's.
-  A client built with other overrides gets a 409 for every Mine it asks for.
+- **Tunables need a restart, not a rebuild.** A build holds no `DMD_*` overrides: the server reads
+  them at startup and hands them to the game as `/dmd-env.js`, and patches the built service
+  worker so that players already running the game get the new values as an Update
+  ([ADR 0006](docs/adr/0006-tunables-served-at-runtime.md)).
 - **`npm run preview` is not production.** It is Vite's preview server for the built client:
   it proxies `/api` to a separately running API, as `npm run dev` does, and sends none of the
   production security or cache headers. Use `npm start` to check what
