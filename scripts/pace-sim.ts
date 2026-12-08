@@ -102,7 +102,7 @@ async function serveAndStart(def: LevelDef) {
   initSimulation({
     speed: 1,
     dev: false,
-    fetchLevel: async (depth) => {
+    fetchMine: async (depth) => {
       if (depth !== def.depth) throw new Error(`The pace simulator plays only Mine ${def.depth}.`);
       return def;
     },

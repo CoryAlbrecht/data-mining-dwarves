@@ -6,8 +6,11 @@
  * walking their paths, idle Bug turns, Floaters fading and Device drains ending, with the per-dwarf
  * and per-Mine clocks those need.
  *
- * It reads no build or browser globals: whoever runs it passes its adapters to `initSimulation` at
- * startup (main.tsx for the live client, scripts/pace-sim.ts for the pace simulator).
+ * It reads no build globals: speed, dev mode and Mine fetches come as adapters that whoever runs it
+ * passes to `initSimulation` at startup (main.tsx for the live client, scripts/pace-sim.ts for the
+ * pace simulator); left out, they default to the live client's (`api` for Mine fetches). The live
+ * loop driver `startLoop` uses the DOM (page visibility, `pageshow`) and an interval timer, so
+ * callers without a page drive the clock through `tick`, `advanceTo` or `catchUp` instead.
  *
  * Player commands live in actions.ts and call back in only where they touch a clock here:
  * `startDrain` when a Buffer is collected, `bugsTookTurn` after a dwarf's step, and
@@ -62,7 +65,7 @@ import {
 
 // ── Adapters ──────────────────────────────────────────────────────────────────
 /**
- * What the simulation takes from whoever runs it, instead of reading build or browser globals:
+ * What the simulation takes from whoever runs it, instead of reading build globals:
  * the live client (main.tsx) and the pace simulator (scripts/pace-sim.ts) each pass their own at
  * startup through `initSimulation`.
  */
@@ -70,7 +73,7 @@ export interface SimulationAdapters {
   /** Game seconds per real second for ordinary ticks. 1 except under the dev fast-forward `?speed=N`. */
   speed: number;
   /** Fetch Mine `depth`'s LevelDef. */
-  fetchLevel: (depth: number) => Promise<LevelDef>;
+  fetchMine: (depth: number) => Promise<LevelDef>;
   /**
    * A dev build: a failed Mine fetch is logged and a Mine identity mismatch is explained, rather
    * than fetching the new build and reloading onto it.
@@ -81,7 +84,7 @@ export interface SimulationAdapters {
 /** The live game's production adapters: what runs until `initSimulation` says otherwise. */
 const defaults: SimulationAdapters = {
   speed: 1,
-  fetchLevel: (depth) => api.level(depth),
+  fetchMine: (depth) => api.level(depth),
   dev: false,
 };
 
