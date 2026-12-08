@@ -56,17 +56,8 @@ export const LOOT = tunable('LOOT', {
   },
 } as const);
 
+/** A kind of loot an ordinary bit-rock can hold: one of LOOT.share's keys. */
 export type LootKind = keyof typeof LOOT.share;
-
-/** Which kind of loot a bit-rock holds, from a uniform 0–1 roll. */
-export function lootKind(roll: number): LootKind {
-  let edge = 0;
-  for (const [kind, share] of Object.entries(LOOT.share) as [LootKind, number][]) {
-    edge += share;
-    if (roll < edge) return kind;
-  }
-  return 'cron';
-}
 
 /** Bytes in a bytes bit-rock of `level` at `depth`, before rounding. */
 function unroundedByteLoot(level: number, depth: number): number {
@@ -88,16 +79,11 @@ export function multiRockReward(level: number, cells: number, depth: number): nu
   return multiRockShare(byteLoot(level, depth), cells);
 }
 
-/** One of the whole numbers from..to, picked evenly by `roll`, a uniform 0–1 draw. */
-export function evenPick(from: number, to: number, roll: number): number {
-  return from + Math.min(to - from, Math.floor(roll * (to - from + 1)));
-}
-
 /**
  * Step `step` of `steps` (0 = the first) mapped onto the whole numbers min..max, so the first
  * step gives min and the last gives max.
  */
-export function stepAcross(step: number, steps: number, min: number, max: number): number {
+function stepAcross(step: number, steps: number, min: number, max: number): number {
   return steps <= 0 ? max : min + Math.round((step * (max - min)) / steps);
 }
 
@@ -111,7 +97,7 @@ export function chipCount(level: number, roll: number): number {
  * by repetition (LOOT.localChipWeights).
  * Order matters: the generator picks from it with its seeded stream.
  */
-export function localChipPool(deviceChips: readonly string[], forkChip: string, portTechChips: readonly string[]): string[] {
+function localChipPool(deviceChips: readonly string[], forkChip: string, portTechChips: readonly string[]): string[] {
   const w = LOOT.localChipWeights;
   const repeat = (xs: readonly string[], n: number) => Array.from({ length: n }, () => xs).flat();
   return [...repeat(deviceChips, w.device), ...repeat([forkChip], w.fork), ...repeat(portTechChips, w.portTech)];
@@ -151,9 +137,4 @@ export function encryptedChipCount(level: number, median: number): number {
 /** Bytes in an encrypted bit-rock of `level` at `depth`: bytesTimes a bytes rock's of that Level. */
 export function encryptedBytes(level: number, depth: number): number {
   return Math.round(LOOT.encrypted.bytesTimes * unroundedByteLoot(level, depth));
-}
-
-/** fork() chips hidden in ordinary bit-rocks in one Mine. */
-export function forkChipCount(roll: number): number {
-  return evenPick(LOOT.forkChips.min, LOOT.forkChips.max, roll);
 }

@@ -5,7 +5,6 @@ import {
   chipCount,
   encryptedBytes,
   encryptedChipCount,
-  forkChipCount,
   multiRockReward,
 } from './loot.ts';
 
@@ -51,12 +50,6 @@ describe('encrypted bit-rocks', () => {
     // 1.5 · 120 · 1.5 · 1.1 = 297, rounded once rather than from a rounded byteLoot.
     expect(encryptedBytes(2, 2)).toBe(297);
     expect(encryptedBytes(3, 3)).toBe(Math.round(1.5 * 120 * 1.5 ** 2 * 1.1 ** 2));
-  });
-});
-
-describe('fork() chips', () => {
-  it('hides 2 to 4 fork() chips in each Mine', () => {
-    expect([0, 0.34, 0.67, 0.99].map(forkChipCount)).toEqual([2, 3, 4, 4]);
   });
 });
 

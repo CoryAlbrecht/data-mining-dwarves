@@ -1,8 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bufferCap, CLOCK, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
-import { collect, dig, endDrain, produceFor } from '../state/actions.ts';
-import { deviceLevels, drainKey, drains, EXIT, levels, makeLevelState, type Dwarf, type Floater, type LevelState } from '../state/world.ts';
-import { cellView, deviceView, portBar, portView, type ViewContext } from './cellView.ts';
+import { batch, effect } from '@preact/signals-react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
+import { collect } from '../state/actions.ts';
+import { endDrain, tick } from '../state/simulation.ts';
+import {
+  bytes, deviceLevels, drainKey, drains, dwarves, dwarvesBought, EXIT, floaters, levels, makeLevelState,
+  type Dwarf, type Floater, type LevelState,
+} from '../state/world.ts';
+import { mineView } from './mineView.ts';
 import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
 
 /**
@@ -49,7 +54,34 @@ function fixture(depth = 1): LevelDef {
   };
 }
 
-const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), floaters: [], ...over });
+const cellView = (lvl: LevelState, i: number) => mineView(lvl).cell(i).value;
+const deviceView = (lvl: LevelState, id: number) => mineView(lvl).device(id).value;
+const portView = (lvl: LevelState, x: number) => mineView(lvl).port(x).value;
+const portBar = (lvl: LevelState) => mineView(lvl).portBar.value;
+
+/** The game state outside the Mine that its look depends on. */
+interface World {
+  dwarves?: Dwarf[];
+  deviceLevels?: Record<string, number>;
+  dwarvesBought?: number;
+  bytes?: number;
+  drains?: ReadonlyMap<string, number>;
+  floaters?: Floater[];
+}
+
+/** Set the game state outside the Mine; what's left out keeps its value. */
+function world(w: World): void {
+  batch(() => {
+    if (w.dwarves) dwarves.value = w.dwarves;
+    if (w.deviceLevels) deviceLevels.value = w.deviceLevels;
+    if (w.dwarvesBought !== undefined) dwarvesBought.value = w.dwarvesBought;
+    if (w.bytes !== undefined) bytes.value = w.bytes;
+    if (w.drains) drains.value = w.drains;
+    if (w.floaters) floaters.value = w.floaters;
+  });
+}
+
+beforeEach(() => world({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), floaters: [] }));
 
 function dwarf(id: number, pos: number, target: number | null = null): Dwarf {
   return { id, level: 1, depth: 1, pos, target, path: [], goal: null };
@@ -69,7 +101,7 @@ function uncovered(model = 'cpu:4004-cpu'): LevelState {
 describe('cellView: rocks, items and Bugs', () => {
   it('shows a bit-rock as its wear glyph with its Level as the tiny number', () => {
     const lvl = makeLevelState(fixture());
-    const v = cellView(lvl, 1, ctx());
+    const v = cellView(lvl, 1);
     expect(v).toMatchObject({ glyph: '▓', tiny: 1, classes: ['cell', 'cell-rock'] });
     expect(v.title).toBe('Bit-rock, Level 1: 120 B left (20s for one L1 dwarf)');
   });
@@ -77,25 +109,25 @@ describe('cellView: rocks, items and Bugs', () => {
   it('wears a bit-rock down through the Theme glyphs as it is dug', () => {
     const def = fixture();
     def.blocks[1] = rock({ level: 3, remaining: 50 });
-    const v = cellView(makeLevelState(def), 1, ctx());
+    const v = cellView(makeLevelState(def), 1);
     expect(v).toMatchObject({ glyph: '▒', tiny: 3 });
     expect(v.title).toBe('Bit-rock, Level 3: 50 B left (9s for one L1 dwarf)');
   });
 
   it('lights a cell next to a hole', () => {
-    expect(cellView(makeLevelState(fixture()), 0, ctx()).classes).toEqual(['cell', 'cell-rock', 'cell-lit']);
+    expect(cellView(makeLevelState(fixture()), 0).classes).toEqual(['cell', 'cell-rock', 'cell-lit']);
   });
 
   it('draws an encrypted bit-rock with the encrypted glyphs', () => {
     const def = fixture();
     def.blocks[1] = rock({ encrypted: true, remaining: 30 });
-    const v = cellView(makeLevelState(def), 1, ctx());
+    const v = cellView(makeLevelState(def), 1);
     expect(v).toMatchObject({ glyph: '╪', tiny: 1 });
     expect(v.title).toMatch(/^Encrypted bit-rock, Level 1: 30 B left/);
   });
 
   it('draws an empty cell as a lit blank', () => {
-    expect(cellView(makeLevelState(fixture()), 4, ctx())).toEqual({ glyph: '', tiny: null, title: '', classes: ['cell', 'cell-empty', 'cell-lit'] });
+    expect(cellView(makeLevelState(fixture()), 4)).toEqual({ glyph: '', tiny: null, title: '', classes: ['cell', 'cell-empty', 'cell-lit'] });
   });
 
   it('draws an Item of bytes or chips', () => {
@@ -103,16 +135,16 @@ describe('cellView: rocks, items and Bugs', () => {
     def.blocks[4] = { kind: 'item', loot: { kind: 'bytes', amount: 1536 } };
     def.blocks[8] = { kind: 'item', loot: { kind: 'chip', chip: 'cron', count: 1 } };
     const lvl = makeLevelState(def);
-    expect(cellView(lvl, 4, ctx())).toEqual({
+    expect(cellView(lvl, 4)).toEqual({
       glyph: '¤', tiny: null, title: '1.5 kB: tap it or walk a dwarf onto it to pick it up', classes: ['cell', 'cell-item', 'cell-lit'], item: true,
     });
-    expect(cellView(lvl, 8, ctx()).title).toBe('A chip: tap it or walk a dwarf onto it to pick it up');
+    expect(cellView(lvl, 8).title).toBe('A chip: tap it or walk a dwarf onto it to pick it up');
   });
 
   it('draws a Bug with its Level, as a button that opens its info card', () => {
     const def = fixture();
     def.blocks[5] = { kind: 'bug', species: 'heisenbug-moth', level: 8, revealed: true, stunned: true };
-    expect(cellView(makeLevelState(def), 5, ctx())).toMatchObject({
+    expect(cellView(makeLevelState(def), 5)).toMatchObject({
       glyph: '∿', tiny: 8, title: 'Heisenbug Moth, Level 8: tap for details', bug: true,
     });
   });
@@ -120,8 +152,10 @@ describe('cellView: rocks, items and Bugs', () => {
   it('hands over the dwarf standing on a cell', () => {
     const lvl = makeLevelState(fixture());
     const d = dwarf(1, 9);
-    expect(cellView(lvl, 9, ctx({ dwarves: [d] })).dwarf).toBe(d);
-    expect(cellView(lvl, 9, ctx({ dwarves: [{ ...d, depth: 2 }] })).dwarf).toBeUndefined();
+    world({ dwarves: [d] });
+    expect(cellView(lvl, 9).dwarf).toBe(d);
+    world({ dwarves: [{ ...d, depth: 2 }] });
+    expect(cellView(lvl, 9).dwarf).toBeUndefined();
   });
 });
 
@@ -131,91 +165,101 @@ describe('cellView: Devices', () => {
     def.blocks[7] = { kind: 'device', device: 0, role: 'upgrade', label: -1 };
     const lvl = makeLevelState(def);
     lvl.devices.value = [{ buried: true, remaining: 60 }];
-    expect(cellView(lvl, 6, ctx())).toEqual({
+    expect(cellView(lvl, 6)).toEqual({
       glyph: '▒', tiny: null, title: 'Buried hardware, Level 1: 60 B left', classes: ['cell', 'cell-device', 'cell-lit', 'cell-buried'],
     });
-    expect(cellView(lvl, 7, ctx())).toMatchObject({ glyph: '▒', tiny: 1 });
+    expect(cellView(lvl, 7)).toMatchObject({ glyph: '▒', tiny: 1 });
   });
 
   it('draws an uncovered Device: Collect button, upgrade cell with Level, label cells', () => {
     const lvl = uncovered();
     lvl.buffers.value = [12];
     const levels = { 'cpu:4004-cpu': 3 };
-    expect(cellView(lvl, 6, ctx({ deviceLevels: levels }))).toMatchObject({
+    world({ deviceLevels: levels });
+    expect(cellView(lvl, 6)).toMatchObject({
       glyph: '⇩', tiny: null, title: 'Collect 12 B', classes: ['cell', 'cell-device', 'cell-lit', 'cell-hardware'],
     });
-    expect(cellView(lvl, 7, ctx({ deviceLevels: levels }))).toMatchObject({
+    world({ deviceLevels: levels });
+    expect(cellView(lvl, 7)).toMatchObject({
       glyph: '⇧', tiny: 3, title: 'Upgrade 4004 CPU (Level 3)', classes: ['cell', 'cell-device', 'cell-lit', 'cell-hardware'],
     });
-    expect(cellView(lvl, 2, ctx())).toMatchObject({
+    expect(cellView(lvl, 2)).toMatchObject({
       glyph: 'CPU', tiny: null, title: '4004 CPU: tap for details', classes: ['cell', 'cell-device', 'cell-hardware', 'cell-label'],
     });
-    expect(cellView(lvl, 3, ctx()).glyph).toBe('4004');
+    expect(cellView(lvl, 3).glyph).toBe('4004');
   });
 
   it('pulses the full Collect button with its usual glyph', () => {
     const lvl = uncovered();
     lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1) - 1];
-    expect(cellView(lvl, 6, ctx()).classes).not.toContain('cell-full');
+    expect(cellView(lvl, 6).classes).not.toContain('cell-full');
     lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1)];
-    expect(cellView(lvl, 6, ctx())).toMatchObject({ glyph: '⇩', classes: expect.arrayContaining(['cell-full']) });
+    expect(cellView(lvl, 6)).toMatchObject({ glyph: '⇩', classes: expect.arrayContaining(['cell-full']) });
   });
 
   it('marks an automated Device ⟳ and never as full', () => {
     const lvl = uncovered();
     lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1)];
     lvl.automated.value = [0];
-    const v = cellView(lvl, 6, ctx());
+    const v = cellView(lvl, 6);
     expect(v).toMatchObject({ glyph: '⇩', tiny: '⟳' });
     expect(v.classes).not.toContain('cell-full');
   });
 
   it("draws fork() with a spawn button and ⑂ / next dwarf's price labels", () => {
     const lvl = uncovered('fork');
-    expect(cellView(lvl, 6, ctx())).toMatchObject({ glyph: '+', tiny: null, title: 'Spawn a dwarf' });
-    expect([cellView(lvl, 2, ctx()).glyph, cellView(lvl, 3, ctx()).glyph]).toEqual(['⑂', '50B']);
-    expect(cellView(lvl, 3, ctx({ dwarvesBought: 1 })).glyph).toBe('63B');
-    expect(cellView(lvl, 3, ctx({ dwarvesBought: 14 })).glyph).toBe('1.11kB');
-    expect(cellView(lvl, 3, ctx({ dwarvesBought: 0 })).glyph).toBe('50B'); // after Sneakernet
-    expect(cellView(lvl, 7, ctx())).toMatchObject({ glyph: '⇧', title: 'Upgrade fork() (Level 1)' });
+    expect(cellView(lvl, 6)).toMatchObject({ glyph: '+', tiny: null, title: 'Spawn a dwarf' });
+    expect([cellView(lvl, 2).glyph, cellView(lvl, 3).glyph]).toEqual(['⑂', '50B']);
+    world({ dwarvesBought: 1 });
+    expect(cellView(lvl, 3).glyph).toBe('63B');
+    world({ dwarvesBought: 14 });
+    expect(cellView(lvl, 3).glyph).toBe('1.11kB');
+    world({ dwarvesBought: 0 });
+    expect(cellView(lvl, 3).glyph).toBe('50B'); // after Sneakernet
+    expect(cellView(lvl, 7)).toMatchObject({ glyph: '⇧', title: 'Upgrade fork() (Level 1)' });
   });
 
   it("dims fork()'s price label only while the player can't afford the next dwarf", () => {
     const lvl = uncovered('fork');
-    const dimmed = (c: Partial<ViewContext>) => cellView(lvl, 3, ctx(c)).classes.includes('cell-unaffordable');
+    const dimmed = (w: World) => {
+      world(w);
+      return cellView(lvl, 3).classes.includes('cell-unaffordable');
+    };
     expect(dimmed({ bytes: 49 })).toBe(true);
     expect(dimmed({ bytes: 50 })).toBe(false);
     expect(dimmed({ bytes: 50, dwarvesBought: 1 })).toBe(true);
     expect(dimmed({ bytes: 63, dwarvesBought: 1 })).toBe(false);
-    for (const i of [2, 6, 7]) expect(cellView(lvl, i, ctx({ bytes: 0 })).classes).not.toContain('cell-unaffordable');
+    world({ bytes: 0 });
+    for (const i of [2, 6, 7]) expect(cellView(lvl, i).classes).not.toContain('cell-unaffordable');
   });
 
   it("draws fork()'s ⑂ mark big, and no other label cell", () => {
     const fork = uncovered('fork');
-    expect(cellView(fork, 2, ctx()).classes).toContain('cell-fork-mark');
-    expect(cellView(fork, 3, ctx()).classes).not.toContain('cell-fork-mark');
+    expect(cellView(fork, 2).classes).toContain('cell-fork-mark');
+    expect(cellView(fork, 3).classes).not.toContain('cell-fork-mark');
     const cpu = uncovered();
-    for (const i of [2, 3]) expect(cellView(cpu, i, ctx()).classes).not.toContain('cell-fork-mark');
+    for (const i of [2, 3]) expect(cellView(cpu, i).classes).not.toContain('cell-fork-mark');
   });
 
   it("never dims a producing Device's labels", () => {
     const lvl = uncovered();
-    for (const i of [2, 3]) expect(cellView(lvl, i, ctx({ bytes: 0 })).classes).not.toContain('cell-unaffordable');
+    world({ bytes: 0 });
+    for (const i of [2, 3]) expect(cellView(lvl, i).classes).not.toContain('cell-unaffordable');
   });
 
   it('never highlights a Device: the view takes no open dialog', () => {
     const lvl = uncovered();
-    for (const i of [2, 3, 6, 7]) expect(cellView(lvl, i, ctx()).classes.filter((c) => c.includes('selected'))).toEqual([]);
+    for (const i of [2, 3, 6, 7]) expect(cellView(lvl, i).classes.filter((c) => c.includes('selected'))).toEqual([]);
   });
 });
 
 describe('deviceView: Device fill', () => {
   const cap = bufferCap(getDeviceModel('cpu:4004-cpu'), 1);
-  const fill = (lvl: LevelState, c = ctx()) => deviceView(lvl, 0, c).fill;
+  const fill = (lvl: LevelState) => deviceView(lvl, 0).fill;
 
   it('spans the whole Device footprint with one fill', () => {
     const lvl = uncovered();
-    expect(deviceView(lvl, 0, ctx())).toEqual({ x: 2, y: 0, w: 2, h: 2, fill: 0 });
+    expect(deviceView(lvl, 0)).toEqual({ x: 2, y: 0, w: 2, h: 2, fill: 0 });
   });
 
   it('draws the level as Buffer / cap, clamped to full past the cap', () => {
@@ -234,7 +278,8 @@ describe('deviceView: Device fill', () => {
     const lvl = uncovered();
     lvl.buffers.value = [cap];
     const cap2 = bufferCap(getDeviceModel('cpu:4004-cpu'), 2);
-    expect(fill(lvl, ctx({ deviceLevels: { 'cpu:4004-cpu': 2 } }))).toBeCloseTo(cap / cap2);
+    world({ deviceLevels: { 'cpu:4004-cpu': 2 } });
+    expect(fill(lvl)).toBeCloseTo(cap / cap2);
   });
 
   it('fills an automated Device too', () => {
@@ -249,7 +294,7 @@ describe('deviceView: Device fill', () => {
     lvl.automated.value = [0];
     levels.value = [lvl];
     deviceLevels.value = {};
-    produceFor(100); // a third of the 300 s Buffer
+    tick(100); // a third of the 300 s Buffer
     expect(fill(lvl)).toBeCloseTo(1 / 3);
     levels.value = [];
   });
@@ -257,10 +302,11 @@ describe('deviceView: Device fill', () => {
   it('holds the fill at the level it drains from while the Device is in drains, whatever its Buffer', () => {
     const lvl = uncovered();
     lvl.buffers.value = [cap / 2];
-    const c = ctx({ drains: new Map([[drainKey(1, 0), 1]]) });
-    expect(deviceView(lvl, 0, c)).toMatchObject({ fill: 1, draining: true });
-    expect(deviceView(lvl, 0, ctx({ drains: new Map([[drainKey(2, 0), 1]]) }))).toMatchObject({ fill: 0.5 });
-    expect(deviceView(lvl, 0, ctx()).draining).toBeUndefined();
+    world({ drains: new Map([[drainKey(1, 0), 1]]) });
+    expect(deviceView(lvl, 0)).toMatchObject({ fill: 1, draining: true });
+    world({ drains: new Map([[drainKey(2, 0), 1]]) });
+    expect(deviceView(lvl, 0)).toMatchObject({ fill: 0.5 });
+    expect(deviceView(lvl, 0).draining).toBeUndefined();
   });
 
   it('never fills fork(), which is not a producing Device, nor a buried Device', () => {
@@ -298,7 +344,7 @@ describe('drains', () => {
     collect(1, 0);
     endDrain(1, 0);
     expect(drains.value.has(key)).toBe(false);
-    expect(deviceView(lvl, 0, ctx({ drains: drains.value })).fill).toBe(0);
+    expect(deviceView(lvl, 0).fill).toBe(0);
   });
 
   it('ends a drain that is never drawn after twice CLOCK.drainMs, not before', () => {
@@ -319,17 +365,17 @@ describe('drains', () => {
     deviceLevels.value = {};
     lvl.automated.value = [0];
     lvl.buffers.value = [cap / 2];
-    produceFor(1);
+    tick(1);
     expect(drains.value.has(key)).toBe(false);
     lvl.buffers.value = [cap - 0.01];
-    produceFor(1);
+    tick(1);
     expect(drains.value.get(key)).toBe(1);
   });
 });
 
 describe('portView', () => {
   it('draws a buried Network port as rock with its Level and the bytes in the way', () => {
-    expect(portView(makeLevelState(fixture()), 1, ctx())).toEqual({
+    expect(portView(makeLevelState(fixture()), 1)).toEqual({
       glyph: '▒', tiny: 1, title: 'Network port, Level 1: 240 B of rock in the way', classes: ['wall', 'wall-port'],
     });
   });
@@ -337,7 +383,7 @@ describe('portView', () => {
   it('draws an open Network port', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
-    expect(portView(lvl, 2, ctx())).toEqual({
+    expect(portView(lvl, 2)).toEqual({
       glyph: '', tiny: null, title: 'Network port', classes: ['wall', 'wall-port', 'wall-port-open'], label: bigLabel('0/1', '≤L4'),
     });
   });
@@ -345,8 +391,8 @@ describe('portView', () => {
   it('labels a dug-out 2-wide Network port with its technology, then in use/Port capacity stacked over highest Level', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
-    expect([1, 2].map((x) => portView(lvl, x, ctx()).label)).toEqual([smallLabel('RS-232'), bigLabel('0/1', '≤L4')]);
-    expect(portView(lvl, 1, ctx()).glyph).toBe('');
+    expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([smallLabel('RS-232'), bigLabel('0/1', '≤L4')]);
+    expect(portView(lvl, 1).glyph).toBe('');
   });
 
   /** The fixture Mine with a dug-out Network port `width` cells wide (columns 0 up). */
@@ -357,7 +403,7 @@ describe('portView', () => {
     lvl.exit.value = { buried: false, remaining: 0 };
     return lvl;
   }
-  const cellsOf = (lvl: LevelState) => Array.from({ length: lvl.def.exit.width }, (_, k) => portView(lvl, lvl.def.exit.x + k, ctx()).label!);
+  const cellsOf = (lvl: LevelState) => Array.from({ length: lvl.def.exit.width }, (_, k) => portView(lvl, lvl.def.exit.x + k).label!);
   /** Each cell's text, its lines joined by a space. */
   const labels = (lvl: LevelState) => cellsOf(lvl).map((l: PortLabel) => l.lines.join(' '));
 
@@ -394,16 +440,16 @@ describe('portView', () => {
 
   it('marks duplex with ⇅ in the leftmost cell only', () => {
     const lvl = openPort(3);
-    expect([0, 1, 2].map((x) => portView(lvl, x, ctx()).corner)).toEqual([undefined, undefined, undefined]);
+    expect([0, 1, 2].map((x) => portView(lvl, x).corner)).toEqual([undefined, undefined, undefined]);
     lvl.port.value = { ...lvl.port.value, duplex: true };
-    expect([0, 1, 2].map((x) => portView(lvl, x, ctx()).corner)).toEqual(['⇅', undefined, undefined]);
+    expect([0, 1, 2].map((x) => portView(lvl, x).corner)).toEqual(['⇅', undefined, undefined]);
   });
 
   it('shows no labels or duplex mark on a buried port', () => {
     const lvl = makeLevelState(fixture());
     lvl.port.value = { ...lvl.port.value, duplex: true };
     for (const x of [1, 2]) {
-      const v = portView(lvl, x, ctx());
+      const v = portView(lvl, x);
       expect(v.label).toBeUndefined();
       expect(v.corner).toBeUndefined();
       expect(v.glyph).toBe('▒');
@@ -413,18 +459,18 @@ describe('portView', () => {
   it('labels a dug-out USB port only with USB', () => {
     const lvl = makeLevelState(fixture(4));
     lvl.port.value = { ...lvl.port.value, duplex: true, passed: 1 };
-    expect([1, 2].map((x) => portView(lvl, x, ctx()).label)).toEqual([undefined, undefined]);
+    expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([undefined, undefined]);
     lvl.exit.value = { buried: false, remaining: 0 };
-    const views = [1, 2].map((x) => portView(lvl, x, ctx()));
+    const views = [1, 2].map((x) => portView(lvl, x));
     expect(views.map((v) => v.label)).toEqual([smallLabel('USB'), noLabel()]);
     expect(views.map((v) => v.corner)).toEqual([undefined, undefined]);
   });
 
   it('titles a USB port for sneakernet', () => {
     const lvl = makeLevelState(fixture(4));
-    expect(portView(lvl, 1, ctx()).title).toBe('USB port, Level 1: 240 B of rock in the way');
+    expect(portView(lvl, 1).title).toBe('USB port, Level 1: 240 B of rock in the way');
     lvl.exit.value = { buried: false, remaining: 0 };
-    expect(portView(lvl, 1, ctx()).title).toBe('USB port: walk a dwarf under it to sneakernet');
+    expect(portView(lvl, 1).title).toBe('USB port: walk a dwarf under it to sneakernet');
   });
 
   /**
@@ -439,7 +485,7 @@ describe('portView', () => {
   }
   /** The tiny of each of the port's cells, left to right. */
   const tinies = (lvl: LevelState) =>
-    Array.from({ length: lvl.def.exit.width }, (_, k) => portView(lvl, lvl.def.exit.x + k, ctx()).tiny);
+    Array.from({ length: lvl.def.exit.width }, (_, k) => portView(lvl, lvl.def.exit.x + k).tiny);
 
   it("puts a buried port's Level on its rightmost cell when it lies wholly left of centre", () => {
     expect(tinies(portAt(0, 2))).toEqual([null, 7]);
@@ -465,28 +511,28 @@ describe('portView', () => {
 
   it("names a buried port's Level in every cell's tooltip", () => {
     const net = portAt(3, 2);
-    expect([3, 4].map((x) => portView(net, x, ctx()).title)).toEqual([
+    expect([3, 4].map((x) => portView(net, x).title)).toEqual([
       'Network port, Level 7: 240 B of rock in the way',
       'Network port, Level 7: 240 B of rock in the way',
     ]);
-    expect(portView(portAt(3, 2, 4), 4, ctx()).title).toBe('USB port, Level 7: 240 B of rock in the way');
+    expect(portView(portAt(3, 2, 4), 4).title).toBe('USB port, Level 7: 240 B of rock in the way');
   });
 
   it('shows no Level on an open port, and its titles name none', () => {
     const net = portAt(3, 2);
     net.exit.value = { buried: false, remaining: 0 };
     expect(tinies(net)).toEqual([null, null]);
-    expect(portView(net, 3, ctx()).title).toBe('Network port');
+    expect(portView(net, 3).title).toBe('Network port');
     const usb = portAt(3, 2, 4);
     usb.exit.value = { buried: false, remaining: 0 };
     expect(tinies(usb)).toEqual([null, null]);
-    expect(portView(usb, 3, ctx()).title).toBe('USB port: walk a dwarf under it to sneakernet');
+    expect(portView(usb, 3).title).toBe('USB port: walk a dwarf under it to sneakernet');
   });
 
   it('never blinks the port: the view takes no open dialog', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
-    expect(portView(lvl, 1, ctx()).classes).toEqual(['wall', 'wall-port', 'wall-port-open']);
+    expect(portView(lvl, 1).classes).toEqual(['wall', 'wall-port', 'wall-port-open']);
   });
 });
 
@@ -496,13 +542,15 @@ describe('Floaters', () => {
   it('a Mine cell carries the Floaters over it, oldest first, and lets them rise out of it', () => {
     const lvl = makeLevelState(fixture());
     const fs = [floater(1, 9, '+2 chips'), floater(2, 8, 'Hold'), floater(3, 9, '−1 Lv'), floater(4, 9, 'elsewhere', 2)];
-    const v = cellView(lvl, 9, ctx({ floaters: fs }));
+    world({ floaters: fs });
+    const v = cellView(lvl, 9);
     expect(v.floaters).toEqual([fs[0], fs[2]]);
     expect(v.classes).toContain('cell-floating');
   });
 
   it('a cell with no Floater has none and stays clipped', () => {
-    const v = cellView(makeLevelState(fixture()), 9, ctx({ floaters: [floater(1, { wall: 'top', x: 1 }, '+180 B')] }));
+    world({ floaters: [floater(1, { wall: 'top', x: 1 }, '+180 B')] });
+    const v = cellView(makeLevelState(fixture()), 9);
     expect(v.floaters).toBeUndefined();
     expect(v.classes).not.toContain('cell-floating');
   });
@@ -511,52 +559,59 @@ describe('Floaters', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
     const reward = floater(1, { wall: 'top', x: 1 }, '+180 B');
-    const c = ctx({ floaters: [reward, floater(2, 1, 'Hold'), floater(3, { wall: 'top', x: 1 }, '+9 B', 2)] });
-    expect(portView(lvl, 1, c)).toMatchObject({ floaters: [reward], classes: ['wall', 'wall-port', 'wall-port-open', 'cell-floating'] });
-    expect(portView(lvl, 2, c).floaters).toBeUndefined();
-    expect(portView(lvl, 2, c).classes).not.toContain('cell-floating');
+    const hold = floater(2, 1, 'Hold');
+    world({ floaters: [reward, hold, floater(3, { wall: 'top', x: 1 }, '+9 B', 2)] });
+    expect(portView(lvl, 1)).toMatchObject({ floaters: [reward], classes: ['wall', 'wall-port', 'wall-port-open', 'cell-floating'] });
+    expect(portView(lvl, 2).floaters).toBeUndefined();
+    expect(portView(lvl, 2).classes).not.toContain('cell-floating');
     // Mine cell 1 sits under the port's column 1: the Wall cell's Floater is not on it.
-    expect(cellView(lvl, 1, c).floaters).toEqual([c.floaters[1]]);
+    expect(cellView(lvl, 1).floaters).toEqual([hold]);
   });
 });
 
 describe('dig bar', () => {
   it('shows no bar on a rock with no dwarf', () => {
-    expect(cellView(makeLevelState(fixture()), 1, ctx()).digBar).toBeUndefined();
+    expect(cellView(makeLevelState(fixture()), 1).digBar).toBeUndefined();
   });
 
   it('shows no bar on a rock a dwarf stands next to but is not digging', () => {
     const lvl = makeLevelState(fixture());
-    expect(cellView(lvl, 0, ctx({ dwarves: [dwarf(1, 4, 5)] })).digBar).toBeUndefined();
+    world({ dwarves: [dwarf(1, 4, 5)] });
+    expect(cellView(lvl, 0).digBar).toBeUndefined();
   });
 
   it('shows remaining / size on a rock a dwarf is digging', () => {
     const def = fixture();
     def.blocks[0] = rock({ remaining: 30 });
-    expect(cellView(makeLevelState(def), 0, ctx({ dwarves: [dwarf(1, 4, 0)] })).digBar).toBe(0.25);
+    world({ dwarves: [dwarf(1, 4, 0)] });
+    expect(cellView(makeLevelState(def), 0).digBar).toBe(0.25);
   });
 
   it('shows the bar on an encrypted bit-rock being dug', () => {
     const def = fixture();
     def.blocks[0] = rock({ encrypted: true, remaining: 60 });
-    expect(cellView(makeLevelState(def), 0, ctx({ dwarves: [dwarf(1, 4, 0)] })).digBar).toBe(0.5);
+    world({ dwarves: [dwarf(1, 4, 0)] });
+    expect(cellView(makeLevelState(def), 0).digBar).toBe(0.5);
   });
 
   it('adds up the strikes of several dwarves digging the same rock', () => {
     const lvl = makeLevelState(fixture());
-    const diggers = ctx({ dwarves: [dwarf(1, 4, 5), dwarf(2, 9, 5)] });
-    dig(lvl, 5, 30);
-    dig(lvl, 5, 30);
-    expect(cellView(lvl, 5, diggers).digBar).toBe(0.5);
+    levels.value = [lvl];
+    world({ dwarves: [dwarf(1, 4, 5), dwarf(2, 9, 5)] });
+    // Both strike the 120 B rock until 60 B are gone.
+    tick((60 / (2 * strikeDamage(1))) * DIG_CURVE.strikeSeconds);
+    expect(cellView(lvl, 5).digBar).toBe(0.5);
+    levels.value = [];
   });
 
   it('shows one bar for a buried Device, across its footprint, when any of its cells is targeted', () => {
     const lvl = makeLevelState(fixture());
     lvl.devices.value = [{ buried: true, remaining: 90 }];
-    const c = ctx({ dwarves: [dwarf(1, 11, 7)] });
-    expect(deviceView(lvl, 0, c)).toEqual({ x: 2, y: 1, w: 2, h: 1, digBar: 0.75 });
-    expect([6, 7].map((i) => cellView(lvl, i, c).digBar)).toEqual([undefined, undefined]);
-    expect(deviceView(lvl, 0, ctx()).digBar).toBeUndefined();
+    world({ dwarves: [dwarf(1, 11, 7)] });
+    expect(deviceView(lvl, 0)).toEqual({ x: 2, y: 1, w: 2, h: 1, digBar: 0.75 });
+    expect([6, 7].map((i) => cellView(lvl, i).digBar)).toEqual([undefined, undefined]);
+    world({ dwarves: [] });
+    expect(deviceView(lvl, 0).digBar).toBeUndefined();
   });
 
   it.each([
@@ -573,44 +628,103 @@ describe('dig bar', () => {
     def.devices[0] = { id: 0, model: 'cpu:4004-cpu', x: 0, y: 0, w, h, buried: true, level: 1, size: 120 };
     const lvl = makeLevelState(def);
     lvl.devices.value = [{ buried: true, remaining: 30 }];
-    const v = deviceView(lvl, 0, ctx({ dwarves: [dwarf(1, 2, (h - 1) * 3 + w - 1)] }));
+    world({ dwarves: [dwarf(1, 2, (h - 1) * 3 + w - 1)] });
+    const v = deviceView(lvl, 0);
     expect(v).toEqual({ x: 0, y: 0, w, h, digBar: 0.25 });
   });
 
   it('shows no bar on a dug-out Device', () => {
     const lvl = uncovered();
-    expect(deviceView(lvl, 0, ctx({ dwarves: [dwarf(1, 10, 6)] })).digBar).toBeUndefined();
+    world({ dwarves: [dwarf(1, 10, 6)] });
+    expect(deviceView(lvl, 0).digBar).toBeUndefined();
   });
 
   it('shows one bar across all of the port\'s Wall cells while a dwarf digs the port', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: true, remaining: 60 };
-    const c = ctx({ dwarves: [dwarf(1, 1, EXIT)] });
-    expect(portBar(lvl, c)).toEqual({ x: 1, y: -1, w: 2, h: 1, digBar: 0.25 });
-    expect([1, 2].map((x) => portView(lvl, x, c).digBar)).toEqual([undefined, undefined]);
-    expect(portBar(lvl, ctx())).toBeNull();
+    world({ dwarves: [dwarf(1, 1, EXIT)] });
+    expect(portBar(lvl)).toEqual({ x: 1, y: -1, w: 2, h: 1, digBar: 0.25 });
+    expect([1, 2].map((x) => portView(lvl, x).digBar)).toEqual([undefined, undefined]);
+    world({ dwarves: [] });
+    expect(portBar(lvl)).toBeNull();
   });
 
   it('shows the bar on the USB port while it is dug, and none once it is open', () => {
     const lvl = makeLevelState(fixture(4));
-    const c = ctx({ dwarves: [{ ...dwarf(1, 1, EXIT), depth: 4 }] });
-    expect(portBar(lvl, c)?.digBar).toBe(1);
+    world({ dwarves: [{ ...dwarf(1, 1, EXIT), depth: 4 }] });
+    expect(portBar(lvl)?.digBar).toBe(1);
     lvl.exit.value = { buried: false, remaining: 0 };
-    expect(portBar(lvl, c)).toBeNull();
+    expect(portBar(lvl)).toBeNull();
   });
 
   it('ignores dwarves digging the same cell in another Mine', () => {
     const lvl = makeLevelState(fixture());
-    expect(cellView(lvl, 0, ctx({ dwarves: [{ ...dwarf(1, 4, 0), depth: 2 }] })).digBar).toBeUndefined();
+    world({ dwarves: [{ ...dwarf(1, 4, 0), depth: 2 }] });
+    expect(cellView(lvl, 0).digBar).toBeUndefined();
   });
 
   it('drops the bar once the dwarf leaves a half-dug rock, keeping the wear glyph', () => {
     const def = fixture();
     def.blocks[0] = rock({ remaining: 50 });
     const lvl = makeLevelState(def);
-    expect(cellView(lvl, 0, ctx({ dwarves: [dwarf(1, 4, 0)] })).digBar).toBeCloseTo(50 / 120);
-    const v = cellView(lvl, 0, ctx({ dwarves: [dwarf(1, 8, null)] }));
+    world({ dwarves: [dwarf(1, 4, 0)] });
+    expect(cellView(lvl, 0).digBar).toBeCloseTo(50 / 120);
+    world({ dwarves: [dwarf(1, 8, null)] });
+    const v = cellView(lvl, 0);
     expect(v.digBar).toBeUndefined();
     expect(v.glyph).toBe('▒');
+  });
+});
+
+describe('mineView: each cell redraws only on its own change', () => {
+  /** How many times `read` runs as state changes: once at first, then once per change it sees. */
+  function watch(read: () => unknown): { runs: number; stop: () => void } {
+    const w = { runs: 0, stop: () => {} };
+    w.stop = effect(() => {
+      read();
+      w.runs++;
+    });
+    return w;
+  }
+
+  it('gives the same view signal for the same cell of the same Mine', () => {
+    const lvl = makeLevelState(fixture());
+    expect(mineView(lvl).cell(1)).toBe(mineView(lvl).cell(1));
+  });
+
+  it('leaves a cell alone when a Floater rises from another cell, and redraws the cell it rises from', () => {
+    const lvl = makeLevelState(fixture());
+    const here = watch(() => mineView(lvl).cell(9).value);
+    const there = watch(() => mineView(lvl).cell(0).value);
+    world({ floaters: [{ id: 1, depth: 1, cell: 9, text: '+2 chips', ttl: 1 }] });
+    expect([here.runs, there.runs]).toEqual([2, 1]);
+    here.stop();
+    there.stop();
+  });
+
+  it("leaves the Mine alone when the player's bytes change, except a fork() price label it dims", () => {
+    const lvl = uncovered('fork');
+    const rockCell = watch(() => mineView(lvl).cell(1).value);
+    const price = watch(() => mineView(lvl).cell(3).value);
+    const fill = watch(() => mineView(lvl).device(0).value);
+    world({ bytes: 1e9 + 1 });
+    expect([rockCell.runs, price.runs, fill.runs]).toEqual([1, 1, 1]);
+    world({ bytes: 0 });
+    expect([rockCell.runs, price.runs, fill.runs]).toEqual([1, 2, 1]);
+    for (const w of [rockCell, price, fill]) w.stop();
+  });
+
+  it('redraws only the cells a dwarf walks between, and the port bar only when its digging starts', () => {
+    const lvl = makeLevelState(fixture());
+    world({ dwarves: [dwarf(1, 8)] });
+    const from = watch(() => mineView(lvl).cell(8).value);
+    const to = watch(() => mineView(lvl).cell(9).value);
+    const other = watch(() => mineView(lvl).cell(11).value);
+    const bar = watch(() => mineView(lvl).portBar.value);
+    world({ dwarves: [dwarf(1, 9)] });
+    expect([from.runs, to.runs, other.runs, bar.runs]).toEqual([2, 2, 1, 1]);
+    world({ dwarves: [dwarf(1, 9, EXIT)] });
+    expect([from.runs, other.runs, bar.runs]).toEqual([2, 1, 2]);
+    for (const w of [from, to, other, bar]) w.stop();
   });
 });

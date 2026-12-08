@@ -2,7 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { startClock } from './state/clock.ts';
-import { startLoop } from './state/loop.ts';
+import { initSimulation, speedFromQuery, startLoop } from './state/simulation.ts';
+import { api } from './api/client.ts';
 import { startFollowing } from './state/follow.ts';
 import { startKeyboard } from './state/keyboard.ts';
 import { initPersistence, stopSaving } from './state/persistence.ts';
@@ -67,6 +68,12 @@ function registerServiceWorker(stopGame: () => void) {
 
 // Game bootstrap happens once, outside React — no useEffect double-fire games.
 async function boot() {
+  // The simulation reads no build globals itself: it runs on the speed, dev mode and Mine fetch given here.
+  initSimulation({
+    speed: speedFromQuery(location.search, import.meta.env.DEV),
+    fetchMine: api.level,
+    dev: import.meta.env.DEV,
+  });
   // Only one tab runs the game and writes the save; wait here until it is this one. Dev `?reset`
   // takes the game over first, so the tab running it saves and stops before the wipe and can't
   // write the old save back afterwards.

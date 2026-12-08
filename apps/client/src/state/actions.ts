@@ -1,16 +1,11 @@
 import { batch } from '@preact/signals-react';
 import {
-  bufferCap,
   bugChipCount,
-  BUG_TURN,
   bugTurn,
-  idleBugTurn,
   combat,
   chipName,
   chipsToUpgrade,
-  CLOCK,
   CRON_CHIP,
-  deviceRate,
   DUPLEX_CHIP,
   dwarfPrice,
   ECONOMY,
@@ -20,24 +15,21 @@ import {
   getDeviceModel,
   isRevealedBug,
   mineChipPool,
-  multiRockReward,
   neighbor,
   neighbors,
   nextPortTech,
   portCapacity,
-  portLevelColumn,
   portTech,
   type Block,
   type BugAttack,
   type BugBlock,
-  type HiddenBug,
   type Direction,
   type LevelDef,
   type Loot,
 } from '@dmd/shared';
-import { api } from '../api/client.ts';
 import { MineIdMismatchError, mineIdMismatchLine } from '../api/errors.ts';
 import { updateAfterMismatch } from './update.ts';
+import { bugsTookTurn, reachGoal, simulationAdapters, startDrain } from './simulation.ts';
 import { formatBytes } from '../game/format.ts';
 import {
   arrivalCell,
@@ -60,8 +52,6 @@ import {
   message,
   selectedDwarf,
   dialogSubject,
-  drainKey,
-  drains,
   fillFraction,
   floaters,
   underExit,
@@ -162,11 +152,7 @@ function nearestFree(lvl: LevelState, from: number): number | null {
 // ── Mines ─────────────────────────────────────────────────────────────────────
 /** Tell the player a Mine fetch failed: why, if it was a Mine identity mismatch, else `fallback`. */
 function sayMineFetchFailed(err: unknown, fallback: string) {
-  // `import.meta.env` is Vite's. The pace simulator (scripts/pace-sim.ts) runs this under tsx
-  // without it: it serves one Mine, so `loadLevel` lands here once the port is dug out. Keep the
-  // `?.`. Whoever moves, renames or rewrites this must update the pace sim to match and run
-  // `npm run pace-sim` to see it still finish.
-  const dev = import.meta.env?.DEV === true;
+  const { dev } = simulationAdapters();
   if (dev && err instanceof Error) console.error(err.message);
   // In production the Mines were remodelled by a new deploy: fetch it and reload onto it.
   if (!dev && err instanceof MineIdMismatchError && updateAfterMismatch()) return;
@@ -181,7 +167,7 @@ export async function loadLevel(depth: number, saved?: RestoredMine): Promise<bo
   if (levelAt(depth)) return true;
   loading.value = true;
   try {
-    const def = saved?.def ?? (await api.level(depth));
+    const def = saved?.def ?? (await simulationAdapters().fetchMine(depth));
     const last = levels.value.at(-1)?.def.depth;
     if (!levelAt(depth) && (last === undefined || last === depth - 1)) {
       levels.value = [...levels.value, makeLevelState(def, saved)];
@@ -195,104 +181,6 @@ export async function loadLevel(depth: number, saved?: RestoredMine): Promise<bo
   }
 }
 
-// ── Digging ───────────────────────────────────────────────────────────────────
-/** Stop every dwarf in this Mine whose target matches. */
-function freeDiggers(lvl: LevelState, matches: (target: number) => boolean) {
-  const depth = lvl.def.depth;
-  if (dwarves.value.some((d) => d.depth === depth && d.target !== null && matches(d.target))) {
-    dwarves.value = dwarves.value.map((d) =>
-      d.depth === depth && d.target !== null && matches(d.target) ? { ...d, target: null } : d,
-    );
-  }
-}
-
-/** A Bug that hid in a rock, now in the open: stunned, standing on the rock's loot. */
-function revealBug(bug: HiddenBug, loot: Loot): Block {
-  return { kind: 'bug', ...bug, revealed: true, stunned: true, item: loot };
-}
-
-/**
- * Remove `amount` bytes from what's being mined: a rock cell, a buried Device (via any of its
- * cells), or EXIT (the port). Breaking a rock leaves its loot as an item, under the Bug if one hid
- * in it; a Device or port is uncovered all at once. Returns the bytes an uncovering paid (0 if
- * nothing was uncovered).
- */
-export function dig(lvl: LevelState, target: number, amount: number): number {
-  return batch(() => {
-    if (target === EXIT) {
-      const exit = lvl.exit.value;
-      if (!exit.buried) return 0;
-      const remaining = exit.remaining - amount;
-      if (remaining > 1e-9) {
-        lvl.exit.value = { ...exit, remaining };
-        return 0;
-      }
-      lvl.exit.value = { buried: false, remaining: 0 };
-      freeDiggers(lvl, (t) => t === EXIT);
-      const { exit: port, width } = lvl.def;
-      // Paid here, as the port opens: a USB port's bytes are in hand before any Sneakernet.
-      const reward = payMultiRock(lvl, port.level, port.width, { wall: 'top', x: portLevelColumn(port, width) });
-      const paid = `+${formatBytes(reward)}`;
-      if (port.kind === 'port') {
-        say(`Broke through to the network port! ${paid} Walk a dwarf up into it to reach the next Mine.`);
-        void loadLevel(lvl.def.depth + 1);
-      } else {
-        say(`Broke through to a USB port! ${paid} A dwarf standing under it can take the sneakernet to a new computer.`);
-      }
-      return reward;
-    }
-    const b = lvl.blocks.value[target];
-    if (b?.kind === 'rock') {
-      const remaining = b.remaining - amount;
-      if (remaining > 1e-9) {
-        setBlock(lvl, target, { ...b, remaining });
-      } else {
-        setBlock(lvl, target, b.bug ? revealBug(b.bug, b.loot) : { kind: 'item', loot: b.loot });
-        freeDiggers(lvl, (t) => t === target);
-        if (b.bug) say(`A ${getBug(b.bug.species).name} crawls out of the rubble, stunned!`);
-      }
-      return 0;
-    }
-    if (b?.kind !== 'device') return 0;
-    const id = b.device;
-    const state = lvl.devices.value[id];
-    if (!state?.buried) return 0;
-    const next = lvl.devices.value.slice();
-    const remaining = state.remaining - amount;
-    next[id] = remaining > 1e-9 ? { buried: true, remaining } : { buried: false, remaining: 0 };
-    lvl.devices.value = next;
-    if (remaining > 1e-9) return 0;
-    const blocks = lvl.blocks.value;
-    freeDiggers(lvl, (t) => t !== EXIT && blocks[t]?.kind === 'device' && (blocks[t] as { device: number }).device === id);
-    const { model, level, w, h } = deviceDef(lvl, id);
-    if (!deviceLevels.value[model]) deviceLevels.value = { ...deviceLevels.value, [model]: 1 };
-    const m = getDeviceModel(model);
-    const reward = payMultiRock(lvl, level, w * h, upgradeCell(lvl, id));
-    say(`Uncovered: ${m.name}! +${formatBytes(reward)} ${m.pun}`);
-    return reward;
-  });
-}
-
-/**
- * Pay for uncovering a multi-rock (DESIGN.md "Devices in the Mine", "Network port and the Chain") of Level `level` and `cells`
- * cells in `lvl`: its multiRockReward goes straight into the bytes, with no chips, and a Floater
- * shows it on `cell`, the multi-rock's Level cell. Returns the bytes paid.
- */
-function payMultiRock(lvl: LevelState, level: number, cells: number, cell: FloaterCell): number {
-  const reward = multiRockReward(level, cells, lvl.def.depth);
-  earn(reward);
-  float(lvl.def.depth, cell, `+${formatBytes(reward)}`);
-  return reward;
-}
-
-/** Device `id`'s upgrade (⇧) cell, where its tiny Level shows while buried; its first cell if it has none. */
-function upgradeCell(lvl: LevelState, id: number): number {
-  const i = lvl.blocks.value.findIndex((b) => b.kind === 'device' && b.device === id && b.role === 'upgrade');
-  if (i >= 0) return i;
-  const { x, y } = lvl.def.devices[id]!;
-  return y * lvl.def.width + x;
-}
-
 // ── Moving dwarves ────────────────────────────────────────────────────────────
 const STOP = { path: [], goal: null };
 
@@ -303,7 +191,7 @@ const STOP = { path: [], goal: null };
  */
 function takeBugTurn(lvl: LevelState, skip: ReadonlySet<number>): BugAttack[] {
   const { depth, width, height } = lvl.def;
-  bugIdleClock.set(depth, 0);
+  bugsTookTurn(depth);
   const here = dwarves.value.filter((d) => d.depth === depth).map((d) => d.pos);
   const { blocks, attacks } = bugTurn({ blocks: lvl.blocks.value, width, height }, here, skip);
   lvl.blocks.value = blocks;
@@ -311,42 +199,10 @@ function takeBugTurn(lvl: LevelState, skip: ReadonlySet<number>): BugAttack[] {
 }
 
 /** Fight each attack a Bug made instead of stepping into a dwarf's cell, in order. */
-function fightBugAttacks(lvl: LevelState, attacks: readonly BugAttack[]) {
+export function fightBugAttacks(lvl: LevelState, attacks: readonly BugAttack[]) {
   for (const attack of attacks) {
     const target = dwarfAt(lvl.def.depth, attack.dwarf);
     if (target) fight(lvl, target.id, attack.bug, 'bug');
-  }
-}
-
-/**
- * Seconds since each Mine's last dwarf step, by depth, for its idle Bug turns. Transient, like the
- * walk and strike timers: a page load or a catch-up starts every count again from 0.
- */
-const bugIdleClock = new Map<number, number>();
-
-/** Forget every Mine's idle Bug clock. */
-export function resetBugIdle() {
-  bugIdleClock.clear();
-}
-
-/**
- * Let `dt` foreground game seconds pass for the Bugs. A Mine with no dwarf step for
- * BUG_TURN.idleSeconds takes an idle Bug turn, and another every BUG_TURN.idleSeconds after:
- * Bugs that are not stunned step toward the nearest dwarf, and their attacks are fought
- * (DESIGN.md "Moving dwarves"). Never called during a catch-up.
- */
-export function idleBugs(dt: number) {
-  for (const lvl of levels.value) {
-    const { depth, width, height } = lvl.def;
-    let t = (bugIdleClock.get(depth) ?? 0) + dt;
-    while (t >= BUG_TURN.idleSeconds) {
-      t -= BUG_TURN.idleSeconds;
-      const here = dwarves.value.filter((d) => d.depth === depth).map((d) => d.pos);
-      const { blocks, attacks } = idleBugTurn({ blocks: lvl.blocks.value, width, height }, here);
-      lvl.blocks.value = blocks;
-      fightBugAttacks(lvl, attacks);
-    }
-    bugIdleClock.set(depth, t);
   }
 }
 
@@ -370,27 +226,37 @@ function afterStep(lvl: LevelState, id: number) {
 }
 
 /**
- * Try to step dwarf `id` into adjacent cell `n`. A rock or buried Device in the way gets mined
- * instead; a same-level dwarf merges; an item is picked up. Returns true if the dwarf moved.
+ * What one dwarf step did (DESIGN.md "Moving dwarves"): walked to another cell (`moved`, through a
+ * port too), started mining what it bumped into (`mined`), was in an Attack (`fought`), merged into
+ * a dwarf of the same Level (`merged`), or went nowhere (`blocked`).
  */
-function stepInto(id: number, n: number, fromPath: boolean): boolean {
+export type StepOutcome = 'moved' | 'mined' | 'fought' | 'merged' | 'blocked';
+
+/**
+ * Try to step dwarf `id` into adjacent cell `n`. A rock or buried Device in the way gets mined
+ * instead; a revealed Bug gets attacked; a same-level dwarf merges; an item is picked up. A step
+ * onto the cell is `moved` even if Attacks follow it; moveDwarf tells those apart. The
+ * simulation's path walking steps through here too.
+ */
+export function stepInto(id: number, n: number, fromPath: boolean): StepOutcome {
   const d = getDwarf(id);
   const lvl = d && levelAt(d.depth);
-  if (!d || !lvl) return false;
+  if (!d || !lvl) return 'blocked';
   const b = lvl.blocks.value[n];
 
   if (isMinable(lvl, n)) {
     updateDwarf(id, { ...STOP, target: n });
-    return false;
+    return 'mined';
   }
   if (b?.kind === 'bug') {
     updateDwarf(id, STOP);
-    if (b.revealed) fight(lvl, id, n, 'dwarf'); // a bump: no Bug turn
-    return false;
+    if (!b.revealed) return 'blocked';
+    fight(lvl, id, n, 'dwarf'); // a bump: no Bug turn
+    return 'fought';
   }
   if (b?.kind === 'device') {
     updateDwarf(id, STOP);
-    return false; // uncovered Devices are solid
+    return 'blocked'; // uncovered Devices are solid
   }
 
   const other = dwarfAt(d.depth, n);
@@ -398,7 +264,7 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
     if (other.level !== d.level) {
       updateDwarf(id, STOP);
       say(`An L${other.level} dwarf is in the way. Only same-level dwarves merge.`);
-      return false;
+      return 'blocked';
     }
     batch(() => {
       dwarves.value = dwarves.value
@@ -408,68 +274,56 @@ function stepInto(id: number, n: number, fromPath: boolean): boolean {
       say(`Merged into an L${d.level + 1} dwarf!`);
       afterStep(lvl, other.id);
     });
-    return true;
+    return 'merged';
   }
-  if (!isWalkable(b)) return false;
+  if (!isWalkable(b)) return 'blocked';
 
   batch(() => {
     updateDwarf(id, { pos: n, target: null, ...(fromPath ? { path: d.path.slice(1) } : STOP) });
     pickUpItem(lvl, n);
     afterStep(lvl, id);
   });
-  return true;
+  return 'moved';
 }
 
 /** Up into the top Wall: mine the buried port, go through an open one, or stand by the USB port. */
-function stepIntoExit(id: number): boolean {
+export function stepIntoExit(id: number): StepOutcome {
   const d = getDwarf(id)!;
   const lvl = levelAt(d.depth)!;
   if (lvl.exit.value.buried) {
     updateDwarf(id, { ...STOP, target: EXIT });
-    return false;
+    return 'mined';
   }
-  if (lvl.def.exit.kind === 'port') return travelDown(id);
+  if (lvl.def.exit.kind === 'port') return travelDown(id) ? 'moved' : 'blocked';
   updateDwarf(id, STOP);
   dialogSubject.value = { kind: 'port', depth: d.depth };
   say('This dwarf is at the USB port. Ready to sneakernet to the next computer?');
-  return false;
+  return 'blocked';
 }
 
-/** One keyboard step (WASD / arrows), including into the Walls. */
-export function moveDwarf(id: number, dir: Direction) {
+/**
+ * One keyboard step (WASD / arrows), including into the Walls. Says what the step did: `fought`
+ * whenever the dwarf was in an Attack during it, even one that followed a step onto a new cell or
+ * crashed the dwarf.
+ */
+export function moveDwarf(id: number, dir: Direction): StepOutcome {
   const d = getDwarf(id);
   const lvl = d && levelAt(d.depth);
-  if (!d || !lvl) return;
+  if (!d || !lvl) return 'blocked';
   const { def } = lvl;
   const n = neighbor(d.pos, dir, def.width, def.height);
-  if (n !== null) {
-    stepInto(id, n, false);
-    return;
-  }
-  if (dir === 'up' && underExit(def, d.pos)) stepIntoExit(id);
-  else if (dir === 'down' && d.pos === arrivalCell(def)) travelUp(id);
+  let outcome: StepOutcome = 'blocked';
+  if (n !== null) outcome = stepInto(id, n, false);
+  else if (dir === 'up' && underExit(def, d.pos)) outcome = stepIntoExit(id);
+  else if (dir === 'down' && d.pos === arrivalCell(def)) outcome = travelUp(id) ? 'moved' : 'blocked';
+  if (outcome !== 'moved') return outcome;
+  const after = getDwarf(id);
+  return !after || attacksOf(after) !== attacksOf(d) ? 'fought' : 'moved';
 }
 
-/** Path step used by the game loop. Returns true if the dwarf moved. */
-export function walkStep(id: number): boolean {
-  const d = getDwarf(id);
-  if (!d || d.path.length === 0) return false;
-  return stepInto(id, d.path[0]!, true);
-}
-
-/** After a walked path ends: start on the goal (a cell next to the dwarf, or the port above). */
-export function reachGoal(id: number) {
-  const d = getDwarf(id);
-  const lvl = d && levelAt(d.depth);
-  if (!d || !lvl || d.goal === null) return;
-  if (d.goal === EXIT) {
-    updateDwarf(id, { goal: null });
-    if (underExit(lvl.def, d.pos)) stepIntoExit(id);
-    return;
-  }
-  const adjacent = DIRS.some((dir) => neighbor(d.pos, dir, lvl.def.width, lvl.def.height) === d.goal);
-  updateDwarf(id, adjacent && isMinable(lvl, d.goal) ? { target: d.goal, goal: null } : { goal: null });
-  if (adjacent && lvl.blocks.value[d.goal]?.kind === 'bug') stepInto(id, d.goal, false); // dropped on a Bug: bump it
+/** How many Attacks dwarf `d` has been in (Dwarf.attacks; none counted yet is 0). */
+export function attacksOf(d: Dwarf): number {
+  return d.attacks ?? 0;
 }
 
 /**
@@ -645,25 +499,11 @@ export function setCombatRandom(rng: () => number) {
   combatRandom = rng;
 }
 
-/** Dwarves in a fight since takeFought last asked about them. Input state for held keys, not game state. */
-const fought = new Set<number>();
-
-/** Was dwarf `id` in a fight since the last call for it? Answers once, then forgets. */
-export function takeFought(id: number): boolean {
-  return fought.delete(id);
-}
-
 let nextFloater = 1;
 
 /** Float `text` over a cell of the Mine at `depth`: a Floater, for FLOATER.seconds. */
-function float(depth: number, cell: FloaterCell, text: string) {
+export function float(depth: number, cell: FloaterCell, text: string) {
   floaters.value = [...floaters.value, { id: nextFloater++, depth, cell, text, ttl: FLOATER.seconds }];
-}
-
-/** Let `realDt` real seconds pass for the Floaters; the expired ones go. */
-export function ageFloaters(realDt: number) {
-  if (floaters.value.length === 0) return;
-  floaters.value = floaters.value.map((f) => ({ ...f, ttl: f.ttl - realDt })).filter((f) => f.ttl > 1e-9);
 }
 
 /**
@@ -715,8 +555,7 @@ function fight(lvl: LevelState, id: number, cell: number, attacker: 'dwarf' | 'b
   const depth = lvl.def.depth;
   const name = getBug(bug.species).name;
   const yours = `your L${d.level} dwarf`;
-  fought.add(id);
-  updateDwarf(id, STOP);
+  updateDwarf(id, { ...STOP, attacks: attacksOf(d) + 1 });
   const byDwarf = attacker === 'dwarf';
   const result = byDwarf ? combat(d.level, bug.level, combatRandom) : combat(bug.level, d.level, combatRandom);
 
@@ -798,10 +637,15 @@ export function useDevice(depth: number, id: number) {
 }
 
 // ── Devices ───────────────────────────────────────────────────────────────────
+/** Would collect() take Device `id`'s Buffer in the Mine at `depth` now? Its Collect button asks this too. */
+export function canCollect(depth: number, id: number): boolean {
+  return (levelAt(depth)?.buffers.value[id] ?? 0) >= ECONOMY.minCollect;
+}
+
 export function collect(depth: number, id: number) {
   const lvl = levelAt(depth);
-  const amount = lvl?.buffers.value[id] ?? 0;
-  if (!lvl || amount < ECONOMY.minCollect) return;
+  if (!lvl || !canCollect(depth, id)) return;
+  const amount = lvl.buffers.value[id]!;
   batch(() => {
     earn(amount);
     startDrain(depth, id, fillFraction(lvl, id, deviceLevels.value));
@@ -810,36 +654,6 @@ export function collect(depth: number, id: number) {
     lvl.buffers.value = next;
   });
   say(`Collected ${formatBytes(amount)}.`);
-}
-
-/**
- * The drawn drain ends the drain (endDrain, on its animationend), so the refill starts only once
- * the fill is really empty, however late the page drew it. This timer is the backstop for a drain
- * that's never drawn: twice the drain, so it never cuts a drawn one short.
- */
-const BACKSTOP_DRAINS = 2;
-const drainTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
-/**
- * Start Device `id`'s drain in the Mine at `depth`, from fill level `from` (0..1): called whenever
- * its Buffer is collected, by the player or a cron job, however little was in it.
- */
-function startDrain(depth: number, id: number, from: number) {
-  const key = drainKey(depth, id);
-  clearTimeout(drainTimers.get(key));
-  drains.value = new Map(drains.peek()).set(key, from);
-  drainTimers.set(key, setTimeout(() => endDrain(depth, id), CLOCK.drainMs * BACKSTOP_DRAINS));
-}
-
-/** End Device `id`'s drain: its fill follows the Buffer again, rising from empty. */
-export function endDrain(depth: number, id: number) {
-  const key = drainKey(depth, id);
-  clearTimeout(drainTimers.get(key));
-  drainTimers.delete(key);
-  if (!drains.peek().has(key)) return;
-  const next = new Map(drains.peek());
-  next.delete(key);
-  drains.value = next;
 }
 
 /** Spend chips to raise a Device model's Level (affects every Device of that model). */
@@ -918,43 +732,6 @@ export function installDuplex(depth: number) {
   say(`Full duplex! Dwarves in Mine ${depth + 1} can walk down through its Entry to come back up.`);
 }
 
-/**
- * Fill Device buffers as if `seconds` passed (also used by catch-up for time away).
- * A cron job empties an automated Device's Buffer into your bytes each time it fills.
- */
-export function produceFor(seconds: number) {
-  batch(() => {
-    for (const lvl of levels.value) {
-      const buf = lvl.buffers.value.slice();
-      let changed = false;
-      lvl.def.devices.forEach((d, id) => {
-        if (lvl.devices.value[id]?.buried) return;
-        const model = getDeviceModel(d.model);
-        if (model.baseRate === 0) return;
-        const level = levelOf(d.model);
-        const cap = bufferCap(model, level);
-        let v = (buf[id] ?? 0) + deviceRate(model, level) * seconds;
-        if (lvl.automated.value.includes(id)) {
-          // A cron job empties every full Buffer; output past the cap carries over.
-          const full = Math.floor(v / cap);
-          if (full > 0) {
-            earn(full * cap);
-            v -= full * cap;
-            startDrain(lvl.def.depth, id, 1);
-          }
-        } else {
-          v = Math.min(cap, v);
-        }
-        if (v !== buf[id]) {
-          buf[id] = v;
-          changed = true;
-        }
-      });
-      if (changed) lvl.buffers.value = buf;
-    }
-  });
-}
-
 /** A fresh start: one L1 dwarf just inside the first Mine's Entry. */
 export function ensureStartingDwarf() {
   const first = levels.value[0];
@@ -984,6 +761,25 @@ export function startFresh(def: LevelDef) {
   });
 }
 
+/** Is a dwarf standing under the USB port of Mine `lvl`, to carry the stick? */
+function hasExitCarrier(lvl: LevelState): boolean {
+  return dwarves.value.some((d) => d.depth === lvl.def.depth && underExit(lvl.def, d.pos));
+}
+
+/** Does Mine `lvl` have a dug-out USB port? */
+function hasOpenUsbPort(lvl: LevelState): boolean {
+  return lvl.def.exit.kind === 'usb' && !lvl.exit.value.buried;
+}
+
+/**
+ * Would sneakernet() go now: the Mine at `depth` has an open USB port with a dwarf under it?
+ * Its Sneakernet button asks this too.
+ */
+export function canSneakernet(depth: number): boolean {
+  const lvl = levelAt(depth);
+  return !!lvl && hasOpenUsbPort(lvl) && hasExitCarrier(lvl);
+}
+
 /**
  * Sneakernet: a dwarf standing under the open USB port carries the data to the next Computer.
  * The old Computer is gone for good. You keep bytes, chips and Device Levels, and start over with
@@ -991,15 +787,14 @@ export function startFresh(def: LevelDef) {
  */
 export async function sneakernet(depth: number) {
   const lvl = levelAt(depth);
-  if (!lvl || lvl.def.exit.kind !== 'usb' || lvl.exit.value.buried) return;
-  const carrier = dwarves.value.some((d) => d.depth === depth && underExit(lvl.def, d.pos));
-  if (!carrier) {
+  if (!lvl || !hasOpenUsbPort(lvl)) return;
+  if (!hasExitCarrier(lvl)) {
     say('Walk a dwarf under the USB port first. Someone has to carry the stick.');
     return;
   }
   loading.value = true;
   try {
-    const def = await api.level(depth + 1);
+    const def = await simulationAdapters().fetchMine(depth + 1);
     batch(() => {
       levels.value = [makeLevelState(def)];
       dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateLevel } from '../apps/server/src/data/levels.ts';
+import { generateLevel } from '@dmd/shared';
 import { mineStats } from './mine-stats.ts';
 
 describe('mine-stats', () => {

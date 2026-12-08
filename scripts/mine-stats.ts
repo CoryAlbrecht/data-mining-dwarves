@@ -7,9 +7,8 @@
  * One row per depth, then the average.
  */
 import { pathToFileURL } from 'node:url';
-import { FORGE_ID, rockMedian, type LevelDef } from '@dmd/shared';
-import { generateLevel } from '../apps/server/src/data/levels.ts';
-import { byteLootOf, countChips, producingModels } from '../apps/server/src/data/mineCounts.ts';
+import { FORGE_ID, generateLevel, rockMedian, type LevelDef } from '@dmd/shared';
+import { byteLootOf, countChips, producingModels } from '../packages/shared/src/mineCounts.ts';
 
 export interface MineStats {
   depth: number;

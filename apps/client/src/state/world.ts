@@ -38,6 +38,11 @@ export interface Dwarf {
   path: number[];
   /** What to mine once the path is walked: a cell, EXIT, or null. */
   goal: number | null;
+  /**
+   * How many Attacks this dwarf has been in (absent: none yet). Only its changes matter: they
+   * tell a held key that a Bug attacked between steps, so the walk stops.
+   */
+  attacks?: number;
 }
 
 /** The changing part of a Device or port: is it still buried, and how much is left to dig. */
@@ -128,7 +133,7 @@ export const floaters = signal<Floater[]>([]);
  * Devices whose fill is draining after a collect, by drainKey(depth, id), each with the fill level
  * (0..1) it drains from. Display state only: game rules never read it. While a Device is listed its
  * fill drains to empty over CLOCK.drainMs and ignores its Buffer, so a refill can't cut the drain
- * short; then the fill follows the Buffer again. Changed by startDrain and endDrain (actions.ts).
+ * short; then the fill follows the Buffer again. Changed by startDrain and endDrain (simulation.ts).
  */
 export const drains = signal<ReadonlyMap<string, number>>(new Map());
 /** A Device's key in drains. */

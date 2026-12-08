@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUG_TURN, deviceRate, FLOATER, getDeviceModel, mineChipPool } from '@dmd/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BUG_TURN, FLOATER, getDeviceModel, mineChipPool } from '@dmd/shared';
 import { empty, fixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
@@ -8,7 +8,8 @@ vi.mock('../api/client.ts', async () => {
 });
 
 const A = await import('./actions.ts');
-const { advanceTo, resetTimers, tick } = await import('./loop.ts');
+const { advanceTo, initSimulation, resetTimers, tick } = await import('./simulation.ts');
+const { MineIdMismatchError } = await import('../api/errors.ts');
 const W = await import('./world.ts');
 const K = await import('./keyboard.ts');
 const { dwarves, inventory, levelAt, levels, message, EXIT } = W;
@@ -233,6 +234,58 @@ describe('moving and mining', () => {
     expect(get(1)).toMatchObject({ pos: 8, target: null });
     tick(0.01); // 0.67 s
     expect(get(1)).toMatchObject({ pos: 4, target: 0 });
+  });
+});
+
+describe('moveDwarf says what the step did', () => {
+  it("'moved' when the dwarf walks into a hole", () => {
+    dwarves.value = [dwarf(1, 1, 9)];
+    expect(A.moveDwarf(1, 'right')).toBe('moved');
+  });
+
+  it("'mined' when it bumps into a rock, a buried Device or the buried port", () => {
+    dwarves.value = [dwarf(1, 1, 4), dwarf(2, 1, 10)];
+    expect(A.moveDwarf(1, 'up')).toBe('mined');
+    expect(A.moveDwarf(2, 'up')).toBe('mined');
+    A.setBlock(levelAt(1)!, 1, empty());
+    dwarves.value = [dwarf(3, 1, 1)];
+    expect(A.moveDwarf(3, 'up')).toBe('mined');
+  });
+
+  it("'blocked' by a Wall, an uncovered Device, a dwarf of another Level, or no such dwarf", () => {
+    levelAt(1)!.devices.value = [{ buried: false, remaining: 0 }];
+    dwarves.value = [dwarf(1, 1, 10), dwarf(2, 2, 11)];
+    expect(A.moveDwarf(1, 'down')).toBe('blocked');
+    expect(A.moveDwarf(1, 'up')).toBe('blocked');
+    expect(A.moveDwarf(1, 'right')).toBe('blocked');
+    expect(A.moveDwarf(99, 'left')).toBe('blocked');
+    expect(get(1)!.pos).toBe(10);
+  });
+
+  it("'merged' when it steps into a dwarf of its own Level", () => {
+    dwarves.value = [dwarf(1, 1, 9), dwarf(2, 1, 10)];
+    expect(A.moveDwarf(1, 'right')).toBe('merged');
+    expect(dwarves.value).toEqual([expect.objectContaining({ id: 2, level: 2 })]);
+  });
+
+  it("'moved' through an open port to the next Mine, and back up a duplex one", () => {
+    A.setBlock(levelAt(1)!, 1, empty());
+    levelAt(1)!.exit.value = { buried: false, remaining: 0 };
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, duplex: true };
+    dwarves.value = [dwarf(1, 1, 1)];
+    expect(A.moveDwarf(1, 'up')).toBe('moved');
+    expect(get(1)!.depth).toBe(2);
+    expect(A.moveDwarf(1, 'down')).toBe('moved');
+    expect(get(1)!.depth).toBe(1);
+  });
+
+  it("'blocked' going up through a full port or down through a half duplex one", () => {
+    A.setBlock(levelAt(1)!, 1, empty());
+    levelAt(1)!.exit.value = { buried: false, remaining: 0 };
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, passed: 1 };
+    dwarves.value = [dwarf(1, 1, 1), dwarf(2, 1, 9, 2)];
+    expect(A.moveDwarf(1, 'up')).toBe('blocked');
+    expect(A.moveDwarf(2, 'down')).toBe('blocked');
   });
 });
 
@@ -461,47 +514,6 @@ describe('Devices', () => {
   });
 });
 
-describe('a cron job empties a full Buffer', () => {
-  // The fixture's 4004 CPU at Level 1: its Buffer holds 300 s of output.
-  const cpu = getDeviceModel('cpu:4004-cpu');
-  const rate = deviceRate(cpu, 1);
-  const cap = rate * 300;
-
-  beforeEach(() => {
-    W.deviceLevels.value = {};
-    const lvl = levelAt(1)!;
-    lvl.devices.value = [{ buried: false, remaining: 0 }];
-    lvl.buffers.value = [0];
-    lvl.automated.value = [0];
-  });
-
-  it('fills the Buffer below the cap without earning', () => {
-    A.produceFor(100);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 100);
-    expect(W.bytes.value).toBe(0);
-  });
-
-  it('earns exactly the cap when the Buffer fills, and keeps the overflow', () => {
-    A.produceFor(250);
-    A.produceFor(100);
-    expect(W.bytes.value).toBeCloseTo(cap);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 50);
-  });
-
-  it('earns every full Buffer over a long stretch and leaves the remainder', () => {
-    A.produceFor(1000);
-    expect(W.bytes.value).toBeCloseTo(cap * 3);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 100);
-  });
-
-  it('leaves a Device with no cron job capped at a full Buffer', () => {
-    levelAt(1)!.automated.value = [];
-    A.produceFor(1000);
-    expect(W.bytes.value).toBe(0);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(cap);
-  });
-});
-
 describe('sneakernet', () => {
   it('needs a dwarf under the open USB port, then leaves the old computer behind', async () => {
     levels.value = [];
@@ -547,6 +559,42 @@ describe('sneakernet', () => {
     await A.sneakernet(4);
     expect(levels.value.map((l) => l.def.depth)).toEqual([5]);
     expect(W.bytes.value).toBe(240);
+  });
+});
+
+describe('Mines come through the Mine-fetch adapter the simulation was started with', () => {
+  afterEach(() => {
+    initSimulation({});
+    vi.restoreAllMocks();
+  });
+
+  it('loads a Mine from an in-memory adapter', async () => {
+    const asked: number[] = [];
+    initSimulation({
+      fetchMine: async (depth) => {
+        asked.push(depth);
+        return fixture(depth);
+      },
+    });
+    expect(await A.loadLevel(3)).toBe(true);
+    expect(asked).toEqual([3]);
+    expect(levelAt(3)?.def.depth).toBe(3);
+  });
+
+  it('in a dev build, explains a Mine identity mismatch', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    initSimulation({ dev: true, fetchMine: async () => Promise.reject(new MineIdMismatchError('v1 ≠ v2')) });
+    expect(await A.loadLevel(3)).toBe(false);
+    expect(message.value).toMatch(/^Blueprint mismatch/);
+    expect(console.error).toHaveBeenCalledWith('v1 ≠ v2');
+  });
+
+  it('outside a dev build, says the connection was lost when a fetch fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    initSimulation({ fetchMine: async () => Promise.reject(new Error('offline')) });
+    expect(await A.loadLevel(3)).toBe(false);
+    expect(message.value).toBe('Connection lost. The mine shaft is buffering…');
+    expect(console.error).not.toHaveBeenCalled();
   });
 });
 
@@ -811,6 +859,42 @@ describe('dwarves and Bugs fight', () => {
     dice(...HOLD); // one fight only: a Bug attack after it would run out of dice
     A.moveDwarf(1, 'left');
     expect(cell(8)).toEqual(BUG);
+  });
+
+  it("a step is 'fought' when the dwarf bumps a Bug or attacks one next to its new cell", () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8)];
+    dice(...HOLD);
+    expect(A.moveDwarf(1, 'up')).toBe('fought'); // the bump
+    A.setBlock(levelAt(1)!, 4, empty());
+    A.setBlock(levelAt(1)!, 8, { ...BUG, stunned: true });
+    dwarves.value = [dwarf(1, 1, 10)];
+    dice(...HOLD);
+    expect(A.moveDwarf(1, 'left')).toBe('fought'); // 10 → 9, next to the Bug at 8
+    expect(get(1)!.pos).toBe(9);
+  });
+
+  it('a step that crashes the dwarf in a fight is still fought', () => {
+    A.setBlock(levelAt(1)!, 4, BUG);
+    dwarves.value = [dwarf(1, 1, 8), dwarf(2, 1, 11)];
+    dice(...FUMBLE);
+    expect(A.moveDwarf(1, 'up')).toBe('fought');
+    expect(get(1)).toBeUndefined();
+  });
+
+  it('a held key stops walking when a Bug attacks its dwarf between steps', () => {
+    K.handleKeyUp({ key: 'a' });
+    dwarves.value = [dwarf(1, 1, 11)];
+    W.selectedDwarf.value = 1;
+    press('a'); // 11 → 10
+    expect(get(1)!.pos).toBe(10);
+    A.setBlock(levelAt(1)!, 9, BUG);
+    dice(...HOLD);
+    tick(BUG_TURN.idleSeconds, 0); // no real time for the key; the Bug at 9 goes for the dwarf at 10: an attack, held off
+    expect(get(1)!.pos).toBe(10);
+    tick(1); // no more steps, so no bump into the Bug (which would need more dice)
+    expect(get(1)!.pos).toBe(10);
+    K.handleKeyUp({ key: 'a' });
   });
 
   it('bumping into a Bug by key attacks it, and is not a Bug turn', () => {

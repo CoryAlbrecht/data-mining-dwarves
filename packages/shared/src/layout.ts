@@ -72,33 +72,14 @@ export const LAYOUT = tunable('LAYOUT', {
   multiRock: 0.75,
 } as const);
 
-/** Seed of the Mine at `depth`: every random choice in it comes from mulberry32(seed). */
-export function mineSeed(depth: number): number {
-  return (depth * 2654435761) >>> 0;
-}
-
 /**
- * Seed of the port's own random stream. Keeping the port's position apart means retuning holes,
- * rocks or loot never moves it under a saved Mine.
+ * Share of starting holes for a row, counted from the bottom (0 = bottom row): every cell of the
+ * bottom row, then `holesLow` in the next row falling in a straight line to `holesTop` in the top.
  */
-export function portSeed(seed: number): number {
-  return seed ^ 0x9e3779b9;
-}
-
-/**
- * Seed of the hidden Bugs' own random stream (which rocks, species, chips). Keeping it apart means
- * retuning Bugs never reshuffles rocks or loot, and retuning those moves Bugs only with their rocks.
- */
-export function bugSeed(seed: number): number {
-  return seed ^ 0x85ebca6b;
-}
-
-/**
- * Seed of the encrypted bit-rocks' own random stream (their cells and chips). Keeping it apart
- * means retuning them never reshuffles holes, ordinary rocks or their loot.
- */
-export function encryptedSeed(seed: number): number {
-  return seed ^ 0xc2b2ae35;
+export function holeChance(rowFromBottom: number): number {
+  if (rowFromBottom === 0) return 1;
+  const t = (rowFromBottom - 1) / (MINE_HEIGHT - 2);
+  return LAYOUT.holesLow + (LAYOUT.holesTop - LAYOUT.holesLow) * t;
 }
 
 /**
@@ -138,13 +119,6 @@ export function deviceFootprint(computer: number): { w: number; h: number } {
 
 export const FORK_FOOTPRINT = { w: 2, h: 2 } as const;
 
-/** Share of starting holes for a row, counted from the bottom (0 = bottom row). */
-export function holeChance(rowFromBottom: number): number {
-  if (rowFromBottom === 0) return 1;
-  const t = (rowFromBottom - 1) / (MINE_HEIGHT - 2);
-  return LAYOUT.holesLow + (LAYOUT.holesTop - LAYOUT.holesLow) * t;
-}
-
 /** Binomial weights for Levels median−3 … median+3: a discrete bell curve, σ ≈ 1.22. */
 const BELL = [1, 6, 15, 20, 15, 6, 1];
 /** Levels either side of a curve's median that its bell reaches: median − 3 … median + 3. */
@@ -178,9 +152,4 @@ export function rockLevelCounts(n: number, median: number): [level: number, coun
     .filter((c) => c.count > 0)
     .sort((a, b) => a.level - b.level)
     .map((c) => [c.level, c.count]);
-}
-
-/** The Levels `rockLevelCounts(n, median)` hands out, one per rock, easiest first. */
-export function rockLevels(n: number, median: number): number[] {
-  return rockLevelCounts(n, median).flatMap(([level, count]) => Array<number>(count).fill(level));
 }

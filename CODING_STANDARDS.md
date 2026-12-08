@@ -12,10 +12,10 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
 - **Docs move with the code.** A diff that changes a rule updates `docs/DESIGN.md`; a diff that
   changes a curve, constant or formula updates `docs/FORMULAS.md` (regenerate its tables with
   `npm run formulas`). Both in the same change.
-- **Mine generation stays deterministic per depth.** `apps/server/src/data/levels.ts` draws every
-  random choice from the depth's seeded streams, never from `Math.random`, the clock or saved
+- **Mine generation stays deterministic per depth.** `packages/shared/src/mineGenerator.ts` draws
+  every random choice from the depth's seeded streams, never from `Math.random`, the clock or saved
   state. A diff that changes what any depth generates bumps `GENERATOR_VERSION` (the fingerprint
-  test in `levels.test.ts` fails until it does), because players' devices cache Mines forever.
+  test in `mineGenerator.test.ts` fails until it does), because players' devices cache Mines forever.
 - **Stated Mine numbers are tested on generated Mines.** A number that DESIGN.md or a ticket
   states about what a generated Mine holds needs a test that runs `generateLevel` over depths
   1–200 at least (a Mine's seed comes from its depth, so the sample is depths) and checks the
@@ -28,7 +28,7 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
     giving the measured value. A diff that retunes the default on purpose moves the band in the
     same change. `npm run mine-stats` reports it for playtesting.
 
-  These tests live in `apps/server/src/data/levels.test.ts`, each named with the DESIGN.md
+  These tests live in `packages/shared/src/mineGenerator.test.ts`, each named with the DESIGN.md
   wording it checks.
 - **Words follow `GLOSSARY.md`.** Names in code, UI copy and docs use the glossary's terms (a Mine
   has no Level; a Level is a rank).

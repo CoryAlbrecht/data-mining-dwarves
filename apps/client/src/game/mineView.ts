@@ -1,28 +1,80 @@
-import { bufferCap, dwarfPrice, getBug, getDeviceModel, portLevelColumn, secondsToDig, type Block } from '@dmd/shared';
-import { drainKey, EXIT, fillFraction, levelIn, type Dwarf, type Floater, type FloaterCell, type LevelState } from '../state/world.ts';
+import { computed, type ReadonlySignal } from '@preact/signals-react';
+import { bufferCap, getBug, getDeviceModel, portLevelColumn, secondsToDig, type Block } from '@dmd/shared';
+import {
+  bytes, deviceLevels, drainKey, drains, dwarves, dwarvesBought, EXIT, fillFraction, floaters, levelIn,
+  type Dwarf, type Floater, type FloaterCell, type LevelState,
+} from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
-import { deviceLabels, FORK_MARK_LABEL, FORK_PRICE_LABEL, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
+import { deviceLabels, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
 
 /**
- * The rest of the world a cell's look depends on, passed in so the cell-view functions stay pure.
+ * How one Mine is drawn, read straight from the game state: one view signal per Mine cell, port
+ * cell and Device, and one for the port's dig bar. Each signal changes only when what it draws
+ * changes, so a component reading it redraws only then: a Floater, a step or a byte earned
+ * redraws the few cells it touches, not the whole grid.
  */
-export interface ViewContext {
-  dwarves: readonly Dwarf[];
-  /** Level of each Device model (models not listed are Level 1). */
-  deviceLevels: Readonly<Record<string, number>>;
-  /** Dwarves bought from fork() so far: sets the price on its label. */
-  dwarvesBought: number;
-  /** The player's bytes: fork()'s price label dims while they're short of it. */
-  bytes: number;
-  /** Devices whose fill is draining after a collect, by drainKey(depth, id): the level each drains from. */
-  drains: ReadonlyMap<string, number>;
-  /** The Floaters on screen, oldest first. */
-  floaters: readonly Floater[];
+export interface MineView {
+  /** Mine cell `i`. */
+  cell(i: number): ReadonlySignal<CellView>;
+  /** The port's cell at column `x` of the top Wall (x inside the port's stretch). */
+  port(x: number): ReadonlySignal<CellView>;
+  /** What spans Device `id`'s whole footprint: its fill or its dig bar. */
+  device(id: number): ReadonlySignal<DeviceView>;
+  /** The port's one dig bar while a dwarf digs it; null otherwise. */
+  portBar: ReadonlySignal<BarView | null>;
+}
+
+const views = new WeakMap<LevelState, MineView>();
+
+/** The view of Mine `lvl`: the same one each time for the same Mine. */
+export function mineView(lvl: LevelState): MineView {
+  let view = views.get(lvl);
+  if (!view) {
+    const cells = new Map<number, ReadonlySignal<CellView>>();
+    const ports = new Map<number, ReadonlySignal<CellView>>();
+    const devices = new Map<number, ReadonlySignal<DeviceView>>();
+    const once = <T>(m: Map<number, ReadonlySignal<T>>, k: number, draw: () => T) => {
+      let s = m.get(k);
+      if (!s) m.set(k, (s = steady(draw)));
+      return s;
+    };
+    view = {
+      cell: (i) => once(cells, i, () => cellView(lvl, i)),
+      port: (x) => once(ports, x, () => portView(lvl, x)),
+      device: (id) => once(devices, id, () => deviceView(lvl, id)),
+      portBar: steady(() => portBar(lvl)),
+    };
+    views.set(lvl, view);
+  }
+  return view;
+}
+
+/** A computed signal of `draw` that keeps its old value while a redraw comes out the same. */
+function steady<T>(draw: () => T): ReadonlySignal<T> {
+  let last: T | undefined;
+  let drawn = false;
+  return computed(() => {
+    const next = draw();
+    if (drawn && same(last, next)) return last as T;
+    drawn = true;
+    return (last = next);
+  });
+}
+
+/** Whether two views draw the same: equal plain data, compared all the way down. */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
 /**
  * What to draw in one Mine cell or one port cell of the top Wall. The grid renders only this, with
- * deviceView() and portBar() for what spans a whole Device or the whole port.
+ * a DeviceView and the port's BarView for what spans a whole Device or the whole port.
  */
 export interface CellView {
   glyph: string;
@@ -80,27 +132,27 @@ function worn(glyphs: readonly string[], remaining: number, size: number): strin
 }
 
 /** Whether any dwarf in this Mine is digging a target that `hit` accepts (a cell number or EXIT). */
-const beingDug = (lvl: LevelState, ctx: ViewContext, hit: (target: number) => boolean) =>
-  ctx.dwarves.some((d) => d.depth === lvl.def.depth && d.target !== null && hit(d.target));
+const beingDug = (lvl: LevelState, hit: (target: number) => boolean) =>
+  dwarves.value.some((d) => d.depth === lvl.def.depth && d.target !== null && hit(d.target));
 
 /** Same cell? Mine cells by index, Wall cells by their Wall and column. */
 const sameCell = (a: FloaterCell, b: FloaterCell) =>
   typeof a === 'number' || typeof b === 'number' ? a === b : a.wall === b.wall && a.x === b.x;
 
 /** Give `v` the Floaters rising from `cell` of `lvl`, and let them rise out of it. */
-function addFloaters(lvl: LevelState, cell: FloaterCell, ctx: ViewContext, v: CellView): void {
-  const here = ctx.floaters.filter((f) => f.depth === lvl.def.depth && sameCell(f.cell, cell));
+function addFloaters(lvl: LevelState, cell: FloaterCell, v: CellView): void {
+  const here = floaters.value.filter((f) => f.depth === lvl.def.depth && sameCell(f.cell, cell));
   if (here.length === 0) return;
   v.floaters = here;
   v.classes.push('cell-floating');
 }
 
 /** How to draw Mine cell `i`. */
-export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView {
+function cellView(lvl: LevelState, i: number): CellView {
   const depth = lvl.def.depth;
   const g = lvl.def.theme.glyphs;
   const b = lvl.blocks.value[i]!;
-  const dwarf = ctx.dwarves.find((d) => d.depth === depth && d.pos === i);
+  const dwarf = dwarves.value.find((d) => d.depth === depth && d.pos === i);
   const v: CellView = { glyph: '', tiny: null, title: '', classes: ['cell', `cell-${b.kind}`] };
   if (dwarf) v.dwarf = dwarf;
   if (lvl.exposed.value.has(i) || b.kind === 'empty' || b.kind === 'item') v.classes.push('cell-lit');
@@ -122,7 +174,7 @@ export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView
     case 'rock':
       v.glyph = worn(b.encrypted ? g.encrypted : g.rock, b.remaining, b.size);
       v.tiny = b.level;
-      if (beingDug(lvl, ctx, (t) => t === i)) v.digBar = b.remaining / b.size;
+      if (beingDug(lvl, (t) => t === i)) v.digBar = b.remaining / b.size;
       v.title = `${b.encrypted ? 'Encrypted bit-rock' : 'Bit-rock'}, Level ${b.level}: ${formatBytes(b.remaining)} left (${formatDuration(secondsToDig(1, b.remaining))} for one L1 dwarf)`;
       break;
     case 'bug': {
@@ -135,14 +187,14 @@ export function cellView(lvl: LevelState, i: number, ctx: ViewContext): CellView
       break;
     }
     case 'device':
-      deviceCell(lvl, b, ctx, v);
+      deviceCell(lvl, b, v);
       break;
   }
-  addFloaters(lvl, i, ctx, v);
+  addFloaters(lvl, i, v);
   return v;
 }
 
-function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx: ViewContext, v: CellView): void {
+function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, v: CellView): void {
   const g = lvl.def.theme.glyphs;
   const def = lvl.def.devices[b.device]!;
   const state = lvl.devices.value[b.device]!;
@@ -155,7 +207,7 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx:
   }
   v.classes.push('cell-hardware');
   const model = getDeviceModel(def.model);
-  const level = levelIn(ctx.deviceLevels, def.model);
+  const level = levelIn(deviceLevels.value, def.model);
   const buffer = lvl.buffers.value[b.device] ?? 0;
   const cap = bufferCap(model, level);
   if (b.role === 'collect') {
@@ -174,12 +226,10 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx:
     v.title = `Upgrade ${model.name} (Level ${level})`;
   } else {
     const n = lvl.blocks.value.filter((c) => c.kind === 'device' && c.device === b.device && c.role === 'label').length;
-    v.glyph = deviceLabels(def.model, n, ctx.dwarvesBought)[b.label] ?? '';
-    v.classes.push('cell-label');
-    if (model.kind === 'forge') {
-      if (b.label === FORK_MARK_LABEL) v.classes.push('cell-fork-mark');
-      if (b.label === FORK_PRICE_LABEL && ctx.bytes < dwarfPrice(ctx.dwarvesBought)) v.classes.push('cell-unaffordable');
-    }
+    const forge = model.kind === 'forge';
+    const label = deviceLabels(def.model, n, forge ? { dwarvesBought: dwarvesBought.value, bytes: bytes.value } : undefined)[b.label];
+    v.glyph = label?.text ?? '';
+    v.classes.push('cell-label', ...(label?.classes ?? []));
     v.title = `${model.name}: tap for details`;
   }
 }
@@ -188,7 +238,7 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, ctx:
  * How to draw Device `id` across its whole footprint: a buried Device's one dig bar while it's
  * dug, or a producing Device's one fill level. fork() produces nothing, so it has neither.
  */
-export function deviceView(lvl: LevelState, id: number, ctx: ViewContext): DeviceView {
+function deviceView(lvl: LevelState, id: number): DeviceView {
   const def = lvl.def.devices[id]!;
   const state = lvl.devices.value[id]!;
   const v: DeviceView = { x: def.x, y: def.y, w: def.w, h: def.h };
@@ -197,23 +247,23 @@ export function deviceView(lvl: LevelState, id: number, ctx: ViewContext): Devic
       const c = lvl.blocks.value[t];
       return c?.kind === 'device' && c.device === id;
     };
-    if (beingDug(lvl, ctx, ofThisDevice)) v.digBar = state.remaining / def.size;
+    if (beingDug(lvl, ofThisDevice)) v.digBar = state.remaining / def.size;
     return v;
   }
   const model = getDeviceModel(def.model);
   if (model.kind === 'forge') return v;
-  const from = ctx.drains.get(drainKey(lvl.def.depth, id));
+  const from = drains.value.get(drainKey(lvl.def.depth, id));
   if (from !== undefined) {
     v.fill = from;
     v.draining = true;
   } else {
-    v.fill = fillFraction(lvl, id, ctx.deviceLevels);
+    v.fill = fillFraction(lvl, id, deviceLevels.value);
   }
   return v;
 }
 
 /** How to draw the port's cell at column `x` of the top Wall (x is inside the port's stretch). */
-export function portView(lvl: LevelState, x: number, ctx: ViewContext): CellView {
+function portView(lvl: LevelState, x: number): CellView {
   const { def } = lvl;
   const g = def.theme.glyphs;
   const exit = lvl.exit.value;
@@ -232,14 +282,14 @@ export function portView(lvl: LevelState, x: number, ctx: ViewContext): CellView
     classes,
   };
   if (!exit.buried) portLabel(lvl, x - def.exit.x, v);
-  addFloaters(lvl, { wall: 'top', x }, ctx, v);
+  addFloaters(lvl, { wall: 'top', x }, v);
   return v;
 }
 
 /** The port's one dig bar across all of its Wall cells, while a dwarf digs it; null otherwise. */
-export function portBar(lvl: LevelState, ctx: ViewContext): BarView | null {
+function portBar(lvl: LevelState): BarView | null {
   const exit = lvl.exit.value;
-  if (!exit.buried || !beingDug(lvl, ctx, (t) => t === EXIT)) return null;
+  if (!exit.buried || !beingDug(lvl, (t) => t === EXIT)) return null;
   const { x, width, size } = lvl.def.exit;
   return { x, y: -1, w: width, h: 1, digBar: exit.remaining / size };
 }

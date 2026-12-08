@@ -447,7 +447,7 @@ Bigger masses hold more bytes because more dwarves can dig them at once. For exa
 ## 5. Mine generation
 
 Source: `LAYOUT` and `holeChance` in [`layout.ts`](../packages/shared/src/layout.ts), and
-`generateLevel` in [`levels.ts`](../apps/server/src/data/levels.ts).
+`generateLevel` with its seeds in [`mineGenerator.ts`](../packages/shared/src/mineGenerator.ts).
 
 ### Seeds and random streams
 
@@ -464,7 +464,7 @@ The port has its own stream, so retuning the generator never moves it. The encry
 have their own too, so retuning them never reshuffles holes, ordinary rocks or their loot. Any
 change to what a depth generates must bump `GENERATOR_VERSION` (now 13), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
-A fingerprint test (`apps/server/src/data/levels.test.ts`) over depths 1–200 fails until it does.
+A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1–200 fails until it does.
 
 ### fork(), Entry and Devices
 
@@ -510,7 +510,7 @@ rows. The generator lays every rock first, then shuffles the eligible rocks (in 
 and hides a Bug in the first 6. Each Bug's Level comes from its rock's Level, and its species is a
 50/50 pick between the two at that Level. Placement, species and chip all come from the Bugs' own
 seeded stream, `mulberry32(bugSeed(mineSeed(depth)))` with `bugSeed(seed) = seed ^ 0x85ebca6b`
-([`layout.ts`](../packages/shared/src/layout.ts)), so retuning Bugs never reshuffles rocks or loot.
+([`mineGenerator.ts`](../packages/shared/src/mineGenerator.ts)), so retuning Bugs never reshuffles rocks or loot.
 
 ```
 bugLevelFor(L)   = min(9, max(1, round(L)))     (L = the rock's Level)
@@ -570,7 +570,7 @@ Source: `BUG_SPAWN` and `BUGS` (the roster, fixed, not tunable) in
 ## 6. Loot
 
 Source: `LOOT` in [`loot.ts`](../packages/shared/src/loot.ts), and the loot picker in
-[`levels.ts`](../apps/server/src/data/levels.ts).
+[`mineGenerator.ts`](../packages/shared/src/mineGenerator.ts).
 
 ### What an ordinary bit-rock holds
 
@@ -848,7 +848,7 @@ The next Computer's Rock curve starts at the handover median (§4), and its hard
 | Floater on screen | 1.5 s | `FLOATER.seconds` in `packages/shared/src/floater.ts` |
 | Floater rise while on screen | 0.3 of a cell's height | `FLOATER.riseCells` in `packages/shared/src/floater.ts` |
 | Collect minimum | 0.5 B | `ECONOMY.minCollect` in `packages/shared/src/devices.ts` |
-| Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time) | `SPEED` in `apps/client/src/state/loop.ts` |
+| Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time) | `speedFromQuery` in `apps/client/src/state/simulation.ts`, passed to `initSimulation` at startup |
 
 Time away (a reload, a hidden tab, a resumed page) is credited in one catch-up, from the saved
 `lastSimulatedAt`, using the live rules event by event (see DESIGN.md, Time away). Time below 0
