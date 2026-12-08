@@ -562,7 +562,7 @@ describe('sneakernet', () => {
   });
 });
 
-describe('Mines come through the level-fetch adapter the simulation was started with', () => {
+describe('Mines come through the Mine-fetch adapter the simulation was started with', () => {
   afterEach(() => {
     initSimulation({});
     vi.restoreAllMocks();
