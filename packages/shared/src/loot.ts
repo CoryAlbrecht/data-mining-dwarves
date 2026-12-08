@@ -56,6 +56,9 @@ export const LOOT = tunable('LOOT', {
   },
 } as const);
 
+/** A kind of loot an ordinary bit-rock can hold: one of LOOT.share's keys. */
+export type LootKind = keyof typeof LOOT.share;
+
 /** Bytes in a bytes bit-rock of `level` at `depth`, before rounding. */
 function unroundedByteLoot(level: number, depth: number): number {
   const { base, levelGrowth, depthGrowth } = LOOT.bytes;

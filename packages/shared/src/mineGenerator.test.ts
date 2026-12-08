@@ -1,5 +1,3 @@
-// The fingerprint below hashes with Node's crypto; the shared package's own code stays free of Node.
-/// <reference types="node" />
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -32,16 +30,19 @@ import {
   rockMedian,
   rockSize,
   type LevelDef,
+  type LootKind,
   type ProducingKind,
   type RockBlock,
 } from './index.ts';
 import { holeChance } from './mineGenerator.ts';
 import { countChips, producingModels, rocksOf } from './mineCounts.ts';
 
-type LootKind = keyof typeof LOOT.share;
-
-/** The Levels a curve at `median` hands out to `n` rocks, one per rock, easiest first. */
-const curve = (n: number, median: number) => rockLevelCounts(n, median).flatMap(([level, count]) => Array<number>(count).fill(level));
+/** How many of `levels` have each Level, as [level, count] pairs easiest first, like `rockLevelCounts`. */
+function tally(levels: readonly number[]): [level: number, count: number][] {
+  const counts = new Map<number, number>();
+  for (const level of levels) counts.set(level, (counts.get(level) ?? 0) + 1);
+  return [...counts].sort(([a], [b]) => a - b);
+}
 
 /**
  * Players cache Mines forever under a name that includes GENERATOR_VERSION. This fingerprint of
@@ -199,7 +200,7 @@ describe('generateLevel under encrypted bit-rock overrides', () => {
 
   it("follows the Rock curve's first median: FIRST_MEDIAN 4.5 makes the encrypted first median 5.5", async () => {
     const mine = await mineWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1);
-    expect(encryptedLevels(mine)).toEqual(curve(LOOT.encrypted.perMine, 5.5));
+    expect(tally(encryptedLevels(mine))).toEqual(rockLevelCounts(LOOT.encrypted.perMine, 5.5));
   });
 });
 
@@ -315,15 +316,15 @@ describe('Mine limits (DESIGN.md)', () => {
 
   it('Bit-rock Levels follow the Rock curve: the curve shares Levels out among the ordinary rocks that remain', () => {
     for (const mine of MINES) {
-      const ordinary = ordinaryOf(mine).map(({ rock }) => rock.level).sort((a, b) => a - b);
-      expect(ordinary).toEqual(curve(ordinary.length, rockMedian(mine.depth)));
+      const ordinary = ordinaryOf(mine).map(({ rock }) => rock.level);
+      expect(tally(ordinary)).toEqual(rockLevelCounts(ordinary.length, rockMedian(mine.depth)));
     }
   });
 
   it('Encrypted bit-rocks (the treasure chests): 8 in every Mine, with Levels from the Encrypted curve', () => {
     for (const mine of MINES) {
-      const levels = encryptedOf(mine).map(({ rock }) => rock.level).sort((a, b) => a - b);
-      expect(levels).toEqual(curve(LOOT.encrypted.perMine, encryptedMedian(mine.depth)));
+      const levels = encryptedOf(mine).map(({ rock }) => rock.level);
+      expect(tally(levels)).toEqual(rockLevelCounts(LOOT.encrypted.perMine, encryptedMedian(mine.depth)));
       for (const { rock } of encryptedOf(mine)) expect(rock.size).toBe(rockSize(rock.level));
     }
   });

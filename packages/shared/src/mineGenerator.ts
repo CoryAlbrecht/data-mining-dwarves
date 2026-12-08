@@ -20,7 +20,16 @@ import {
   portWidth,
   rockLevelCounts,
 } from './layout.ts';
-import { byteLoot, chipCount, encryptedBytes, encryptedChipCount, LOOT, mineChipPool, portTechChipsFor } from './loot.ts';
+import {
+  byteLoot,
+  chipCount,
+  encryptedBytes,
+  encryptedChipCount,
+  LOOT,
+  mineChipPool,
+  portTechChipsFor,
+  type LootKind,
+} from './loot.ts';
 import { CRON_CHIP, DUPLEX_CHIP } from './network.ts';
 import { mulberry32 } from './rng.ts';
 import type { Block, DeviceDef, DeviceRole, LevelDef, LevelGlyphs, LevelTheme, Loot, RockBlock } from './types.ts';
@@ -117,8 +126,6 @@ export function holeChance(rowFromBottom: number): number {
 function rockLevels(n: number, median: number): number[] {
   return rockLevelCounts(n, median).flatMap(([level, count]) => Array<number>(count).fill(level));
 }
-
-type LootKind = keyof typeof LOOT.share;
 
 /** Which kind of loot a bit-rock holds, from a uniform 0–1 roll. */
 function lootKind(roll: number): LootKind {
