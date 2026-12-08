@@ -93,7 +93,7 @@ const { EXIT } = W;
  *
  * The sim runs the client's own code under tsx, where Vite's `import.meta.env` is undefined, so it
  * starts the simulation the way main.tsx does, with explicit adapters: real-time speed, a
- * production build, and a level fetch that serves only `def`. Once the port is dug out, `dig`
+ * production build, and a Mine fetch that serves only `def`. Once the port is dug out, `dig`
  * asks for the next Mine, this adapter refuses it, and `loadLevel` reports the failure. The
  * "runs under tsx" test in pace-sim.test.ts fails if client code on this path reads
  * `import.meta.env` again.
