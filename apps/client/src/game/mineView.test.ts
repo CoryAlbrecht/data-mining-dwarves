@@ -1,7 +1,8 @@
 import { batch, effect } from '@preact/signals-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bufferCap, CLOCK, getDeviceModel, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
-import { collect, dig, endDrain, produceFor } from '../state/actions.ts';
+import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
+import { collect } from '../state/actions.ts';
+import { endDrain, tick } from '../state/simulation.ts';
 import {
   bytes, deviceLevels, drainKey, drains, dwarves, dwarvesBought, EXIT, floaters, levels, makeLevelState,
   type Dwarf, type Floater, type LevelState,
@@ -293,7 +294,7 @@ describe('deviceView: Device fill', () => {
     lvl.automated.value = [0];
     levels.value = [lvl];
     deviceLevels.value = {};
-    produceFor(100); // a third of the 300 s Buffer
+    tick(100); // a third of the 300 s Buffer
     expect(fill(lvl)).toBeCloseTo(1 / 3);
     levels.value = [];
   });
@@ -364,10 +365,10 @@ describe('drains', () => {
     deviceLevels.value = {};
     lvl.automated.value = [0];
     lvl.buffers.value = [cap / 2];
-    produceFor(1);
+    tick(1);
     expect(drains.value.has(key)).toBe(false);
     lvl.buffers.value = [cap - 0.01];
-    produceFor(1);
+    tick(1);
     expect(drains.value.get(key)).toBe(1);
   });
 });
@@ -595,10 +596,12 @@ describe('dig bar', () => {
 
   it('adds up the strikes of several dwarves digging the same rock', () => {
     const lvl = makeLevelState(fixture());
+    levels.value = [lvl];
     world({ dwarves: [dwarf(1, 4, 5), dwarf(2, 9, 5)] });
-    dig(lvl, 5, 30);
-    dig(lvl, 5, 30);
+    // Both strike the 120 B rock until 60 B are gone.
+    tick((60 / (2 * strikeDamage(1))) * DIG_CURVE.strikeSeconds);
     expect(cellView(lvl, 5).digBar).toBe(0.5);
+    levels.value = [];
   });
 
   it('shows one bar for a buried Device, across its footprint, when any of its cells is targeted', () => {

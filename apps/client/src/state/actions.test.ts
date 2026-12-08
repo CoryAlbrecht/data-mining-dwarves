@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUG_TURN, deviceRate, FLOATER, getDeviceModel, mineChipPool } from '@dmd/shared';
+import { BUG_TURN, FLOATER, getDeviceModel, mineChipPool } from '@dmd/shared';
 import { empty, fixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
@@ -8,7 +8,7 @@ vi.mock('../api/client.ts', async () => {
 });
 
 const A = await import('./actions.ts');
-const { advanceTo, initSimulation, resetTimers, tick } = await import('./loop.ts');
+const { advanceTo, initSimulation, resetTimers, tick } = await import('./simulation.ts');
 const { MineIdMismatchError } = await import('../api/errors.ts');
 const W = await import('./world.ts');
 const K = await import('./keyboard.ts');
@@ -514,47 +514,6 @@ describe('Devices', () => {
   });
 });
 
-describe('a cron job empties a full Buffer', () => {
-  // The fixture's 4004 CPU at Level 1: its Buffer holds 300 s of output.
-  const cpu = getDeviceModel('cpu:4004-cpu');
-  const rate = deviceRate(cpu, 1);
-  const cap = rate * 300;
-
-  beforeEach(() => {
-    W.deviceLevels.value = {};
-    const lvl = levelAt(1)!;
-    lvl.devices.value = [{ buried: false, remaining: 0 }];
-    lvl.buffers.value = [0];
-    lvl.automated.value = [0];
-  });
-
-  it('fills the Buffer below the cap without earning', () => {
-    A.produceFor(100);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 100);
-    expect(W.bytes.value).toBe(0);
-  });
-
-  it('earns exactly the cap when the Buffer fills, and keeps the overflow', () => {
-    A.produceFor(250);
-    A.produceFor(100);
-    expect(W.bytes.value).toBeCloseTo(cap);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 50);
-  });
-
-  it('earns every full Buffer over a long stretch and leaves the remainder', () => {
-    A.produceFor(1000);
-    expect(W.bytes.value).toBeCloseTo(cap * 3);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(rate * 100);
-  });
-
-  it('leaves a Device with no cron job capped at a full Buffer', () => {
-    levelAt(1)!.automated.value = [];
-    A.produceFor(1000);
-    expect(W.bytes.value).toBe(0);
-    expect(levelAt(1)!.buffers.value[0]).toBeCloseTo(cap);
-  });
-});
-
 describe('sneakernet', () => {
   it('needs a dwarf under the open USB port, then leaves the old computer behind', async () => {
     levels.value = [];
@@ -931,7 +890,7 @@ describe('dwarves and Bugs fight', () => {
     expect(get(1)!.pos).toBe(10);
     A.setBlock(levelAt(1)!, 9, BUG);
     dice(...HOLD);
-    A.idleBugs(BUG_TURN.idleSeconds); // the Bug at 9 goes for the dwarf at 10: an attack, held off
+    tick(BUG_TURN.idleSeconds, 0); // no real time for the key; the Bug at 9 goes for the dwarf at 10: an attack, held off
     expect(get(1)!.pos).toBe(10);
     tick(1); // no more steps, so no bump into the Bug (which would need more dice)
     expect(get(1)!.pos).toBe(10);

@@ -1,6 +1,6 @@
 import { batch, effect } from '@preact/signals-react';
 import { ensureStartingDwarf, loadLevel } from './actions.ts';
-import { advanceTo } from './loop.ts';
+import { advanceTo } from './simulation.ts';
 import {
   bytes,
   deviceLevels,

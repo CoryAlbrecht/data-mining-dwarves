@@ -430,7 +430,7 @@ export function tables(): Table[] {
           '`FLOATER.riseCells` in `packages/shared/src/floater.ts`',
         ],
         ['Collect minimum', `${ECONOMY.minCollect} B`, '`ECONOMY.minCollect` in `packages/shared/src/devices.ts`'],
-        ['Dev fast-forward', '`?speed=N` multiplies every tick, except held-key walking (real time)', '`speedFromQuery` in `apps/client/src/state/simulationAdapters.ts`, passed to `initSimulation` at startup'],
+        ['Dev fast-forward', '`?speed=N` multiplies every tick, except held-key walking (real time)', '`speedFromQuery` in `apps/client/src/state/simulation.ts`, passed to `initSimulation` at startup'],
       ],
     ),
   );

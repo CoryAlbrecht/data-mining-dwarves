@@ -53,7 +53,7 @@ import {
 } from '@dmd/shared';
 import { formatBytes } from '../apps/client/src/game/format.ts';
 import * as A from '../apps/client/src/state/actions.ts';
-import { initSimulation, resetTimers, tick } from '../apps/client/src/state/loop.ts';
+import { initSimulation, resetTimers, tick } from '../apps/client/src/state/simulation.ts';
 import * as W from '../apps/client/src/state/world.ts';
 
 export const STRATEGIES = ['nearest', 'port-rush', 'hardware-first'] as const;
