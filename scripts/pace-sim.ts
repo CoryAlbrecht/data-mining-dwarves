@@ -44,13 +44,13 @@ import {
   dwarfPrice,
   ECONOMY,
   FORGE_ID,
+  generateLevel,
   getDeviceModel,
   mulberry32,
   neighbor,
   PACE_SIM,
   type LevelDef,
 } from '@dmd/shared';
-import { generateLevel } from '../apps/server/src/data/levels.ts';
 import { formatBytes } from '../apps/client/src/game/format.ts';
 import * as A from '../apps/client/src/state/actions.ts';
 import { initSimulation, resetTimers, tick } from '../apps/client/src/state/simulation.ts';
