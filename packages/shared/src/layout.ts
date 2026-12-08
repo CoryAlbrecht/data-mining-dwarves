@@ -73,6 +73,16 @@ export const LAYOUT = tunable('LAYOUT', {
 } as const);
 
 /**
+ * Share of starting holes for a row, counted from the bottom (0 = bottom row): every cell of the
+ * bottom row, then `holesLow` in the next row falling in a straight line to `holesTop` in the top.
+ */
+export function holeChance(rowFromBottom: number): number {
+  if (rowFromBottom === 0) return 1;
+  const t = (rowFromBottom - 1) / (MINE_HEIGHT - 2);
+  return LAYOUT.holesLow + (LAYOUT.holesTop - LAYOUT.holesLow) * t;
+}
+
+/**
  * What a multi-rock of `cells` cells holds, given `perRock`, what one of its cells would hold as a
  * separate bit-rock: `multiRock` of their sum, rounded. Its Size and its uncover reward both scale so.
  */

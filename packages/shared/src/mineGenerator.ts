@@ -13,6 +13,7 @@ import {
   buriedDeviceSize,
   deviceFootprint,
   FORK_FOOTPRINT,
+  holeChance,
   LAYOUT,
   MINE_HEIGHT,
   MINE_WIDTH,
@@ -110,16 +111,6 @@ function bugSeed(seed: number): number {
  */
 function encryptedSeed(seed: number): number {
   return seed ^ 0xc2b2ae35;
-}
-
-/**
- * Share of starting holes for a row, counted from the bottom (0 = bottom row). Exported from this
- * file only for `npm run formulas`'s table; it is not on `@dmd/shared`.
- */
-export function holeChance(rowFromBottom: number): number {
-  if (rowFromBottom === 0) return 1;
-  const t = (rowFromBottom - 1) / (MINE_HEIGHT - 2);
-  return LAYOUT.holesLow + (LAYOUT.holesTop - LAYOUT.holesLow) * t;
 }
 
 /** The Levels `rockLevelCounts(n, median)` hands out, one per rock, easiest first. */

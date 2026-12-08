@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rockSize } from './digging.ts';
-import { buriedDeviceSize, deviceFootprint, portSize, portWidth } from './layout.ts';
+import { buriedDeviceSize, deviceFootprint, holeChance, portSize, portWidth } from './layout.ts';
 
 // Worked examples from FORMULAS.md §4 "Hardness of Devices and ports", at the default multiRock.
 describe('Size of a multi-rock', () => {
@@ -24,5 +24,14 @@ describe('Size of a multi-rock', () => {
     expect(rockSize(2)).toBe(301);
     expect(buriedDeviceSize(2, 2, 3)).toBe(1355);
     expect(portSize(2, 3)).toBe(677);
+  });
+});
+
+describe('holeChance', () => {
+  it('runs in a straight line from 60% just above the bottom row to 12% at the top', () => {
+    expect(holeChance(0)).toBe(1);
+    expect(holeChance(1)).toBeCloseTo(0.6);
+    expect(holeChance(6)).toBeCloseTo(0.36); // halfway up the straight line: (0.6 + 0.12) / 2
+    expect(holeChance(11)).toBeCloseTo(0.12);
   });
 });

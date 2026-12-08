@@ -446,8 +446,8 @@ Bigger masses hold more bytes because more dwarves can dig them at once. For exa
 
 ## 5. Mine generation
 
-Source: `LAYOUT` in [`layout.ts`](../packages/shared/src/layout.ts), and `generateLevel` with its
-seeds and `holeChance` in [`mineGenerator.ts`](../packages/shared/src/mineGenerator.ts).
+Source: `LAYOUT` and `holeChance` in [`layout.ts`](../packages/shared/src/layout.ts), and
+`generateLevel` with its seeds in [`mineGenerator.ts`](../packages/shared/src/mineGenerator.ts).
 
 ### Seeds and random streams
 

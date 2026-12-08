@@ -34,7 +34,6 @@ import {
   type ProducingKind,
   type RockBlock,
 } from './index.ts';
-import { holeChance } from './mineGenerator.ts';
 import { countChips, producingModels, rocksOf } from './mineCounts.ts';
 
 /** How many of `levels` have each Level, as [level, count] pairs easiest first, like `rockLevelCounts`. */
@@ -204,14 +203,6 @@ describe('generateLevel under encrypted bit-rock overrides', () => {
   });
 });
 
-describe('holeChance', () => {
-  it('runs in a straight line from 60% just above the bottom row to 12% at the top', () => {
-    expect(holeChance(0)).toBe(1);
-    expect(holeChance(1)).toBeCloseTo(0.6);
-    expect(holeChance(6)).toBeCloseTo(0.36); // halfway up the straight line: (0.6 + 0.12) / 2
-    expect(holeChance(11)).toBeCloseTo(0.12);
-  });
-});
 
 /** DESIGN.md's limits: each holds in every Mine of the sample, bounds read from the tunables. */
 describe('Mine limits (DESIGN.md)', () => {
