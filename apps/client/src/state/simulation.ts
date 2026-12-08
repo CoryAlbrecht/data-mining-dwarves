@@ -13,8 +13,10 @@
  * callers without a page drive the clock through `tick`, `advanceTo` or `catchUp` instead.
  *
  * Player commands live in actions.ts and call back in only where they touch a clock here:
- * `startDrain` when a Buffer is collected, `bugsTookTurn` after a dwarf's step, and
- * `simulationAdapters` for Mine fetches. The page ends a drawn drain with `endDrain`.
+ * `startDrain` when a Buffer is collected, `bugsTookTurn` after a dwarf's step, `reachGoal` when a
+ * drop needs no walking, and `simulationAdapters` for Mine fetches. A dragged dwarf's path steps
+ * go through actions.ts's `stepInto`, the same step a key press takes. The page ends a drawn drain
+ * with `endDrain`.
  */
 import { batch } from '@preact/signals-react';
 import {
@@ -39,7 +41,7 @@ import {
 } from '@dmd/shared';
 import { api } from '../api/client.ts';
 import { formatBytes } from '../game/format.ts';
-import { earn, fightBugAttacks, float, loadLevel, reachGoal, say, setBlock, updateDwarf, walkStep } from './actions.ts';
+import { earn, fightBugAttacks, float, loadLevel, say, setBlock, stepInto, stepIntoExit, updateDwarf } from './actions.ts';
 import { walkHeldKey } from './keyboard.ts';
 import {
   bytes,
@@ -133,6 +135,33 @@ export function resetTimers() {
 /** The Bugs in the Mine at `depth` just took a turn after a dwarf's step: its idle count starts again. */
 export function bugsTookTurn(depth: number) {
   bugIdleClock.set(depth, 0);
+}
+
+// ── Walking a path ────────────────────────────────────────────────────────────
+/** One step along dwarf `id`'s dragged path. Returns true if the dwarf moved or merged. */
+function walkStep(id: number): boolean {
+  const d = dwarves.value.find((x) => x.id === id);
+  if (!d || d.path.length === 0) return false;
+  const outcome = stepInto(id, d.path[0]!, true);
+  return outcome === 'moved' || outcome === 'merged';
+}
+
+/**
+ * After a walked path ends (or a drop needs no walking): start on the goal, a cell next to the
+ * dwarf or the port above.
+ */
+export function reachGoal(id: number) {
+  const d = dwarves.value.find((x) => x.id === id);
+  const lvl = d && levelAt(d.depth);
+  if (!d || !lvl || d.goal === null) return;
+  if (d.goal === EXIT) {
+    updateDwarf(id, { goal: null });
+    if (underExit(lvl.def, d.pos)) stepIntoExit(id);
+    return;
+  }
+  const adjacent = isNextTo(lvl.def, d.pos, d.goal);
+  updateDwarf(id, adjacent && isMinable(lvl, d.goal) ? { target: d.goal, goal: null } : { goal: null });
+  if (adjacent && lvl.blocks.value[d.goal]?.kind === 'bug') stepInto(id, d.goal, false); // dropped on a Bug: bump it
 }
 
 // ── The game clock ────────────────────────────────────────────────────────────
@@ -324,9 +353,12 @@ function mergeAwaySummaries(open: AwaySummary | null, next: AwaySummary): AwaySu
 /** Is `target` something this dwarf can mine from where it stands? */
 function validTarget(lvl: LevelState, d: Dwarf, target: number): boolean {
   if (target === EXIT) return underExit(lvl.def, d.pos) && lvl.exit.value.buried;
-  const { width, height } = lvl.def;
-  const adjacent = (['up', 'left', 'down', 'right'] as const).some((dir) => neighbor(d.pos, dir, width, height) === target);
-  return adjacent && isMinable(lvl, target);
+  return isNextTo(lvl.def, d.pos, target) && isMinable(lvl, target);
+}
+
+/** Do cells `a` and `b` of Mine `def` share a side? */
+function isNextTo(def: LevelDef, a: number, b: number): boolean {
+  return (['up', 'left', 'down', 'right'] as const).some((dir) => neighbor(a, dir, def.width, def.height) === b);
 }
 
 /**
@@ -412,6 +444,9 @@ function revealBug(bug: HiddenBug, loot: Loot): Block {
   return { kind: 'bug', ...bug, revealed: true, stunned: true, item: loot };
 }
 
+/** Bytes left below this count as dug out: floating-point dust from summed strikes, not a real remainder. */
+const DUG_OUT_EPSILON = 1e-9;
+
 /**
  * Remove `amount` bytes from what's being mined: a rock cell, a buried Device (via any of its
  * cells), or EXIT (the port). Breaking a rock leaves its loot as an item, under the Bug if one hid
@@ -424,7 +459,7 @@ function dig(lvl: LevelState, target: number, amount: number): number {
       const exit = lvl.exit.value;
       if (!exit.buried) return 0;
       const remaining = exit.remaining - amount;
-      if (remaining > 1e-9) {
+      if (remaining > DUG_OUT_EPSILON) {
         lvl.exit.value = { ...exit, remaining };
         return 0;
       }
@@ -445,7 +480,7 @@ function dig(lvl: LevelState, target: number, amount: number): number {
     const b = lvl.blocks.value[target];
     if (b?.kind === 'rock') {
       const remaining = b.remaining - amount;
-      if (remaining > 1e-9) {
+      if (remaining > DUG_OUT_EPSILON) {
         setBlock(lvl, target, { ...b, remaining });
       } else {
         setBlock(lvl, target, b.bug ? revealBug(b.bug, b.loot) : { kind: 'item', loot: b.loot });
@@ -460,9 +495,9 @@ function dig(lvl: LevelState, target: number, amount: number): number {
     if (!state?.buried) return 0;
     const next = lvl.devices.value.slice();
     const remaining = state.remaining - amount;
-    next[id] = remaining > 1e-9 ? { buried: true, remaining } : { buried: false, remaining: 0 };
+    next[id] = remaining > DUG_OUT_EPSILON ? { buried: true, remaining } : { buried: false, remaining: 0 };
     lvl.devices.value = next;
-    if (remaining > 1e-9) return 0;
+    if (remaining > DUG_OUT_EPSILON) return 0;
     const blocks = lvl.blocks.value;
     freeDiggers(lvl, (t) => t !== EXIT && blocks[t]?.kind === 'device' && (blocks[t] as { device: number }).device === id);
     const { model, level, w, h } = deviceDef(lvl, id);

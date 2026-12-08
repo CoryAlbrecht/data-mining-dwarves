@@ -29,7 +29,7 @@ import {
 } from '@dmd/shared';
 import { MineIdMismatchError, mineIdMismatchLine } from '../api/errors.ts';
 import { updateAfterMismatch } from './update.ts';
-import { bugsTookTurn, simulationAdapters, startDrain } from './simulation.ts';
+import { bugsTookTurn, reachGoal, simulationAdapters, startDrain } from './simulation.ts';
 import { formatBytes } from '../game/format.ts';
 import {
   arrivalCell,
@@ -228,16 +228,17 @@ function afterStep(lvl: LevelState, id: number) {
 /**
  * What one dwarf step did (DESIGN.md "Moving dwarves"): walked to another cell (`moved`, through a
  * port too), started mining what it bumped into (`mined`), was in an Attack (`fought`), merged into
- * a same-level dwarf (`merged`), or went nowhere (`blocked`).
+ * a dwarf of the same Level (`merged`), or went nowhere (`blocked`).
  */
 export type StepOutcome = 'moved' | 'mined' | 'fought' | 'merged' | 'blocked';
 
 /**
  * Try to step dwarf `id` into adjacent cell `n`. A rock or buried Device in the way gets mined
  * instead; a revealed Bug gets attacked; a same-level dwarf merges; an item is picked up. A step
- * onto the cell is `moved` even if Attacks follow it; moveDwarf tells those apart.
+ * onto the cell is `moved` even if Attacks follow it; moveDwarf tells those apart. The
+ * simulation's path walking steps through here too.
  */
-function stepInto(id: number, n: number, fromPath: boolean): StepOutcome {
+export function stepInto(id: number, n: number, fromPath: boolean): StepOutcome {
   const d = getDwarf(id);
   const lvl = d && levelAt(d.depth);
   if (!d || !lvl) return 'blocked';
@@ -286,7 +287,7 @@ function stepInto(id: number, n: number, fromPath: boolean): StepOutcome {
 }
 
 /** Up into the top Wall: mine the buried port, go through an open one, or stand by the USB port. */
-function stepIntoExit(id: number): StepOutcome {
+export function stepIntoExit(id: number): StepOutcome {
   const d = getDwarf(id)!;
   const lvl = levelAt(d.depth)!;
   if (lvl.exit.value.buried) {
@@ -323,29 +324,6 @@ export function moveDwarf(id: number, dir: Direction): StepOutcome {
 /** How many Attacks dwarf `d` has been in (Dwarf.attacks; none counted yet is 0). */
 export function attacksOf(d: Dwarf): number {
   return d.attacks ?? 0;
-}
-
-/** Path step used by the game loop. Returns true if the dwarf moved or merged. */
-export function walkStep(id: number): boolean {
-  const d = getDwarf(id);
-  if (!d || d.path.length === 0) return false;
-  const outcome = stepInto(id, d.path[0]!, true);
-  return outcome === 'moved' || outcome === 'merged';
-}
-
-/** After a walked path ends: start on the goal (a cell next to the dwarf, or the port above). */
-export function reachGoal(id: number) {
-  const d = getDwarf(id);
-  const lvl = d && levelAt(d.depth);
-  if (!d || !lvl || d.goal === null) return;
-  if (d.goal === EXIT) {
-    updateDwarf(id, { goal: null });
-    if (underExit(lvl.def, d.pos)) stepIntoExit(id);
-    return;
-  }
-  const adjacent = DIRS.some((dir) => neighbor(d.pos, dir, lvl.def.width, lvl.def.height) === d.goal);
-  updateDwarf(id, adjacent && isMinable(lvl, d.goal) ? { target: d.goal, goal: null } : { goal: null });
-  if (adjacent && lvl.blocks.value[d.goal]?.kind === 'bug') stepInto(id, d.goal, false); // dropped on a Bug: bump it
 }
 
 /**
@@ -783,14 +761,14 @@ export function startFresh(def: LevelDef) {
   });
 }
 
-/**
- * Sneakernet: a dwarf standing under the open USB port carries the data to the next Computer.
- * The old Computer is gone for good. You keep bytes, chips and Device Levels, and start over with
- * a single L1 dwarf.
- */
-/** Is a dwarf standing under the Exit of the Mine at `depth`, to carry the stick? */
+/** Is a dwarf standing under the USB port of Mine `lvl`, to carry the stick? */
 function hasExitCarrier(lvl: LevelState): boolean {
   return dwarves.value.some((d) => d.depth === lvl.def.depth && underExit(lvl.def, d.pos));
+}
+
+/** Does Mine `lvl` have a dug-out USB port? */
+function hasOpenUsbPort(lvl: LevelState): boolean {
+  return lvl.def.exit.kind === 'usb' && !lvl.exit.value.buried;
 }
 
 /**
@@ -799,13 +777,18 @@ function hasExitCarrier(lvl: LevelState): boolean {
  */
 export function canSneakernet(depth: number): boolean {
   const lvl = levelAt(depth);
-  return !!lvl && lvl.def.exit.kind === 'usb' && !lvl.exit.value.buried && hasExitCarrier(lvl);
+  return !!lvl && hasOpenUsbPort(lvl) && hasExitCarrier(lvl);
 }
 
+/**
+ * Sneakernet: a dwarf standing under the open USB port carries the data to the next Computer.
+ * The old Computer is gone for good. You keep bytes, chips and Device Levels, and start over with
+ * a single L1 dwarf.
+ */
 export async function sneakernet(depth: number) {
   const lvl = levelAt(depth);
-  if (!lvl || lvl.def.exit.kind !== 'usb' || lvl.exit.value.buried) return;
-  if (!canSneakernet(depth)) {
+  if (!lvl || !hasOpenUsbPort(lvl)) return;
+  if (!hasExitCarrier(lvl)) {
     say('Walk a dwarf under the USB port first. Someone has to carry the stick.');
     return;
   }
