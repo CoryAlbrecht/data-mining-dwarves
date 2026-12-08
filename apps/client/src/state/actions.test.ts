@@ -571,7 +571,7 @@ describe('Mines come through the level-fetch adapter the simulation was started 
   it('loads a Mine from an in-memory adapter', async () => {
     const asked: number[] = [];
     initSimulation({
-      fetchLevel: async (depth) => {
+      fetchMine: async (depth) => {
         asked.push(depth);
         return fixture(depth);
       },
@@ -583,7 +583,7 @@ describe('Mines come through the level-fetch adapter the simulation was started 
 
   it('in a dev build, explains a Mine identity mismatch', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    initSimulation({ dev: true, fetchLevel: async () => Promise.reject(new MineIdMismatchError('v1 ≠ v2')) });
+    initSimulation({ dev: true, fetchMine: async () => Promise.reject(new MineIdMismatchError('v1 ≠ v2')) });
     expect(await A.loadLevel(3)).toBe(false);
     expect(message.value).toMatch(/^Blueprint mismatch/);
     expect(console.error).toHaveBeenCalledWith('v1 ≠ v2');
@@ -591,7 +591,7 @@ describe('Mines come through the level-fetch adapter the simulation was started 
 
   it('outside a dev build, says the connection was lost when a fetch fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    initSimulation({ fetchLevel: async () => Promise.reject(new Error('offline')) });
+    initSimulation({ fetchMine: async () => Promise.reject(new Error('offline')) });
     expect(await A.loadLevel(3)).toBe(false);
     expect(message.value).toBe('Connection lost. The mine shaft is buffering…');
     expect(console.error).not.toHaveBeenCalled();

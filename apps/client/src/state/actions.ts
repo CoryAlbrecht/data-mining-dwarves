@@ -167,7 +167,7 @@ export async function loadLevel(depth: number, saved?: RestoredMine): Promise<bo
   if (levelAt(depth)) return true;
   loading.value = true;
   try {
-    const def = saved?.def ?? (await simulationAdapters().fetchLevel(depth));
+    const def = saved?.def ?? (await simulationAdapters().fetchMine(depth));
     const last = levels.value.at(-1)?.def.depth;
     if (!levelAt(depth) && (last === undefined || last === depth - 1)) {
       levels.value = [...levels.value, makeLevelState(def, saved)];
@@ -811,7 +811,7 @@ export async function sneakernet(depth: number) {
   }
   loading.value = true;
   try {
-    const def = await simulationAdapters().fetchLevel(depth + 1);
+    const def = await simulationAdapters().fetchMine(depth + 1);
     batch(() => {
       levels.value = [makeLevelState(def)];
       dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];

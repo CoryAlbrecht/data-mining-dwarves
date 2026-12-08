@@ -68,10 +68,10 @@ function registerServiceWorker(stopGame: () => void) {
 
 // Game bootstrap happens once, outside React — no useEffect double-fire games.
 async function boot() {
-  // The simulation reads no build or browser globals itself: it runs on what it is given here.
+  // The simulation reads no build globals itself: it runs on the speed, dev mode and Mine fetch given here.
   initSimulation({
     speed: speedFromQuery(location.search, import.meta.env.DEV),
-    fetchLevel: api.level,
+    fetchMine: api.level,
     dev: import.meta.env.DEV,
   });
   // Only one tab runs the game and writes the save; wait here until it is this one. Dev `?reset`
