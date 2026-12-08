@@ -133,7 +133,7 @@ export const floaters = signal<Floater[]>([]);
  * Devices whose fill is draining after a collect, by drainKey(depth, id), each with the fill level
  * (0..1) it drains from. Display state only: game rules never read it. While a Device is listed its
  * fill drains to empty over CLOCK.drainMs and ignores its Buffer, so a refill can't cut the drain
- * short; then the fill follows the Buffer again. Changed by startDrain and endDrain (actions.ts).
+ * short; then the fill follows the Buffer again. Changed by startDrain and endDrain (simulation.ts).
  */
 export const drains = signal<ReadonlyMap<string, number>>(new Map());
 /** A Device's key in drains. */

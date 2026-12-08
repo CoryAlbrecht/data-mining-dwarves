@@ -16,8 +16,7 @@ vi.mock('../api/client.ts', async () => {
 
 const A = await import('./actions.ts');
 const W = await import('./world.ts');
-const { catchUp } = await import('./catchUp.ts');
-const { advanceTo, initSimulation } = await import('./loop.ts');
+const { advanceTo, catchUp, initSimulation } = await import('./simulation.ts');
 const { awayLines } = await import('../game/awayLines.ts');
 const { dwarves, levelAt, levels } = W;
 
