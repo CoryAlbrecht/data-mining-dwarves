@@ -29,7 +29,6 @@ import {
   hardwareFor,
   HARDWARE_PACE,
   MAX_BUG_LEVEL,
-  holeChance,
   LAYOUT,
   buriedDeviceSize,
   multiRockReward,
@@ -53,6 +52,7 @@ import {
   byteLoot,
   type ProducingKind,
 } from '../packages/shared/src/index.ts';
+import { holeChance } from '../packages/shared/src/mineGenerator.ts';
 
 export interface Table {
   id: string;

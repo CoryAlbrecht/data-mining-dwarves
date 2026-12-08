@@ -1,3 +1,5 @@
+// The fingerprint below hashes with Node's crypto; the shared package's own code stays free of Node.
+/// <reference types="node" />
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -25,18 +27,21 @@ import {
   PART_PACE,
   portTechChipsFor,
   portWidth,
+  generateLevel,
   rockLevelCounts,
-  rockLevels,
   rockMedian,
   rockSize,
-  type Block,
   type LevelDef,
-  type LootKind,
   type ProducingKind,
   type RockBlock,
-} from '@dmd/shared';
-import { generateLevel, placeEncrypted } from './levels.ts';
+} from './index.ts';
+import { holeChance } from './mineGenerator.ts';
 import { countChips, producingModels, rocksOf } from './mineCounts.ts';
+
+type LootKind = keyof typeof LOOT.share;
+
+/** The Levels a curve at `median` hands out to `n` rocks, one per rock, easiest first. */
+const curve = (n: number, median: number) => rockLevelCounts(n, median).flatMap(([level, count]) => Array<number>(count).fill(level));
 
 /**
  * Players cache Mines forever under a name that includes GENERATOR_VERSION. This fingerprint of
@@ -123,14 +128,13 @@ describe('generateLevel', () => {
   });
 });
 
-/** The shared package and the generator loaded afresh, as a server start does, with only `env` set. */
+/** The shared package loaded afresh, as a server start does, with only `env` set. */
 async function serverStart(env: Record<string, string>) {
   vi.unstubAllEnvs();
   vi.resetModules();
   for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
-  const shared = await import('@dmd/shared');
-  const { generateLevel } = await import('./levels.ts');
-  return { shared, generateLevel };
+  const shared = await import('./index.ts');
+  return { shared, generateLevel: shared.generateLevel };
 }
 
 describe('generateLevel under a multiRock override', () => {
@@ -152,48 +156,6 @@ describe('generateLevel under a multiRock override', () => {
       for (const d of buried) expect(d.size).toBe(Math.round(rockSize(second!) * (d.w * d.h)));
       expect(mine.exit.size).toBe(Math.round(rockSize(hardest!) * mine.exit.width));
     }
-  });
-});
-
-describe('placeEncrypted', () => {
-  const W = MINE_WIDTH;
-  const hole: Block = { kind: 'empty' };
-  const device: Block = { kind: 'device', device: 1, role: 'label', label: 0 };
-  /** A grid of free cells (null), with each row in `rows` set to `fill` all the way across. */
-  function grid(rows: Record<number, Block>): (Block | null)[] {
-    return Array.from({ length: W * MINE_HEIGHT }, (_, i) => rows[Math.floor(i / W)] ?? null);
-  }
-  const rowsOf = (cells: number[]) => cells.map((c) => Math.floor(c / W));
-  const steady = () => 0.5;
-
-  it('puts rock k in row k from the top, in a free cell', () => {
-    const blocks = grid({});
-    const cells = placeEncrypted(blocks, 8, steady);
-    expect(rowsOf(cells)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    for (const c of cells) expect(blocks[c]).toBeNull();
-  });
-
-  it('skips down to the next row with a free cell, which then holds two', () => {
-    // Row 1 is all holes and Devices: rock 1 goes to row 2, and rock 2 sits beside it.
-    const blocks = grid({ 1: hole });
-    blocks[W] = device;
-    const cells = placeEncrypted(blocks, 4, steady);
-    expect(rowsOf(cells)).toEqual([0, 2, 2, 3]);
-    expect(new Set(cells).size).toBe(4);
-    for (const c of cells) expect(blocks[c]).toBeNull();
-  });
-
-  it('takes a hole in its own row when no row from there down has a free cell', () => {
-    const blocks = grid({ 5: hole, 6: hole, 7: hole, 8: hole, 9: hole, 10: hole, 11: hole });
-    blocks[5 * W] = device;
-    const cells = placeEncrypted(blocks, 7, steady);
-    expect(rowsOf(cells)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    for (const c of cells.slice(5)) expect(blocks[c]).toBe(hole);
-    expect(cells[5]).not.toBe(5 * W);
-  });
-
-  it('throws when a rock has no row left to go in', () => {
-    expect(() => placeEncrypted(grid({}), MINE_HEIGHT + 1, steady)).toThrow(/encrypted bit-rock/);
   });
 });
 
@@ -224,9 +186,29 @@ describe('generateLevel under encrypted bit-rock overrides', () => {
     }
   });
 
+  it('refuses a Mine with more encrypted bit-rocks than rows to put them in', async () => {
+    await expect(mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: String(MINE_HEIGHT + 1) }, 1)).rejects.toThrow(/encrypted bit-rock/);
+  });
+
+  it('puts every encrypted bit-rock in a cell, one per row, when a Mine has as many as rows', async () => {
+    for (const depth of [1, 12, 40]) {
+      const mine = await mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: String(MINE_HEIGHT) }, depth);
+      expect(encryptedOf(mine)).toHaveLength(MINE_HEIGHT);
+    }
+  });
+
   it("follows the Rock curve's first median: FIRST_MEDIAN 4.5 makes the encrypted first median 5.5", async () => {
     const mine = await mineWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1);
-    expect(encryptedLevels(mine)).toEqual(rockLevels(LOOT.encrypted.perMine, 5.5));
+    expect(encryptedLevels(mine)).toEqual(curve(LOOT.encrypted.perMine, 5.5));
+  });
+});
+
+describe('holeChance', () => {
+  it('runs in a straight line from 60% just above the bottom row to 12% at the top', () => {
+    expect(holeChance(0)).toBe(1);
+    expect(holeChance(1)).toBeCloseTo(0.6);
+    expect(holeChance(6)).toBeCloseTo(0.36); // halfway up the straight line: (0.6 + 0.12) / 2
+    expect(holeChance(11)).toBeCloseTo(0.12);
   });
 });
 
@@ -334,14 +316,14 @@ describe('Mine limits (DESIGN.md)', () => {
   it('Bit-rock Levels follow the Rock curve: the curve shares Levels out among the ordinary rocks that remain', () => {
     for (const mine of MINES) {
       const ordinary = ordinaryOf(mine).map(({ rock }) => rock.level).sort((a, b) => a - b);
-      expect(ordinary).toEqual(rockLevels(ordinary.length, rockMedian(mine.depth)));
+      expect(ordinary).toEqual(curve(ordinary.length, rockMedian(mine.depth)));
     }
   });
 
   it('Encrypted bit-rocks (the treasure chests): 8 in every Mine, with Levels from the Encrypted curve', () => {
     for (const mine of MINES) {
       const levels = encryptedOf(mine).map(({ rock }) => rock.level).sort((a, b) => a - b);
-      expect(levels).toEqual(rockLevels(LOOT.encrypted.perMine, encryptedMedian(mine.depth)));
+      expect(levels).toEqual(curve(LOOT.encrypted.perMine, encryptedMedian(mine.depth)));
       for (const { rock } of encryptedOf(mine)) expect(rock.size).toBe(rockSize(rock.level));
     }
   });

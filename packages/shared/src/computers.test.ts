@@ -47,7 +47,7 @@ describe('computers', () => {
   });
 });
 
-import { rockLevelCounts, rockLevels, holeChance, portWidth } from './layout.ts';
+import { rockLevelCounts, portWidth } from './layout.ts';
 
 describe('layout rules', () => {
   it('spreads rock Levels in a bell curve that adds up', () => {
@@ -72,23 +72,12 @@ describe('layout rules', () => {
     expect(mean(4.5)).toBeCloseTo(4.5, 1);
   });
 
-  it('lists each rock Level once per rock, easiest first', () => {
-    expect(rockLevels(16, 1)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3]);
-  });
-
   it('folds Levels below 1 into Level 1', () => {
     expect(rockLevelCounts(16, 1)).toEqual([
       [1, 11],
       [2, 4],
       [3, 1],
     ]);
-  });
-
-  it('starts the bottom row empty, then 60% down to 12% holes', () => {
-    expect(holeChance(0)).toBe(1);
-    expect(holeChance(1)).toBeCloseTo(0.6);
-    expect(holeChance(6)).toBeCloseTo(0.36); // halfway up the straight line: (0.6 + 0.12) / 2
-    expect(holeChance(11)).toBeCloseTo(0.12);
   });
 
   it('widens the port with each computer, up to 4', () => {

@@ -1,8 +1,11 @@
 /**
- * Counts what a generated Mine holds. `levels.test.ts` checks DESIGN.md's numbers with these and
- * `npm run mine-stats` reports them, so the two count the same way.
+ * Counts what a generated Mine holds. `mineGenerator.test.ts` checks DESIGN.md's numbers with
+ * these and `npm run mine-stats` reports them, so the two count the same way. Not on the package's
+ * interface: no game code needs it.
  */
-import { bugChipCount, FORGE_ID, type LevelDef, type RockBlock } from '@dmd/shared';
+import { bugChipCount } from './bugs.ts';
+import { FORGE_ID } from './devices.ts';
+import type { LevelDef, RockBlock } from './types.ts';
 
 /** A Mine's bit-rocks with their cells. */
 export function rocksOf(mine: LevelDef): { rock: RockBlock; cell: number }[] {
