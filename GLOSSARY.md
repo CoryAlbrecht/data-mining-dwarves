@@ -25,6 +25,7 @@ _Avoid_: Mine version (the version is only half of it)
 
 **Theme**:
 A skin for a LAN's Mines, named for a display of its era (VT-100, CGA, …): its font, Inks and glyphs, and which Device ladders and tiers its Mines draw from. Its look never changes the rules.
+_Avoid_: Style, level type
 
 **Ink**:
 A named colour or intensity a Theme draws a glyph in, such as VT-100's normal and bold or one of CGA's 16 colours.
@@ -37,7 +38,6 @@ _Avoid_: Layout, map pack
 **Generated Mine** / **Authored Mine**:
 A Mine the generator built from a seed and the Tunables, or one written out cell by cell in a Campaign. Played the same way; a Generated Mine can be saved as an Authored one.
 _Avoid_: Procedural level, custom level
-_Avoid_: Style, level type
 
 ## Things in a Mine
 
@@ -97,7 +97,7 @@ One kind of Device, such as the 4004 CPU or the 3½″ 1.44 MB Floppy. Its id is
 _Avoid_: Part, SKU
 
 **Device ladder**:
-An ordered set of Device models of one type (CPU, DRAM, storage, VRAM, coprocessor or Comm Port Technology), rung by rung. Several models can share a rung, and many ladders can list the same model.
+An ordered set of Device models of one type (CPU, DRAM, storage, VRAM or coprocessor), or of Comm Port Technologies, by tier. Several models can share a tier, and many ladders can list the same model.
 _Avoid_: Tech tree, catalog
 
 **Buffer**:
@@ -154,7 +154,7 @@ _Avoid_: Death, dying
 
 **Level**:
 The rank of a dwarf, bit-rock, Device, Comm port or Bug. A Device's Level belongs to that one Device in its Mine, not to its Device model; fork()'s is game-wide. Never used for a Mine.
-_Avoid_: Tier (formulas only, for a Device model's place in its Device ladder; never shown to the player)
+_Avoid_: Tier (formulas and config files only, for a Device model's place in its Device ladder; never shown to the player)
 
 **Dwarf**:
 A digger that stands on one cell, mines the cells next to it, and moves only when the player moves it.

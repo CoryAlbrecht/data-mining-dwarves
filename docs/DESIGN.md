@@ -478,7 +478,8 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   - **You start over with a single L1 dwarf**, and the fork() price resets
     **(assumption: it resets because the dwarves it counted are gone)**.
     *Changing (#207, ADR 0008): fork() will drop to Level 1 and its price will not reset.*
-  - **You keep** bytes, chips and device Levels.
+  - **You keep** bytes, chips and device Levels. *Changing (#207, ADR 0008): Device Levels will
+    be lost with the old LAN; only unspent chips are kept.*
   - The new computer's **Rock curve starts a quarter of the way up** the last computer's
     first-to-last range (see Mine layout), so its rocks start a little harder than the last
     computer's first Mine. Its hardware follows the progression rules above.
