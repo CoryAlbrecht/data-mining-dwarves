@@ -19,7 +19,7 @@ function padTo<T>(out: T[], cells: number, empty: () => T): T[] {
 
 const KIND: Record<DeviceKind, string> = { cpu: 'CPU', dram: 'RAM', storage: 'DISK', vram: 'VID', forge: 'fork' };
 
-/** The space between a number and its byte unit, which Device labels drop: `80 kB` → `80kB`. */
+/** The space between a number and its byte unit, which model names on Device labels drop: `80 kB` → `80kB`. */
 const UNIT_SPACE = /(\d) ([kMGTPE]?B)\b/g;
 
 /** Words a model name doesn't need on its label cells, and short forms for the rest. */
@@ -52,14 +52,15 @@ const noDeviceLabel = () => deviceLabel('');
  * remaining cells. E.g. a 2×2 CPU → ["CPU", "4004"]; a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
  * When there are more words than cells, the last cell takes the rest joined by spaces, and the
  * cell wraps them across lines: a 2-label-cell 8″ 80 kB Floppy → ["DISK", "8″ 80kB FD"].
- * fork() instead shows ⑂, drawn big, then the price of the next dwarf given `wallet` (["⑂", "63B"]),
- * dimmed while the player's bytes are short of it.
+ * fork() instead shows ⑂, drawn big, then the price of the next dwarf given `wallet` (["⑂", "63 B"]),
+ * dimmed while the player's bytes are short of it. The price keeps its space before the unit, so a
+ * wide one wraps in its cell ("93.87" over "kB"); other Devices drop it (`UNIT_SPACE`).
  */
 export function deviceLabels(model: string, cells: number, wallet: ForkWallet = { dwarvesBought: 0, bytes: Infinity }): DeviceLabel[] {
   const m = getDeviceModel(model);
   if (m.kind === 'forge') {
     const price = dwarfPrice(wallet.dwarvesBought);
-    const text = formatBytes(price).replace(UNIT_SPACE, '$1$2');
+    const text = formatBytes(price);
     const out = [deviceLabel('⑂', 'cell-fork-mark'), wallet.bytes < price ? deviceLabel(text, 'cell-unaffordable') : deviceLabel(text)];
     return padTo(out, cells, noDeviceLabel);
   }
