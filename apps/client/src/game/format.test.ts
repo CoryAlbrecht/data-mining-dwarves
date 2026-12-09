@@ -9,6 +9,15 @@ describe('formatBytes', () => {
     expect(formatBytes(1536)).toBe('1.5 kB');
     expect(formatBytes(3 * 1024 * 1024)).toBe('3 MB');
   });
+
+  it('keeps one decimal, not two, for a number above oneDecimalAbove', () => {
+    expect(formatBytes(896.83 * 1024, { oneDecimalAbove: 200 })).toBe('896.8 kB');
+    expect(formatBytes(200.25 * 1024, { oneDecimalAbove: 200 })).toBe('200.3 kB');
+    expect(formatBytes(199.99 * 1024, { oneDecimalAbove: 200 })).toBe('199.99 kB');
+    expect(formatBytes(512.04 * 1024, { oneDecimalAbove: 200 })).toBe('512 kB');
+    expect(formatBytes(1023, { oneDecimalAbove: 200 })).toBe('1023 B');
+    expect(formatBytes(896.83 * 1024)).toBe('896.83 kB');
+  });
 });
 
 describe('formatDuration', () => {
