@@ -1,30 +1,42 @@
 # Data Mining Dwarves
 
 An idle mining game where dwarves dig through data for bytes and chips, upgrading old computer
-hardware as they work their way through a series of computers.
+hardware as they work their way down through LANs of ever newer computers.
 
 ## World
 
-**Computer**:
-A run of Mines sharing one CPU and one look. The game is a series of Computers.
-_Avoid_: World, stage
+**LAN**:
+A run of Mines joined by Comm ports, between one Sneakernet and the next, all with one Theme. The game is a series of LANs.
+_Avoid_: Computer (each Mine is one computer), World, stage
 
 **Mine**:
-One screen of the game: a grid of cells that dwarves dig through. A Computer's Mines link up into the Chain.
+The inside of one computer: a grid of cells that dwarves dig through. A LAN's Mines link up into the Chain.
 _Avoid_: Level (that word means a rank), screen, floor
 
 **Chain**:
-The current Computer's Mines, linked by their Comm ports. The player can scroll back through them.
+The current LAN's Mines, linked by their Comm ports. The player can scroll back through them.
 
 **Depth**:
-A Mine's position in the game, counted from 1 and continuing across Computers.
+A Mine's position in the game, counted from 1 and continuing across LANs.
 
 **Mine identity**:
 The generator version plus a hash of any tunable overrides: what a Mine at a given Depth was generated under. Every Mine request carries it, and a server refuses a request whose identity is not its own.
 _Avoid_: Mine version (the version is only half of it)
 
 **Theme**:
-A skin for a Computer's Mines: how cells, dwarves and Devices are drawn, such as the all-green CRT. A Theme never changes the rules.
+A skin for a LAN's Mines, named for a display of its era (VT-100, CGA, …): its font, Inks and glyphs, and which Device ladders and tiers its Mines draw from. Its look never changes the rules.
+
+**Ink**:
+A named colour or intensity a Theme draws a glyph in, such as VT-100's normal and bold or one of CGA's 16 colours.
+_Avoid_: Colour (on its own), palette entry
+
+**Campaign**:
+An ordered list of LANs, each with its Theme and either a number of Generated Mines or a list of Authored Mines.
+_Avoid_: Layout, map pack
+
+**Generated Mine** / **Authored Mine**:
+A Mine the generator built from a seed and the Tunables, or one written out cell by cell in a Campaign. Played the same way; a Generated Mine can be saved as an Authored one.
+_Avoid_: Procedural level, custom level
 _Avoid_: Style, level type
 
 ## Things in a Mine
@@ -80,6 +92,14 @@ A stretch of a Mine's bottom Wall. Dwarves arrive on the cell just inside it fro
 A fixed piece of hardware mounted against a Mine's side, 2×2 cells or larger: CPU, DRAM, storage, VRAM, or fork(). Most start buried and producing Devices make bytes; fork() starts uncovered.
 _Avoid_: Peripheral, socket, slot
 
+**Device model**:
+One kind of Device, such as the 4004 CPU or the 3½″ 1.44 MB Floppy. Its id is the same in every Device ladder that lists it, and its chips are one pool.
+_Avoid_: Part, SKU
+
+**Device ladder**:
+An ordered set of Device models of one type (CPU, DRAM, storage, VRAM, coprocessor or Comm Port Technology), rung by rung. Several models can share a rung, and many ladders can list the same model.
+_Avoid_: Tech tree, catalog
+
 **Buffer**:
 The bytes a producing Device has made but nobody has collected yet. It fills up to a cap and then stops filling until the player collects. An automated Device's Buffer fills the same way, but its cron job empties it each time it is full.
 _Avoid_: Storage (that's a kind of Device), bank
@@ -89,7 +109,7 @@ The cell on a producing Device that the player taps to empty its Buffer into the
 _Avoid_: collect spot
 
 **fork()**:
-The Device that spawns new dwarves for bytes.
+The Device that spawns new dwarves for bytes. There is only one: it travels with the dwarves to the deepest Mine they have reached.
 _Avoid_: Forge
 
 **Comm port**:
@@ -109,7 +129,7 @@ The highest dwarf Level that can pass through a Comm port.
 _Avoid_: Width (a Comm port's cells of Wall are its Footprint), max Level, cap
 
 **USB port**:
-Takes the place of the Comm port in the top Wall of a Computer's last Mine, with no Comm port capacity or Bandwidth. It leads by Sneakernet to the next Computer.
+Takes the place of the Comm port in the top Wall of a LAN's last Mine, with no Comm port capacity or Bandwidth. It leads by Sneakernet to the next LAN.
 
 **Bug**:
 A hostile creature in a Mine, one of the 18 species on the roster, with its own Level. It hides in a bit-rock and appears when the rock breaks. Tapping it shows its info card; it never harms it.
@@ -133,8 +153,8 @@ _Avoid_: Death, dying
 ## Progress
 
 **Level**:
-The rank of a dwarf, bit-rock, Device, Comm port or Bug. Never used for a Mine.
-_Avoid_: Tier (formulas only, for a Device model's or Comm Port Technology's place in its ladder; never shown to the player)
+The rank of a dwarf, bit-rock, Device, Comm port or Bug. A Device's Level belongs to that one Device in its Mine, not to its Device model; fork()'s is game-wide. Never used for a Mine.
+_Avoid_: Tier (formulas only, for a Device model's place in its Device ladder; never shown to the player)
 
 **Dwarf**:
 A digger that stands on one cell, mines the cells next to it, and moves only when the player moves it.
@@ -151,7 +171,7 @@ The in-game currency. There is never a real-money path.
 _Avoid_: Bits, coins, gold
 
 **Chip**:
-A card-like collectible for one specific Device model, Comm Port Technology, or special use. Spending chips raises a Level.
+A card-like collectible for one specific Device model, Comm Port Technology, or special use. Chips are held per model; spending them raises one Device's Level.
 _Avoid_: Card
 
 **Cron job**:
@@ -161,7 +181,7 @@ A special chip that automates a Device so it collects its own bytes: each time t
 A special chip that lets dwarves travel back up through a Comm port.
 
 **Sneakernet**:
-Carrying the data on a USB stick to the next Computer. The old Computer is left behind and the player starts over with one Level 1 dwarf.
+Carrying the data on a USB stick to the next LAN. The old LAN, its Devices and their Levels are left behind; the player keeps bytes and unspent chips and starts over with one Level 1 dwarf.
 
 **Time away**:
 Time the game wasn't running in front of the player: closed, in a hidden tab, or a page the phone suspended. It is credited all at once by a **catch-up** when the player comes back, up to a cap.
