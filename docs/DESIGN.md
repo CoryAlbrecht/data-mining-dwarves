@@ -306,7 +306,8 @@ different rates**, the way real hardware did (`packages/shared/src/computers.ts`
 - **Storage:** a bit slower, about 3 models every 4 Mines.
 - **VRAM:** first appears in the 3rd Mine, then grows at half a model per Mine.
 - **On a new computer,** DRAM, storage and VRAM restart lower than where the last computer ended,
-  but not back at the very start. Each part keeps a share of its progress (`PART_PACE`).
+  but not back at the very start. Each part keeps a share of its progress (`PART_PACE`). *Changing (#208):
+  each part will rise through its Theme's tier range instead.*
 
 Each model keeps its **Level across the whole game**, so chips for a 4004 found anywhere upgrade
 every 4004 **(assumption: Levels are per model, like cards)**. *Changing (#207, ADR 0008): a
@@ -430,7 +431,8 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
 - The player **walks dwarves through** by moving them up into the open port from the top row.
   They arrive just inside the next Mine's Entry, and that cell has to be free.
 - A new Computer's ports **start one technology further along**: computer 1 starts at 300 bps,
-  computer 2 at 1200 bps, computer 3 at 2400 bps, and so on.
+  computer 2 at 1200 bps, computer 3 at 2400 bps, and so on. *Changing (#208): the Theme will
+  pick the Comm Port Technology's tier range.*
 - **Duplex chips** let dwarves come back up. With duplex installed, moving a dwarf onto the entry
   cell takes it back up, and it arrives in the top row under the port above. This recovers a low-Level dwarf
   sent by mistake, or brings abandoned dwarves along later.
