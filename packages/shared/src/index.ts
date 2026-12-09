@@ -16,4 +16,4 @@ export * from './pace.ts';
 export * from './combat.ts';
 export * from './updates.ts';
 export * from './floater.ts';
-export { generateLevel } from './mineGenerator.ts';
+export { generateMine } from './mineGenerator.ts';

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { generateLevel, MINE_ID, MINE_ID_PARAM } from '@dmd/shared';
+import { generateMine, MINE_ID, MINE_ID_PARAM } from '@dmd/shared';
 
 /** Body of the refusal a Mine request gets when its identity is not this server's. */
 export interface MineIdMismatch {
@@ -26,5 +26,5 @@ export const levels = new Hono().get('/:depth', (c) => {
   }
   // A Mine's URL carries its generator version and overrides, so it can be cached forever.
   c.header('Cache-Control', 'public, max-age=31536000, immutable');
-  return c.json(generateLevel(depth));
+  return c.json(generateMine(depth));
 });

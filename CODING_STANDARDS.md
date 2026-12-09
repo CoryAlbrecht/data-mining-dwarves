@@ -17,7 +17,7 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
   state. A diff that changes what any depth generates bumps `GENERATOR_VERSION` (the fingerprint
   test in `mineGenerator.test.ts` fails until it does), because players' devices cache Mines forever.
 - **Stated Mine numbers are tested on generated Mines.** A number that DESIGN.md or a ticket
-  states about what a generated Mine holds needs a test that runs `generateLevel` over depths
+  states about what a generated Mine holds needs a test that runs `generateMine` over depths
   1–200 at least (a Mine's seed comes from its depth, so the sample is depths) and checks the
   Mines it returns. Testing only the formula that picks the number is a finding. A chip count
   covers every source: ordinary bit-rocks, encrypted bit-rocks and chips from Bugs. What the
