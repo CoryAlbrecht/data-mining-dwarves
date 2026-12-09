@@ -30,9 +30,10 @@ mkdir -p docker/config && sudo chown 1000:1000 docker/config
 docker compose -f docker/compose.yaml up -d --build
 ```
 
-That serves the game on <http://localhost:8787/>. `DWARVES_PORT=9000` picks another host port and
-`DWARVES_CONFIG=/srv/dwarves` another settings directory. The container restarts unless you stop
-it (`restart: unless-stopped`), and Docker marks it unhealthy when `/api/health` stops answering.
+That serves the game on <http://localhost:8787/>. `DWARVES_PORT=9000` picks another host port,
+`DWARVES_CONFIG=/srv/dwarves` another settings directory, and `DWARVES_UID` / `DWARVES_GID` the
+user the server runs as (see below). The container restarts unless you stop it
+(`restart: unless-stopped`), and Docker marks it unhealthy when `/api/health` stops answering.
 
 Without Compose:
 
@@ -47,10 +48,10 @@ ownership.
 Logs go to stdout: read them with `docker logs dwarves` (or `docker compose -f docker/compose.yaml
 logs`). `docker stop` stops the server cleanly.
 
-### `/config` must belong to 1000:1000
+### `/config` must belong to the server's user
 
-The server runs as the image's `node` user, uid 1000, gid 1000. `/config`, and everything in it,
-must be writable by that user. If it is not (a host directory owned by someone else, or a
+By default the server runs as the image's `node` user, uid 1000, gid 1000. `/config`, and
+everything in it, must be writable by the user the server runs as. If it is not (a host directory owned by someone else, or a
 read-only mount), the container stops at once and says so:
 
 ```
@@ -58,6 +59,26 @@ dmd: /config is not writable by uid 1000, gid 1000.
 ```
 
 Fix it on the host with `sudo chown -R 1000:1000 <host dir>`.
+
+Or keep the directory yours and run the server as its owner instead. Any uid and gid work:
+
+```sh
+# Compose: the directory DWARVES_CONFIG names (docker/config by default) belongs to you
+mkdir -p docker/config
+DWARVES_UID=$(id -u) DWARVES_GID=$(id -g) docker compose -f docker/compose.yaml up -d --build
+
+# Without Compose: /srv/dwarves belongs to you
+docker run -d --name dwarves --restart unless-stopped --user "$(id -u):$(id -g)" \
+  -p 8787:8787 -v /srv/dwarves:/config data-mining-dwarves
+```
+
+Files the server creates in `/config` then belong to you on the host. This needs a host
+directory: a named volume takes the image's 1000:1000 ownership, so another user can't write to
+it.
+
+Docker can't map uid 1000 inside the container to another uid outside, except daemon-wide with
+`userns-remap`. Podman can, per container: `podman run --userns=keep-id:uid=1000,gid=1000 …` runs
+the server as uid 1000 inside and as you outside.
 
 ## Settings
 
