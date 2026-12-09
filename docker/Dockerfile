@@ -17,7 +17,7 @@ COPY tsconfig.base.json ./
 COPY scripts scripts
 COPY config/.env config/
 COPY config/presets config/presets
-COPY packages/shared/tsconfig.json packages/shared/
+COPY packages/shared/tsconfig.json packages/shared/tsconfig.test.json packages/shared/
 COPY packages/shared/src packages/shared/src
 COPY apps/server/tsconfig.json apps/server/
 COPY apps/server/src apps/server/src
