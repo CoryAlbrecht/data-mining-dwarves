@@ -1,4 +1,4 @@
-import type { Block, LevelDef } from '@dmd/shared';
+import type { Block, MineDef } from '@dmd/shared';
 
 /**
  * A tiny hand-built 4×3 Mine (row-major cell numbers):
@@ -14,7 +14,7 @@ import type { Block, LevelDef } from '@dmd/shared';
 export const rock = (): Block => ({ kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 50 } });
 export const empty = (): Block => ({ kind: 'empty' });
 
-export function fixture(depth: number): LevelDef {
+export function fixture(depth: number): MineDef {
   return {
     depth,
     computer: 0,

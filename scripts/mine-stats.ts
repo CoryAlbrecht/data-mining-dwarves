@@ -7,7 +7,7 @@
  * One row per depth, then the average.
  */
 import { pathToFileURL } from 'node:url';
-import { FORGE_ID, generateMine, rockMedian, type LevelDef } from '@dmd/shared';
+import { FORGE_ID, generateMine, rockMedian, type MineDef } from '@dmd/shared';
 import { byteLootOf, countChips, producingModels } from '../packages/shared/src/mineCounts.ts';
 
 export interface MineStats {
@@ -30,7 +30,7 @@ export interface MineStats {
   forkChips: number;
 }
 
-export function mineStats(def: LevelDef): MineStats {
+export function mineStats(def: MineDef): MineStats {
   const producing = producingModels(def);
   const bytes = byteLootOf(def);
   let rocks = 0, holes = 0, bugs = 0, encrypted = 0;

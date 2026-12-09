@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Block, LevelDef } from '@dmd/shared';
+import type { Block, MineDef } from '@dmd/shared';
 
 /**
  * A small hand-built 6×5 Mine (row-major cell numbers):
@@ -19,7 +19,7 @@ const rock = (): Block => ({ kind: 'rock', level: 1, size: 120, remaining: 120, 
 const empty = (): Block => ({ kind: 'empty' });
 const fork = (role: 'collect' | 'upgrade' | 'label', label = -1): Block => ({ kind: 'device', device: 0, role, label });
 
-function fixture(): LevelDef {
+function fixture(): MineDef {
   return {
     depth: 1,
     computer: 0,

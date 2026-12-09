@@ -33,7 +33,7 @@ import {
 } from './loot.ts';
 import { CRON_CHIP, DUPLEX_CHIP } from './commPort.ts';
 import { mulberry32 } from './rng.ts';
-import type { Block, DeviceDef, DeviceRole, LevelDef, LevelGlyphs, LevelTheme, Loot, RockBlock } from './types.ts';
+import type { Block, DeviceDef, DeviceRole, LevelGlyphs, LevelTheme, Loot, MineDef, RockBlock } from './types.ts';
 
 const W = MINE_WIDTH;
 const H = MINE_HEIGHT;
@@ -209,7 +209,7 @@ function placeEncrypted(blocks: readonly (Block | null)[], count: number, rand: 
  * Deterministically generate a Mine. The same depth always yields the same Mine, which keeps
  * leaderboard runs comparable and lets the client cache Mines offline.
  */
-export function generateMine(depth: number): LevelDef {
+export function generateMine(depth: number): MineDef {
   const seed = mineSeed(depth);
   const rand = mulberry32(seed);
   const pick = <T>(xs: readonly T[]): T => pickWith(rand, xs);

@@ -25,7 +25,7 @@ import {
   type BugAttack,
   type BugBlock,
   type Direction,
-  type LevelDef,
+  type MineDef,
   type Loot,
 } from '@dmd/shared';
 import { MineIdMismatchError, mineIdMismatchLine } from '../api/errors.ts';
@@ -162,7 +162,7 @@ function sayMineFetchFailed(err: unknown, fallback: string) {
 
 /**
  * Fetch and append a Mine to the Chain, or restore one from a save. A saved Mine that carries its
- * LevelDef is built from it with no request; one saved without it is fetched, with the save laid on top.
+ * MineDef is built from it with no request; one saved without it is fetched, with the save laid on top.
  */
 export async function loadLevel(depth: number, saved?: RestoredMine): Promise<boolean> {
   if (levelAt(depth)) return true;
@@ -749,7 +749,7 @@ export function ensureStartingDwarf() {
  * A brand-new game on Mine `def` alone: one L1 dwarf at its Entry, no bytes, chips or Device
  * Levels. For headless runs (scripts/pace-sim.ts); the game itself starts from a save or loadLevel.
  */
-export function startFresh(def: LevelDef) {
+export function startFresh(def: MineDef) {
   batch(() => {
     levels.value = [makeLevelState(def)];
     dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];

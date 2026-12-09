@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LevelDef } from '@dmd/shared';
+import type { MineDef } from '@dmd/shared';
 import { fakeStorage } from './fakeStorage.ts';
 import { empty, fixture, rock } from './testMine.ts';
 
 /** What the server answers for each depth, and every depth asked for. */
 const server = vi.hoisted(() => ({
-  serve: (_depth: number): Promise<LevelDef> => Promise.reject(new Error('unset')),
+  serve: (_depth: number): Promise<MineDef> => Promise.reject(new Error('unset')),
   asked: [] as number[],
 }));
 vi.mock('../api/client.ts', () => ({
@@ -20,7 +20,7 @@ vi.mock('../api/client.ts', () => ({
 const KEY = 'dmd-save-v5';
 
 /** The test Mine as a retuned generator might now make it: other devices, exit, entry and cells. */
-function retuned(depth: number): LevelDef {
+function retuned(depth: number): MineDef {
   const def = fixture(depth);
   return {
     ...def,
@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 describe('restoring played Mines', () => {
-  it('makes no level request for Mines saved with their LevelDef', async () => {
+  it('makes no level request for Mines saved with their MineDef', async () => {
     server.serve = (depth) => Promise.reject(new Error(`Mine ${depth} was requested`));
     const store = new Map([[KEY, saveWith([playedMine(1, true), playedMine(2, true)])]]);
     const { world } = await pageLoad(store);
@@ -110,7 +110,7 @@ describe('restoring played Mines', () => {
     expect(world.levelAt(2)!.def).toEqual(retuned(2));
   });
 
-  it('restores an old save without LevelDefs as before, and saves them from then on', async () => {
+  it('restores an old save without MineDefs as before, and saves them from then on', async () => {
     const old = playedMine(1, false);
     const store = new Map([[KEY, saveWith([old])]]);
     const { persistence, world } = await pageLoad(store);
@@ -125,7 +125,7 @@ describe('restoring played Mines', () => {
     ]);
 
     persistence.stopSaving(true);
-    const written = JSON.parse(store.get(KEY)!) as { levels: { def?: LevelDef }[] };
+    const written = JSON.parse(store.get(KEY)!) as { levels: { def?: MineDef }[] };
     expect(written.levels[0]!.def).toEqual(retuned(1));
   });
 });
