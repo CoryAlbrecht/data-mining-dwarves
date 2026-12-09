@@ -1,5 +1,5 @@
 /**
- * MineGenerator: makes the Mine at a depth. `generateLevel(depth)` is its interface; everything
+ * MineGenerator: makes the Mine at a depth. `generateMine(depth)` is its interface; everything
  * else here (seeds, the per-rock curve picker, hole chance, loot kind, encrypted bit-rock and
  * Device placement) stays inside, so the generator can change without touching `@dmd/shared`.
  * Every random choice comes from the depth's seeded streams, never `Math.random`, the clock or
@@ -209,7 +209,7 @@ function placeEncrypted(blocks: readonly (Block | null)[], count: number, rand: 
  * Deterministically generate a Mine. The same depth always yields the same Mine, which keeps
  * leaderboard runs comparable and lets the client cache Mines offline.
  */
-export function generateLevel(depth: number): LevelDef {
+export function generateMine(depth: number): LevelDef {
   const seed = mineSeed(depth);
   const rand = mulberry32(seed);
   const pick = <T>(xs: readonly T[]): T => pickWith(rand, xs);

@@ -7,7 +7,7 @@
  * One row per depth, then the average.
  */
 import { pathToFileURL } from 'node:url';
-import { FORGE_ID, generateLevel, rockMedian, type LevelDef } from '@dmd/shared';
+import { FORGE_ID, generateMine, rockMedian, type LevelDef } from '@dmd/shared';
 import { byteLootOf, countChips, producingModels } from '../packages/shared/src/mineCounts.ts';
 
 export interface MineStats {
@@ -74,7 +74,7 @@ const COLUMNS: [keyof MineStats, string, number, number][] = [
 
 function main() {
   const [from = 1, to = 12] = process.argv.slice(2).map(Number);
-  const rows = Array.from({ length: to - from + 1 }, (_, k) => mineStats(generateLevel(from + k)));
+  const rows = Array.from({ length: to - from + 1 }, (_, k) => mineStats(generateMine(from + k)));
   const avg = (k: keyof MineStats) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
   const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
   console.log(line(['Depth', ...COLUMNS.map(([, h]) => h)]));

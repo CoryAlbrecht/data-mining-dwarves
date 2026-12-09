@@ -25,7 +25,7 @@ import {
   PART_PACE,
   commPortTechChipsFor,
   portWidth,
-  generateLevel,
+  generateMine,
   rockLevelCounts,
   rockMedian,
   rockSize,
@@ -67,7 +67,7 @@ const FINGERPRINTS: Record<number, string> = {
  * comes from its depth, so the sample is depths). Generated once; no test may change a Mine.
  */
 const DEPTHS = Array.from({ length: 200 }, (_, k) => k + 1);
-const MINES: readonly LevelDef[] = DEPTHS.map(generateLevel);
+const MINES: readonly LevelDef[] = DEPTHS.map(generateMine);
 
 const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
 
@@ -94,9 +94,9 @@ const BY_COMPUTER: readonly LevelDef[][] = (() => {
   return groups;
 })();
 
-describe('generateLevel', () => {
+describe('generateMine', () => {
   it('is deterministic per depth', () => {
-    expect(JSON.stringify(generateLevel(7))).toBe(JSON.stringify(generateLevel(7)));
+    expect(JSON.stringify(generateMine(7))).toBe(JSON.stringify(generateMine(7)));
   });
 
   it('spreads depth 1 over rock Levels 1–6, with the port and buried Devices at the top', () => {
@@ -124,7 +124,7 @@ describe('generateLevel', () => {
 
   it(`generates exactly what generator version ${GENERATOR_VERSION} generated`, () => {
     const hash = createHash('sha256');
-    for (const depth of DEPTHS) hash.update(JSON.stringify(generateLevel(depth)));
+    for (const depth of DEPTHS) hash.update(JSON.stringify(generateMine(depth)));
     expect(hash.digest('hex')).toBe(FINGERPRINTS[GENERATOR_VERSION]);
   });
 });
@@ -135,10 +135,10 @@ async function serverStart(env: Record<string, string>) {
   vi.resetModules();
   for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
   const shared = await import('./index.ts');
-  return { shared, generateLevel: shared.generateLevel };
+  return { shared, generateMine: shared.generateMine };
 }
 
-describe('generateLevel under a multiRock override', () => {
+describe('generateMine under a multiRock override', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
@@ -150,7 +150,7 @@ describe('generateLevel under a multiRock override', () => {
     expect(tuned.shared.LAYOUT.multiRock).toBe(1);
     expect(tuned.shared.MINE_ID).not.toBe(plain.shared.MINE_ID);
     for (const depth of [1, 12, 40]) {
-      const mine = tuned.generateLevel(depth);
+      const mine = tuned.generateMine(depth);
       const [hardest, second = hardest] = curveLevels(mine);
       const buried = mine.devices.filter((d) => d.buried);
       expect(buried.length).toBeGreaterThan(0);
@@ -160,14 +160,14 @@ describe('generateLevel under a multiRock override', () => {
   });
 });
 
-describe('generateLevel under encrypted bit-rock overrides', () => {
+describe('generateMine under encrypted bit-rock overrides', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
   });
 
   /** A Mine generated afresh, as a server start does, with `env` set. */
-  const mineWith = async (env: Record<string, string>, depth: number) => (await serverStart(env)).generateLevel(depth);
+  const mineWith = async (env: Record<string, string>, depth: number) => (await serverStart(env)).generateMine(depth);
   const holes = (mine: LevelDef) => mine.blocks.flatMap((b, cell) => (b.kind === 'empty' ? [cell] : []));
   const encryptedLevels = (mine: LevelDef) => encryptedOf(mine).map(({ rock }) => rock.level).sort((a, b) => a - b);
 
@@ -391,7 +391,7 @@ describe('Mine limits (DESIGN.md)', () => {
   });
 
   it('Bugs: the same depth always hides the same Bugs in the same rocks', () => {
-    const hidden = (depth: number) => generateLevel(depth).blocks.flatMap((b, cell) => (b.kind === 'rock' && b.bug ? [[cell, b.bug]] : []));
+    const hidden = (depth: number) => generateMine(depth).blocks.flatMap((b, cell) => (b.kind === 'rock' && b.bug ? [[cell, b.bug]] : []));
     for (const depth of [1, 37, 150]) expect(hidden(depth)).toEqual(hidden(depth));
   });
 

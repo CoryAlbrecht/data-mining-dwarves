@@ -44,7 +44,7 @@ import {
   dwarfPrice,
   ECONOMY,
   FORGE_ID,
-  generateLevel,
+  generateMine,
   getDeviceModel,
   mulberry32,
   neighbor,
@@ -524,7 +524,7 @@ async function main() {
   const { from, to, strategies, log } = parseArgs(process.argv.slice(2));
   const results: PaceResult[] = [];
   for (let depth = from; depth <= to; depth++) {
-    const def = generateLevel(depth);
+    const def = generateMine(depth);
     for (const strategy of strategies) {
       const r = await simulate(def, strategy);
       results.push(r);
