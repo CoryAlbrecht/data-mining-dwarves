@@ -4,7 +4,7 @@ import { tunable } from './tunables.ts';
 
 /**
  * The game is a series of computers. Each computer is a run of levels; the last level of a
- * computer has a USB port instead of a network port, and dwarves leave by sneakernet for the
+ * computer has a USB port instead of a Comm port, and dwarves leave by sneakernet for the
  * next computer. Depths are numbered globally (computer 2 starts where computer 1 ended).
  *
  * TBD: the exact length rule. The design says "variable, but a power of two"; until that's

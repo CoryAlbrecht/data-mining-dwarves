@@ -1,31 +1,70 @@
 import { describe, expect, it } from 'vitest';
-import { migrateLastSimulatedAt, migrateSavedLevel, migratePort, type StoredLevel } from './saveMigrations.ts';
+import { commPortTier, type Block, type LevelDef, type Loot } from '@dmd/shared';
+import {
+  migrateInventory,
+  migrateLastSimulatedAt,
+  migratePort,
+  migrateSavedLevel,
+  type StoredBlock,
+  type StoredLevel,
+} from './saveMigrations.ts';
 
 describe('migratePort', () => {
-  it('keeps a port saved before technology ids on the same technology', () => {
+  it('keeps a port saved before technology ids on the same technology, now a Comm Port Technology', () => {
     const saved = [0, 1, 2, 3, 4, 5].map((tech) => migratePort({ tech, level: 3, duplex: true, passed: 2 }).tech);
     expect(saved).toEqual([
-      'net:serial',
-      'net:ethernet-1m',
-      'net:token-ring-2m',
-      'net:ethernet-10m',
-      'net:fast-ethernet',
-      'net:gigabit',
+      'comm:serial-300',
+      'comm:ethernet-1m',
+      'comm:token-ring-2m',
+      'comm:ethernet-10m',
+      'comm:fast-ethernet',
+      'comm:gigabit',
     ]);
   });
 
   it('keeps the rest of an old port as it was', () => {
     expect(migratePort({ tech: 1, level: 3, duplex: true, passed: 2 })).toEqual({
-      tech: 'net:ethernet-1m',
+      tech: 'comm:ethernet-1m',
       level: 3,
       duplex: true,
       passed: 2,
     });
   });
 
-  it('leaves a port that already has a technology id alone', () => {
-    const port = { tech: 'net:gigabit', level: 2, duplex: false, passed: 0 } as const;
+  it('turns an old Serial port into 300 bps Serial (tier 0), keeping its Level', () => {
+    expect(migratePort({ tech: 'net:serial', level: 6, duplex: false, passed: 1 })).toEqual({
+      tech: 'comm:serial-300',
+      level: 6,
+      duplex: false,
+      passed: 1,
+    });
+  });
+
+  it('moves each old network technology to its new tier, keeping its Level', () => {
+    const old = ['net:ethernet-1m', 'net:token-ring-2m', 'net:ethernet-10m', 'net:fast-ethernet', 'net:gigabit'] as const;
+    const migrated = old.map((tech) => migratePort({ tech, level: 4, duplex: false, passed: 0 }));
+    expect(migrated.map((p) => commPortTier(p.tech))).toEqual([8, 9, 10, 11, 12]);
+    expect(migrated.map((p) => p.level)).toEqual([4, 4, 4, 4, 4]);
+  });
+
+  it('leaves a port that already has a Comm Port Technology alone', () => {
+    const port = { tech: 'comm:serial-2400', level: 2, duplex: false, passed: 0 } as const;
     expect(migratePort(port)).toEqual(port);
+  });
+});
+
+describe('migrateInventory', () => {
+  it('turns held old port technology chips into their Comm Port Technology chips', () => {
+    expect(migrateInventory({ 'net:serial': 5, 'net:gigabit': 2, 'cpu:4004-cpu': 3, duplex: 1 })).toEqual({
+      'comm:serial-300': 5,
+      'comm:gigabit': 2,
+      'cpu:4004-cpu': 3,
+      duplex: 1,
+    });
+  });
+
+  it('adds an old chip to the same new chip already held', () => {
+    expect(migrateInventory({ 'comm:serial-300': 1, 'net:serial': 2 })).toEqual({ 'comm:serial-300': 3 });
   });
 });
 
@@ -42,8 +81,38 @@ describe('migrateSavedLevel', () => {
     };
     expect(migrateSavedLevel(old)).toEqual({
       ...old,
-      port: { tech: 'net:token-ring-2m', level: 4, duplex: false, passed: 1 },
+      port: { tech: 'comm:token-ring-2m', level: 4, duplex: false, passed: 1 },
     });
+  });
+
+  it('turns old port technology chips in its cells and its LevelDef into Comm Port Technology chips', () => {
+    const chip = (id: string): Loot => ({ kind: 'chip', chip: id, count: 2 });
+    const oldBlocks: StoredBlock[] = [
+      { kind: 'item', loot: chip('net:serial') },
+      { kind: 'rock', level: 1, size: 120, remaining: 120, loot: chip('net:ethernet-1m'), bug: { species: 'endianness-crab', level: 3, chip: 'net:serial' } },
+      { kind: 'bug', species: 'endianness-crab', level: 3, revealed: true, stunned: false, chip: 'net:gigabit', item: chip('net:serial') },
+      { kind: 'item', loot: chip('cpu:4004-cpu') },
+    ];
+    const newBlocks: Block[] = [
+      { kind: 'item', loot: chip('comm:serial-300') },
+      { kind: 'rock', level: 1, size: 120, remaining: 120, loot: chip('comm:ethernet-1m'), bug: { species: 'endianness-crab', level: 3, chip: 'comm:serial-300' } },
+      { kind: 'bug', species: 'endianness-crab', level: 3, revealed: true, stunned: false, chip: 'comm:gigabit', item: chip('comm:serial-300') },
+      { kind: 'item', loot: chip('cpu:4004-cpu') },
+    ];
+    const def = { depth: 1, blocks: oldBlocks } as unknown as LevelDef;
+    const restored = migrateSavedLevel({
+      depth: 1,
+      def,
+      blocks: oldBlocks,
+      devices: [],
+      exit: { buried: true, remaining: 10 },
+      buffers: [],
+      automated: [],
+      port: { tech: 'net:serial', level: 2, duplex: false, passed: 0 },
+    });
+    expect(restored.blocks).toEqual(newBlocks);
+    expect(restored.def?.blocks).toEqual(newBlocks);
+    expect(restored.port).toEqual({ tech: 'comm:serial-300', level: 2, duplex: false, passed: 0 });
   });
 });
 

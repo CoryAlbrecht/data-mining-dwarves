@@ -19,7 +19,7 @@ percentages are neither. Keep that wording exact: the tests depend on it (`CODIN
    a specific device model, such as a "4004 CPU chip" or an "8 kB DRAM chip". Chips can be for
    devices that aren't in the current Mine, like an 80286 chip in an early Mine.
 3. **Devices are buried in each Mine:** a CPU socket, a DRAM slot, a storage drive, VRAM, the
-   network port (or a USB port on a computer's last Mine), and peripherals. You have to dig them
+   Comm port (or a USB port on a computer's last Mine), and peripherals. You have to dig them
    out first.
 4. **Uncovered devices produce bytes** into a buffer. The player has to **tap to collect** them,
    and the buffer has a cap **(assumption)**, so ignoring a device wastes output.
@@ -38,7 +38,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - The frame around the grid is the **Wall**.
   - The **Entry** is a 1-cell stretch of the **bottom Wall**, in any column fork() doesn't cover,
     so fork() never blocks it. Dwarves arrive on the cell just inside it.
-  - The **Network port** (or the **USB port** on a Computer's last Mine) is a stretch of the
+  - The **Comm port** (or the **USB port** on a Computer's last Mine) is a stretch of the
     **top Wall**, 2 cells wide on computer 1, 3 on computer 2 and 4 after that. It's visible
     from the start.
   - Dwarves in the top row dig into the port as one mass. Once it's open, they walk up into it to
@@ -73,7 +73,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   one has a 50% chance to swap with another ordinary rock in the same row or the next one up or
   down, so the layers aren't perfectly stratified. Encrypted bit-rocks never swap.
 - **Loot odds** for ordinary bit-rocks: 58% bytes, 24% chips for this Mine's producing Devices,
-  6% chips for this Mine's Port technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
+  6% chips for this Mine's Comm Port Technologies, 9% chips for models elsewhere, 1.5% duplex, 1.5% cron.
 - **Byte loot** comes mainly from the rock's Level: 120 B for a Level 1 bytes rock on the first
   Mine, ×1.5 for each Level above that, and ×1.1 for every Mine after the first. There is no
   random spread.
@@ -94,7 +94,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - **Rocks show only a tiny Level number**, and what's inside is a surprise. The glyph wears down
   (▓ → ▒ → ░) as it's dug.
 - **Dig bar:** while at least one dwarf is digging a bit-rock, an encrypted bit-rock, a buried
-  Device or the Network/USB port, a thin bar in the Theme's ink colour runs along the top edge of
+  Device or the Comm/USB port, a thin bar in the Theme's ink colour runs along the top edge of
   the cell (clear of the tiny Level number). Its width is the bytes left over the initial size, so
   it shrinks toward the left as the combined Strikes of every dwarf on it land. A buried Device
   has one bar, along the top edge of its top row and as wide as the whole Device; the port has
@@ -143,7 +143,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
     opens the **Device's dialog** (details, collect, upgrade, automate). Tapping a buried Device opens
     nothing, only a ticker hint.
   - Keyboard: **E** collects from a Device next to the selected dwarf.
-- **Dialogs:** tapping a Device's label or the Network/USB port opens its dialog over the page.
+- **Dialogs:** tapping a Device's label or the Comm/USB port opens its dialog over the page.
   It's modal: the Mine is dimmed and can't be tapped, but the game keeps running. Only one is open
   at a time. It stays open after an action and updates live. Escape, ✕ or tapping the dimmed
   backdrop closes it. While it's open the game keys rest, and Escape closes only the dialog. It
@@ -280,7 +280,7 @@ advantage are the `COMBAT` tunables, and the odds for each Level difference are 
   from its Mine's local chip pool, the same pool encrypted bit-rocks draw from.
 
 **Crash.** A Level 1 dwarf that loses a Level **crashes** and is removed. Its place through the
-Network port above its Mine is freed, and it is no longer selected. If that was the player's last
+Comm port above its Mine is freed, and it is no longer selected. If that was the player's last
 dwarf anywhere, a free Level 1 dwarf boots up at the Entry of the current Computer's first Mine
 (on the free cell nearest it, if the Entry cell is taken), and is selected.
 
@@ -310,7 +310,7 @@ every 4004 **(assumption: Levels are per model, like cards)**.
 |---|---|
 | CPU, DRAM, storage, VRAM | Produce bytes. Upgrade with that model's chips. |
 | `fork()` (the dwarf forge) | Sells a new dwarf for bytes. Each one costs a bit more than the last. Its Level (from `fork()` chips) sets the Level of the dwarves it makes. |
-| Network port | Sends dwarves to the next Mine (below). |
+| Comm port | Sends dwarves to the next Mine (below). |
 
 Each Level up costs about 1.5× the chips of the one before: 2, 3, 5, 7, 11, … (see
 [`FORMULAS.md` §7](FORMULAS.md#7-devices)).
@@ -400,58 +400,64 @@ Only the tab running the game applies an Update; a waiting tab picks up the newe
 Take over reloads it. Dev has no service worker and no Updates: a remodelled Mine there says to
 restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULAS.md#10-time).
 
-## Network port and the Chain
+## Comm port and the Chain
 
-- Each Mine's network port connects it to the next Mine. You dig it out, then upgrade it with
-  chips. Mines form the **Chain** you can scroll back through.
-- **Port capacity:** a port's Level sets how many dwarves can be through it at the same time, one
-  more every 2 Levels. Bringing a dwarf back up frees its place.
-- **Port technology** limits which dwarf Levels can pass. Upgrading the technology resets the port
-  to Level 1, which lowers its capacity again:
+- Each Mine's Comm port connects it to the next Mine, by serial line or network. You dig it out,
+  then upgrade it with chips. Mines form the **Chain** you can scroll back through.
+- A Comm port has a **Level** and a **Comm Port Technology**. Together they set:
+  - its **Comm port capacity**: how many dwarves can be through it at the same time. Bringing a
+    dwarf back up frees its place.
+  - its **Bandwidth**: the highest dwarf Level that can pass.
 
-  | Technology | Port Levels | Highest dwarf it passes |
-  |---|---|---|
-  | Serial | 300 → 115,200 baud | L4 |
-  | 1 Mb Ethernet | L1+ | L5 |
-  | 2 Mb Token Ring | L1+ | L6 |
-  | … | | |
-
-  **(assumption: these cutoffs. The notes mixed "L4" and "L5" for Ethernet.)**
+  A dwarf goes through only if its Level is within the Bandwidth and the port has room. Both grow
+  with the port's Level and with each newer technology (FORMULAS.md §8).
+- There are 13 **Comm Port Technologies**, oldest first, each with its own chip: 300 bps, 1200 bps,
+  2400 bps, 9600 bps, 19.2 kbps, 38.4 kbps, 57.6 kbps and 115.2 kbps Serial Port, 1 Mb Ethernet,
+  2 Mb Token Ring, 10BASE-T Ethernet, Fast Ethernet and Gigabit Ethernet. Each has its own speed,
+  written in bps (not baud); a port's Level doesn't change it.
+- **Upgrading** raises the port's Level with chips of its technology. **Rewiring** moves it to the
+  next technology for 2 of that technology's chips and drops it back to Level 1.
+- A Comm port's Level belongs to that port: Levels don't carry over to other Comm ports, and it leaves
+  with its Computer at Sneakernet.
+- The first Comm port is tight on purpose: a 300 bps port at Level 1 passes only L1 dwarves, one at a
+  time, and passes L2 from Level 5.
 - The player **walks dwarves through** by moving them up into the open port from the top row.
   They arrive just inside the next Mine's Entry, and that cell has to be free.
-- A new Computer's ports **start one technology further along** (computer 2 starts at 1 Mb
-  Ethernet, and so on).
+- A new Computer's ports **start one technology further along**: computer 1 starts at 300 bps,
+  computer 2 at 1200 bps, computer 3 at 2400 bps, and so on.
 - **Duplex chips** let dwarves come back up. With duplex installed, moving a dwarf onto the entry
   cell takes it back up, and it arrives in the top row under the port above. This recovers a low-Level dwarf
   sent by mistake, or brings abandoned dwarves along later.
 - Devices in earlier Mines keep producing. You scroll back up to collect from them, or automate
   them.
-- **Buried port Level:** a buried Network or USB port shows its Level as a tiny number, as a
+- **Buried port Level:** a buried Comm or USB port shows its Level as a tiny number, as a
   buried Device does, on one cell: the port cell whose column is nearest the Mine's centre line
   (between columns 3 and 4 of the 8). When two port cells are equally near, the left one gets it.
-  Every port cell's tooltip names the Level, e.g. `Network port, Level 7: 1.2 kB of rock in the
+  Every port cell's tooltip names the Level, e.g. `Comm port, Level 7: 1.2 kB of rock in the
   way`. Once the port is dug out, the tiny Level and the tooltip's Level go.
 - **Opening a port pays bytes**, as uncovering a buried Device does: the strike that opens a
-  Network or USB port pays `multiRock` (0.75) of what its width's cells would pay as bytes
+  Comm or USB port pays `multiRock` (0.75) of what its width's cells would pay as bytes
   bit-rocks of its Level at that depth (FORMULAS.md §6), straight into your bytes, no chips. A
   **Floater** with the amount rises from the port's Level cell in the top Wall, where its tiny
-  Level was, and the break-through ticker line carries it: `Broke through to the network port!
+  Level was, and the break-through ticker line carries it: `Broke through to the Comm port!
   +<bytes> …`. A USB port pays as it opens, before any Sneakernet, so the bytes carry into the next
   Computer. It pays in Mines cached before this rule too.
 - **Port labels:** a buried port shows rock with no labels. Once dug out, its cells show small
   label text (like a Device's label cells) instead of the open-port glyph. Tapping it and walking
   dwarves up into it work as before. By the port's width:
-  - 2 cells: `[tech] [in use/Port capacity over ≤L<max>]`: Port capacity and max Level are
-    stacked on two lines in the second cell, Port capacity on top.
-  - 3 cells: `[tech] [in use/Port capacity] [≤L<max>]`
-  - 4 cells: `[tech] [speed] [in use/Port capacity] [≤L<max>]`
+  - 2 cells: `[tech] [in use/capacity over ≤L<Bandwidth>]`: Comm port capacity and Bandwidth are
+    stacked on two lines in the second cell, capacity on top.
+  - 3 cells: `[tech] [in use/capacity] [≤L<Bandwidth>]`
+  - 4 cells: `[tech] [speed] [in use/capacity] [≤L<Bandwidth>]`
 
-  The Port capacity and max Level labels are drawn about 40% bigger than the technology name
+  The capacity and Bandwidth labels are drawn about 40% bigger than the technology name
   and speed, shrinking only as far as they need to fit in their cell.
 
-  *In use* is the dwarves through the port now, *max* is the highest dwarf Level the Port
-  technology passes, and *speed* is the port's speed (e.g. `9600 baud`). The technology is shown
-  short: `RS-232`, `1Mb ETH`, `TOKEN`, `10BASE-T`, `FAST ETH`, `GbE`. With duplex installed, a
+  *In use* is the dwarves through the port now, *capacity* its Comm port capacity, *Bandwidth*
+  the highest dwarf Level it passes, and *speed* its technology's speed (e.g. `1 Mbps`). The
+  technology is shown short. A Serial technology shows `RS-232` over its bit rate, two lines in one
+  cell (e.g. `RS-232` over `1200 bps`); the Ethernet and Token Ring technologies show `1Mb ETH`, `TOKEN`,
+  `10BASE-T`, `FAST ETH` and `GbE`. With duplex installed, a
   small `⇅` sits in the top-right corner of the leftmost cell. A dug-out **USB port** just shows
   `USB` in its first cell, with no count, Level or duplex mark. The labels update as soon as
   anything they show changes.
@@ -462,7 +468,7 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   computers.
 - **Computer length is variable but always a power of two. The exact rule is still to be decided.**
   The placeholder in `computerLength()` is 4, 8, 16, 32… Mines.
-- The **last Mine of each computer has a USB port** instead of a network port. Once it's dug out
+- The **last Mine of each computer has a USB port** instead of a Comm port. Once it's dug out
   and a dwarf is standing on it, the player confirms the **sneakernet**:
   - **The old computer is gone for good:** its Mines, devices and dwarves.
   - **You start over with a single L1 dwarf**, and the fork() price resets

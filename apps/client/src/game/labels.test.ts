@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_PORT, type PortState } from '@dmd/shared';
+import { NEW_COMM_PORT, type CommPortState } from '@dmd/shared';
 import { bigLabel, deviceLabels, portLabels, smallLabel } from './labels.ts';
 
-const port = (p: Partial<PortState> = {}): PortState => ({ ...NEW_PORT, ...p });
+const port = (p: Partial<CommPortState> = {}): CommPortState => ({ ...NEW_COMM_PORT, ...p });
 
 describe('deviceLabels', () => {
   const texts = (...args: Parameters<typeof deviceLabels>) => deviceLabels(...args).map((l) => l.text);
@@ -33,24 +33,32 @@ describe('deviceLabels', () => {
 });
 
 describe('portLabels', () => {
-  it('stacks in use/Port capacity over max Level in the second cell of a 2-wide port', () => {
-    expect(portLabels(port(), 2)).toEqual([smallLabel('RS-232'), bigLabel('0/1', '≤L4')]);
+  const serial = smallLabel('RS-232', '300 bps');
+
+  it('stacks in use/Comm port capacity over Bandwidth in the second cell of a 2-wide port', () => {
+    expect(portLabels(port(), 2)).toEqual([serial, bigLabel('0/1', '≤L1')]);
   });
 
-  it('gives Port capacity and max Level a big cell each on a 3-wide port', () => {
-    expect(portLabels(port(), 3)).toEqual([smallLabel('RS-232'), bigLabel('0/1'), bigLabel('≤L4')]);
+  it('gives Comm port capacity and Bandwidth a big cell each on a 3-wide port', () => {
+    expect(portLabels(port(), 3)).toEqual([serial, bigLabel('0/1'), bigLabel('≤L1')]);
+  });
+
+  it('shows a Serial technology as RS-232 over its bit rate in one cell', () => {
+    expect(portLabels(port({ tech: 'comm:serial-19200' }), 3)[0]).toEqual(smallLabel('RS-232', '19.2 kbps'));
   });
 
   it('adds the speed, drawn small, on a 4-wide port', () => {
-    expect(portLabels(port({ tech: 'net:gigabit', level: 3, passed: 2 }), 4)).toEqual([
+    // Gigabit is tier 12: at Level 3, capacity floor(17 / 2) = 8 and Bandwidth floor(13 · 1.25²) = 20.
+    expect(portLabels(port({ tech: 'comm:gigabit', level: 3, passed: 2 }), 4)).toEqual([
       smallLabel('GbE'),
       smallLabel('1 Gbps'),
-      bigLabel('2/2'),
-      bigLabel('≤L9'),
+      bigLabel('2/8'),
+      bigLabel('≤L20'),
     ]);
   });
 
-  it('keeps Port capacity first on top when the count runs to two digits', () => {
-    expect(portLabels(port({ level: 18, passed: 10 }), 2)[1]).toEqual(bigLabel('10/10', '≤L4'));
+  it('keeps Comm port capacity first on top when the count runs to two digits', () => {
+    // Tier 0 at Level 18: capacity floor(20 / 2) = 10, Bandwidth floor(1.25^17) = 44.
+    expect(portLabels(port({ level: 18, passed: 10 }), 2)[1]).toEqual(bigLabel('10/10', '≤L44'));
   });
 });

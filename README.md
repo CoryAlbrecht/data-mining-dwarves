@@ -3,7 +3,7 @@
 An idle mining game with a few roguelike touches. Dwarves dig through bit-rocks in a chain of
 **data mines** for **bytes** and **chips**. Each level has buried, era-appropriate hardware: a
 4004 CPU, 8 kB of DRAM, an 8″ floppy. Feed it chips to level it up, collect the bytes it produces,
-and upgrade the network port to send dwarves deeper. The full design is in
+and upgrade the Comm port to send dwarves deeper. The full design is in
 [docs/DESIGN.md](docs/DESIGN.md).
 
 The game uses in-game currency only. There are no real-money purchases, so nobody can pay for

@@ -23,7 +23,7 @@ import {
   MINE_WIDTH,
   mineChipPool,
   PART_PACE,
-  portTechChipsFor,
+  commPortTechChipsFor,
   portWidth,
   generateLevel,
   rockLevelCounts,
@@ -59,6 +59,7 @@ const FINGERPRINTS: Record<number, string> = {
   11: '8888a9a92dc7b326ce7429d2cc25d3fb2f96f1eb75ae604db12ef8f3179ff2d1',
   12: '83697619ff0c163c3fa6edc4b1dca6f99464101cc446562bb4a6e9c02fad4115',
   13: '97c5e14c3dc9b94b8c388bf910c0a49762034d115f8d7024f48d5811615638c0',
+  14: 'eb0c6d04ea83d52b4da9c8aa9d00acdf3392e95d34cab404ef912d2d1abd88d0',
 };
 
 /**
@@ -231,7 +232,7 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it('The Network port (or the USB port on a Computer\'s last Mine) is 2 cells wide on computer 1, 3 on computer 2 and 4 after that', () => {
+  it('The Comm port (or the USB port on a Computer\'s last Mine) is 2 cells wide on computer 1, 3 on computer 2 and 4 after that', () => {
     MINES.forEach((mine, i) => {
       expect(mine.exit.width).toBe(portWidth(mine.computer));
       expect(mine.exit.x).toBeGreaterThanOrEqual(0);
@@ -468,7 +469,7 @@ describe('Mine feel targets (DESIGN.md)', () => {
     let total = 0;
     for (const mine of MINES) {
       const producing = producingModels(mine);
-      const portTech = new Set(portTechChipsFor(mine.depth));
+      const commPortChips = new Set(commPortTechChipsFor(mine.depth));
       for (const { rock } of rocksOf(mine)) {
         if (rock.encrypted) continue;
         const loot = rock.loot;
@@ -477,13 +478,13 @@ describe('Mine feel targets (DESIGN.md)', () => {
         total++;
         if (loot.kind === 'bytes') seen.bytes++;
         else if (producing.has(loot.chip)) seen.device++;
-        else if (portTech.has(loot.chip)) seen.portTech++;
+        else if (commPortChips.has(loot.chip)) seen.commPortTech++;
         else if (loot.chip === DUPLEX_CHIP) seen.duplex++;
         else if (loot.chip === CRON_CHIP) seen.cron++;
         else seen.other++;
       }
     }
-    // Measured over 4046 rocks: bytes 0.561, device 0.254, portTech 0.061, other 0.094, duplex 0.016,
+    // Measured over 4046 rocks: bytes 0.561, device 0.254, commPortTech 0.061, other 0.094, duplex 0.016,
     // cron 0.014.
     for (const [kind, share] of Object.entries(LOOT.share) as [LootKind, number][]) {
       const rate = seen[kind] / total;

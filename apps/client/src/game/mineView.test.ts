@@ -1,6 +1,6 @@
 import { batch, effect } from '@preact/signals-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
+import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, COMM_PORT_TECHS, type Block, type LevelDef, type RockBlock } from '@dmd/shared';
 import { collect } from '../state/actions.ts';
 import { endDrain, tick } from '../state/simulation.ts';
 import {
@@ -374,28 +374,28 @@ describe('drains', () => {
 });
 
 describe('portView', () => {
-  it('draws a buried Network port as rock with its Level and the bytes in the way', () => {
+  it('draws a buried Comm port as rock with its Level and the bytes in the way', () => {
     expect(portView(makeLevelState(fixture()), 1)).toEqual({
-      glyph: '▒', tiny: 1, title: 'Network port, Level 1: 240 B of rock in the way', classes: ['wall', 'wall-port'],
+      glyph: '▒', tiny: 1, title: 'Comm port, Level 1: 240 B of rock in the way', classes: ['wall', 'wall-port'],
     });
   });
 
-  it('draws an open Network port', () => {
+  it('draws an open Comm port', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
     expect(portView(lvl, 2)).toEqual({
-      glyph: '', tiny: null, title: 'Network port', classes: ['wall', 'wall-port', 'wall-port-open'], label: bigLabel('0/1', '≤L4'),
+      glyph: '', tiny: null, title: 'Comm port', classes: ['wall', 'wall-port', 'wall-port-open'], label: bigLabel('0/1', '≤L1'),
     });
   });
 
-  it('labels a dug-out 2-wide Network port with its technology, then in use/Port capacity stacked over highest Level', () => {
+  it('labels a dug-out 2-wide Comm port with its technology, then in use/Comm port capacity stacked over Bandwidth', () => {
     const lvl = makeLevelState(fixture());
     lvl.exit.value = { buried: false, remaining: 0 };
-    expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([smallLabel('RS-232'), bigLabel('0/1', '≤L4')]);
+    expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([smallLabel('RS-232', '300 bps'), bigLabel('0/1', '≤L1')]);
     expect(portView(lvl, 1).glyph).toBe('');
   });
 
-  /** The fixture Mine with a dug-out Network port `width` cells wide (columns 0 up). */
+  /** The fixture Mine with a dug-out Comm port `width` cells wide (columns 0 up). */
   function openPort(width: number): LevelState {
     const def = fixture();
     def.exit = { ...def.exit, x: 0, width };
@@ -408,27 +408,41 @@ describe('portView', () => {
   const labels = (lvl: LevelState) => cellsOf(lvl).map((l: PortLabel) => l.lines.join(' '));
 
   it('spreads the labels over a 3-wide port', () => {
-    expect(cellsOf(openPort(3))).toEqual([smallLabel('RS-232'), bigLabel('0/1'), bigLabel('≤L4')]);
+    expect(cellsOf(openPort(3))).toEqual([smallLabel('RS-232', '300 bps'), bigLabel('0/1'), bigLabel('≤L1')]);
   });
 
-  it('adds the port speed on a 4-wide port', () => {
+  it("adds the technology's speed on a 4-wide port, the same at every Level", () => {
     const lvl = openPort(4);
-    expect(cellsOf(lvl)).toEqual([smallLabel('RS-232'), smallLabel('300 baud'), bigLabel('0/1'), bigLabel('≤L4')]);
-    lvl.port.value = { ...lvl.port.value, level: 4 };
-    expect(labels(lvl)).toEqual(['RS-232', '9600 baud', '0/3', '≤L4']);
+    expect(cellsOf(lvl)).toEqual([smallLabel('RS-232', '300 bps'), smallLabel('300 bps'), bigLabel('0/1'), bigLabel('≤L1')]);
+    lvl.port.value = { ...lvl.port.value, level: 5 };
+    expect(labels(lvl)).toEqual(['RS-232 300 bps', '300 bps', '0/3', '≤L2']);
   });
 
-  it('gives every Port technology its short name and highest dwarf Level', () => {
+  it('gives every Comm Port Technology its short name and, at Level 1, a Bandwidth of its tier + 1', () => {
     const lvl = openPort(3);
-    const seen = PORT_TECHS.map(({ id }) => {
+    const seen = COMM_PORT_TECHS.map(({ id }) => {
       lvl.port.value = { ...lvl.port.value, tech: id };
       const [name, , max] = labels(lvl);
       return `${name} ${max}`;
     });
-    expect(seen).toEqual(['RS-232 ≤L4', '1Mb ETH ≤L5', 'TOKEN ≤L6', '10BASE-T ≤L7', 'FAST ETH ≤L8', 'GbE ≤L9']);
+    expect(seen).toEqual([
+      'RS-232 300 bps ≤L1',
+      'RS-232 1200 bps ≤L2',
+      'RS-232 2400 bps ≤L3',
+      'RS-232 9600 bps ≤L4',
+      'RS-232 19.2 kbps ≤L5',
+      'RS-232 38.4 kbps ≤L6',
+      'RS-232 57.6 kbps ≤L7',
+      'RS-232 115.2 kbps ≤L8',
+      '1Mb ETH ≤L9',
+      'TOKEN ≤L10',
+      '10BASE-T ≤L11',
+      'FAST ETH ≤L12',
+      'GbE ≤L13',
+    ]);
   });
 
-  it('counts dwarves through against the Port capacity of the port Level', () => {
+  it('counts dwarves through against the Comm port capacity of the port Level and technology', () => {
     const lvl = openPort(3);
     lvl.port.value = { ...lvl.port.value, passed: 1 };
     expect(labels(lvl)[1]).toBe('1/1');
@@ -512,8 +526,8 @@ describe('portView', () => {
   it("names a buried port's Level in every cell's tooltip", () => {
     const net = portAt(3, 2);
     expect([3, 4].map((x) => portView(net, x).title)).toEqual([
-      'Network port, Level 7: 240 B of rock in the way',
-      'Network port, Level 7: 240 B of rock in the way',
+      'Comm port, Level 7: 240 B of rock in the way',
+      'Comm port, Level 7: 240 B of rock in the way',
     ]);
     expect(portView(portAt(3, 2, 4), 4).title).toBe('USB port, Level 7: 240 B of rock in the way');
   });
@@ -522,7 +536,7 @@ describe('portView', () => {
     const net = portAt(3, 2);
     net.exit.value = { buried: false, remaining: 0 };
     expect(tinies(net)).toEqual([null, null]);
-    expect(portView(net, 3).title).toBe('Network port');
+    expect(portView(net, 3).title).toBe('Comm port');
     const usb = portAt(3, 2, 4);
     usb.exit.value = { buried: false, remaining: 0 };
     expect(tinies(usb)).toEqual([null, null]);

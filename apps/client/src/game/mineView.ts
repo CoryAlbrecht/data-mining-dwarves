@@ -267,7 +267,7 @@ function portView(lvl: LevelState, x: number): CellView {
   const { def } = lvl;
   const g = def.theme.glyphs;
   const exit = lvl.exit.value;
-  const name = def.exit.kind === 'usb' ? 'USB port' : 'Network port';
+  const name = def.exit.kind === 'usb' ? 'USB port' : 'Comm port';
   const title = exit.buried
     ? `${name}, Level ${def.exit.level}: ${formatBytes(exit.remaining)} of rock in the way`
     : def.exit.kind === 'usb'

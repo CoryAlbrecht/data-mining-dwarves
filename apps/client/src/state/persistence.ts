@@ -12,7 +12,7 @@ import {
   lifetimeBytes,
   type Dwarf,
 } from './world.ts';
-import { migrateLastSimulatedAt, migrateSavedLevel, type StoredLevel } from './saveMigrations.ts';
+import { migrateInventory, migrateLastSimulatedAt, migrateSavedLevel, type StoredLevel } from './saveMigrations.ts';
 
 const KEY = 'dmd-save-v5'; // v5: walls, multi-cell Devices, holes
 
@@ -81,7 +81,7 @@ export async function initPersistence(): Promise<void> {
       // Each dwarf keeps mining its target (if it still can), but a half-walked path is dropped.
       dwarves.value = save.dwarves.map((d) => ({ ...d, path: [], goal: null }));
       dwarvesBought.value = save.dwarvesBought;
-      inventory.value = save.inventory;
+      inventory.value = migrateInventory(save.inventory);
       deviceLevels.value = save.deviceLevels;
     });
     // A played Mine is rebuilt from its saved LevelDef; only one saved without it is refetched.

@@ -7,7 +7,6 @@ import {
   getDeviceModel,
 } from './devices.ts';
 import { chipName } from './chips.ts';
-import { portCapacity } from './network.ts';
 
 describe('economy', () => {
   it('needs more chips for each upgrade', () => {
@@ -21,10 +20,6 @@ describe('economy', () => {
 
   it('raises the price of each dwarf', () => {
     expect(dwarfPrice(1)).toBeGreaterThan(dwarfPrice(0));
-  });
-
-  it('lets floor(L/2)+1 dwarves through a port', () => {
-    expect([1, 2, 3, 4].map(portCapacity)).toEqual([1, 2, 2, 3]);
   });
 
   it('has unique ids', () => {

@@ -10,10 +10,10 @@ import {
   getBug,
   getDeviceModel,
   isRevealedBug,
-  nextPortTech,
-  portCapacity,
-  portSpeed,
-  portTech,
+  commPortBandwidthOf,
+  commPortCapacityOf,
+  commPortTech,
+  nextCommPortTech,
 } from '@dmd/shared';
 import type { MouseEvent, ReactNode } from 'react';
 import { formatBytes } from '../game/format.ts';
@@ -27,8 +27,8 @@ import {
   installDuplex,
   sneakernet,
   upgradeDevice,
-  upgradePort,
-  upgradePortTech,
+  upgradeCommPort,
+  rewireCommPort,
 } from '../state/actions.ts';
 import {
   bytes,
@@ -103,7 +103,7 @@ function DeviceDetails({ lvl, device }: { lvl: LevelState; device: number }) {
   );
 }
 
-/** The Network port's (or USB port's) details, opened by tapping its stretch of the top Wall. */
+/** The Comm port's (or USB port's) details, opened by tapping its stretch of the top Wall. */
 function PortDetails({ lvl }: { lvl: LevelState }) {
   const depth = lvl.def.depth;
   const open = !lvl.exit.value.buried;
@@ -132,21 +132,22 @@ function PortDetails({ lvl }: { lvl: LevelState }) {
   }
 
   const port = lvl.port.value;
-  const tech = portTech(port.tech);
-  const next = nextPortTech(port.tech);
+  const tech = commPortTech(port.tech);
+  const next = nextCommPortTech(port.tech);
   return (
     <>
       <h3>
-        {tech.name} · L{port.level} · {portSpeed(port)}
+        {tech.name} · L{port.level}
+        {!tech.name.includes(tech.speed) && ` · ${tech.speed}`}
       </h3>
       <p className="muted">
-        {open ? 'Open' : 'Still buried'} · through: {port.passed}/{portCapacity(port.level)} dwarves · carries up to L
-        {tech.maxDwarfLevel} · {port.duplex ? 'full duplex ⇅' : 'half duplex ⇡'}
+        {open ? 'Open' : 'Still buried'} · through: {port.passed}/{commPortCapacityOf(port)} dwarves · Bandwidth: up to L
+        {commPortBandwidthOf(port)} · {port.duplex ? 'full duplex ⇅' : 'half duplex ⇡'}
       </p>
       <div className="panel-actions">
-        <ChipButton chip={tech.id} need={chipsToUpgrade(port.level)} onClick={() => upgradePort(depth)} label="Upgrade" />
+        <ChipButton chip={tech.id} need={chipsToUpgrade(port.level)} onClick={() => upgradeCommPort(depth)} label="Upgrade" />
         {next && (
-          <ChipButton chip={next.id} need={chipsToUpgrade(1)} onClick={() => upgradePortTech(depth)} label={`Rewire as ${next.name} (back to L1)`} />
+          <ChipButton chip={next.id} need={chipsToUpgrade(1)} onClick={() => rewireCommPort(depth)} label={`Rewire as ${next.name} (back to L1)`} />
         )}
         {!port.duplex && <ChipButton chip={DUPLEX_CHIP} need={1} onClick={() => installDuplex(depth)} label="Install duplex" />}
       </div>

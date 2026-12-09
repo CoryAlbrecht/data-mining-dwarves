@@ -411,7 +411,7 @@ describe('Bugs move on their own after BUG_TURN.idleSeconds with no dwarf step',
   });
 });
 
-describe('network port in the top Wall', () => {
+describe('Comm port in the top Wall', () => {
   function openTopRow() {
     A.setBlock(levelAt(1)!, 1, empty());
     A.setBlock(levelAt(1)!, 2, empty());
@@ -458,28 +458,42 @@ describe('network port in the top Wall', () => {
 
     it('puts the amount on the break-through ticker line', () => {
       digOpen();
-      expect(message.value).toMatch(/^Broke through to the network port! \+180 B\b/);
+      expect(message.value).toMatch(/^Broke through to the Comm port! \+180 B\b/);
     });
   });
 
-  it('respects capacity and technology limits', () => {
+  it('passes a dwarf only if its Level is within the Bandwidth and the port has room', () => {
     openTopRow();
     levelAt(1)!.exit.value = { buried: false, remaining: 0 };
     A.setBlock(levelAt(1)!, 3, empty());
-    dwarves.value = [dwarf(1, 5, 1), dwarf(2, 1, 2), dwarf(3, 1, 3)];
-    A.moveDwarf(1, 'up');
-    expect(message.value).toMatch(/can't carry an L5/);
+    dwarves.value = [dwarf(1, 2, 1), dwarf(2, 1, 2), dwarf(3, 1, 3)];
+    A.moveDwarf(1, 'up'); // a Level 1 300 bps port passes L1 dwarves only
+    expect(get(1)!.depth).toBe(1);
+    expect(message.value).toMatch(/Not enough Bandwidth.*up to L1, not L2/);
     A.moveDwarf(2, 'up');
     expect(get(2)!.depth).toBe(2);
     A.moveDwarf(3, 'left'); // into cell 2, under the port
-    A.moveDwarf(3, 'up'); // a Level 1 serial port carries 1 dwarf
+    A.moveDwarf(3, 'up'); // and it has room for 1
     expect(get(3)).toMatchObject({ depth: 1, pos: 2 });
     expect(message.value).toMatch(/port is full/);
   });
 
+  it('passes an L2 dwarf once a 300 bps port reaches Level 5 (Bandwidth L2, room for 3)', () => {
+    openTopRow();
+    levelAt(1)!.exit.value = { buried: false, remaining: 0 };
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, level: 4 };
+    dwarves.value = [dwarf(1, 2, 1)];
+    A.moveDwarf(1, 'up');
+    expect(get(1)!.depth).toBe(1);
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, level: 5 };
+    A.moveDwarf(1, 'up');
+    expect(get(1)!.depth).toBe(2);
+    expect(message.value).toMatch(/\(1\/3 through\)/);
+  });
+
   it('lets dwarves walk back down through the Entry only with duplex', () => {
     openTopRow();
-    levelAt(1)!.port.value = { tech: 'net:serial', level: 1, duplex: false, passed: 1 };
+    levelAt(1)!.port.value = { tech: 'comm:serial-300', level: 1, duplex: false, passed: 1 };
     dwarves.value = [dwarf(1, 1, 9, 2)];
     A.moveDwarf(1, 'down');
     expect(get(1)!.depth).toBe(2);
@@ -490,12 +504,14 @@ describe('network port in the top Wall', () => {
     expect(levelAt(1)!.port.value.passed).toBe(0);
   });
 
-  it('upgrading adds capacity; rewiring to new technology resets it to Level 1', () => {
-    inventory.value = { 'net:serial': 10, 'net:ethernet-1m': 2 };
-    A.upgradePort(1);
+  it('upgrading raises the Level; rewiring to the next technology resets it to Level 1', () => {
+    inventory.value = { 'comm:serial-300': 10, 'comm:serial-1200': 2 };
+    A.upgradeCommPort(1);
     expect(levelAt(1)!.port.value.level).toBe(2);
-    A.upgradePortTech(1);
-    expect(levelAt(1)!.port.value).toMatchObject({ tech: 'net:ethernet-1m', level: 1 });
+    expect(message.value).toMatch(/Level 2: Bandwidth L1, room for 2/);
+    A.rewireCommPort(1);
+    expect(levelAt(1)!.port.value).toMatchObject({ tech: 'comm:serial-1200', level: 1 });
+    expect(message.value).toMatch(/1200 bps Serial Port.*Bandwidth L2, room for 2/);
   });
 });
 
