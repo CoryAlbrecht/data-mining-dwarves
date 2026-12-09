@@ -18,7 +18,7 @@ import {
   startTech,
   type Block,
   type DeviceDef,
-  type LevelDef,
+  type MineDef,
   type CommPortState,
 } from '@dmd/shared';
 
@@ -52,7 +52,7 @@ export interface DigState {
 }
 
 export interface LevelState {
-  def: LevelDef;
+  def: MineDef;
   blocks: Signal<Block[]>;
   /** Indexed by Device id. */
   devices: Signal<DigState[]>;
@@ -66,14 +66,14 @@ export interface LevelState {
   exposed: ReadonlySignal<Set<number>>;
 }
 
-/** A Mine as the save holds it: the LevelDef it was generated with, and its state since. */
+/** A Mine as the save holds it: the MineDef it was generated with, and its state since. */
 export interface SavedLevel {
   depth: number;
   /**
    * The Mine as generated when it was first opened. Restoring builds the Mine from this, so a
    * change to the generator or its tunables never reaches a Mine already played.
    */
-  def: LevelDef;
+  def: MineDef;
   blocks: Block[];
   devices: DigState[];
   exit: DigState;
@@ -82,7 +82,7 @@ export interface SavedLevel {
   port: CommPortState;
 }
 
-/** A Mine's state since it was generated: everything a SavedLevel holds besides its LevelDef. */
+/** A Mine's state since it was generated: everything a SavedLevel holds besides its MineDef. */
 export type MineProgress = Omit<SavedLevel, 'def'>;
 
 // ── Core state ────────────────────────────────────────────────────────────────
@@ -199,12 +199,12 @@ export function fillFraction(lvl: LevelState, id: number, levels: Readonly<Recor
 }
 
 /** Cell just inside the Entry, where dwarves arrive. */
-export function arrivalCell(def: LevelDef): number {
+export function arrivalCell(def: MineDef): number {
   return (def.height - 1) * def.width + def.entry;
 }
 
 /** Is cell i in the top row, directly under the port's stretch of Wall? */
-export function underExit(def: LevelDef, i: number): boolean {
+export function underExit(def: MineDef, i: number): boolean {
   const x = i % def.width;
   return i < def.width && x >= def.exit.x && x < def.exit.x + def.exit.width;
 }
@@ -213,7 +213,7 @@ export function deviceDef(lvl: LevelState, id: number): DeviceDef {
   return lvl.def.devices[id]!;
 }
 
-export function makeLevelState(def: LevelDef, saved?: MineProgress): LevelState {
+export function makeLevelState(def: MineDef, saved?: MineProgress): LevelState {
   const n = def.blocks.length;
   const fits = <T,>(xs: T[] | undefined, len: number): xs is T[] => xs?.length === len;
   const blocks = signal(fits(saved?.blocks, n) ? saved.blocks : def.blocks);

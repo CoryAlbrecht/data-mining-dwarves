@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, LOOT, MINE_ID, minePath, mineId, type LevelDef } from '@dmd/shared';
+import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, LOOT, MINE_ID, minePath, mineId, type MineDef } from '@dmd/shared';
 import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
-const mine = async (depth: number) => (await (await app.request(`/api${minePath(depth)}`)).json()) as LevelDef;
+const mine = async (depth: number) => (await (await app.request(`/api${minePath(depth)}`)).json()) as MineDef;
 
 describe('api', () => {
   it('serves deterministic levels', async () => {
@@ -135,7 +135,7 @@ describe('mine layout', () => {
 });
 
 describe('bit-rock loot', () => {
-  const chipLoot = (lvl: LevelDef) =>
+  const chipLoot = (lvl: MineDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
 
   it('holds about 13 chips per producing Device in each Mine of the first two Computers, Bugs included', async () => {
@@ -173,7 +173,7 @@ describe('bit-rock loot', () => {
 });
 
 /** The chips worth finding in a Mine: its producing Devices, fork() and its Comm Port Technologies. */
-const localChip = (lvl: LevelDef, chip: string) =>
+const localChip = (lvl: MineDef, chip: string) =>
   lvl.devices.some((d) => d.model === chip) || chip.startsWith('comm:') || chip === 'fork';
 
 describe('encrypted bit-rocks', () => {

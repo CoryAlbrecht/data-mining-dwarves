@@ -112,7 +112,7 @@ export interface LevelTheme {
   tilesetUrl?: string;
 }
 
-export interface LevelDef {
+export interface MineDef {
   depth: number;
   /** Which computer this Mine belongs to (0-based) and its position in it. */
   computer: number;

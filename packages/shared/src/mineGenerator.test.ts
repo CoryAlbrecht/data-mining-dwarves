@@ -29,7 +29,7 @@ import {
   rockLevelCounts,
   rockMedian,
   rockSize,
-  type LevelDef,
+  type MineDef,
   type LootKind,
   type ProducingKind,
   type RockBlock,
@@ -67,29 +67,29 @@ const FINGERPRINTS: Record<number, string> = {
  * comes from its depth, so the sample is depths). Generated once; no test may change a Mine.
  */
 const DEPTHS = Array.from({ length: 200 }, (_, k) => k + 1);
-const MINES: readonly LevelDef[] = DEPTHS.map(generateMine);
+const MINES: readonly MineDef[] = DEPTHS.map(generateMine);
 
 const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
 
 /** The Mine's ordinary bit-rocks (not encrypted), with their cells. */
-const ordinaryOf = (mine: LevelDef) => rocksOf(mine).filter(({ rock }) => !rock.encrypted);
+const ordinaryOf = (mine: MineDef) => rocksOf(mine).filter(({ rock }) => !rock.encrypted);
 /** The Mine's encrypted bit-rocks, with their cells. */
-const encryptedOf = (mine: LevelDef) => rocksOf(mine).filter(({ rock }) => rock.encrypted);
+const encryptedOf = (mine: MineDef) => rocksOf(mine).filter(({ rock }) => rock.encrypted);
 
 /** Levels the Mine's Rock curve hands out to its ordinary bit-rocks, hardest first. */
-function curveLevels(mine: LevelDef): number[] {
+function curveLevels(mine: MineDef): number[] {
   const counts = rockLevelCounts(ordinaryOf(mine).length, rockMedian(mine.depth));
   return counts.map(([level]) => level).sort((a, b) => b - a);
 }
 
 /** The Mine's producing Devices' model of `kind`, if it has one. */
-function modelOf(mine: LevelDef, kind: ProducingKind) {
+function modelOf(mine: MineDef, kind: ProducingKind) {
   return [...producingModels(mine)].map(getDeviceModel).find((m) => m.kind === kind);
 }
 
 /** The sample's Mines grouped by Computer, each in order. */
-const BY_COMPUTER: readonly LevelDef[][] = (() => {
-  const groups: LevelDef[][] = [];
+const BY_COMPUTER: readonly MineDef[][] = (() => {
+  const groups: MineDef[][] = [];
   for (const mine of MINES) (groups[mine.computer] ??= []).push(mine);
   return groups;
 })();
@@ -168,8 +168,8 @@ describe('generateMine under encrypted bit-rock overrides', () => {
 
   /** A Mine generated afresh, as a server start does, with `env` set. */
   const mineWith = async (env: Record<string, string>, depth: number) => (await serverStart(env)).generateMine(depth);
-  const holes = (mine: LevelDef) => mine.blocks.flatMap((b, cell) => (b.kind === 'empty' ? [cell] : []));
-  const encryptedLevels = (mine: LevelDef) => encryptedOf(mine).map(({ rock }) => rock.level).sort((a, b) => a - b);
+  const holes = (mine: MineDef) => mine.blocks.flatMap((b, cell) => (b.kind === 'empty' ? [cell] : []));
+  const encryptedLevels = (mine: MineDef) => encryptedOf(mine).map(({ rock }) => rock.level).sort((a, b) => a - b);
 
   it('leaves the holes and the port where they were', async () => {
     const tuned = {

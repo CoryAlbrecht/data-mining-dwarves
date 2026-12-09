@@ -36,7 +36,7 @@ import {
   strikesToDig,
   type Block,
   type HiddenBug,
-  type LevelDef,
+  type MineDef,
   type Loot,
 } from '@dmd/shared';
 import { api } from '../api/client.ts';
@@ -74,8 +74,8 @@ import {
 export interface SimulationAdapters {
   /** Game seconds per real second for ordinary ticks. 1 except under the dev fast-forward `?speed=N`. */
   speed: number;
-  /** Fetch Mine `depth`'s LevelDef. */
-  fetchMine: (depth: number) => Promise<LevelDef>;
+  /** Fetch Mine `depth`'s MineDef. */
+  fetchMine: (depth: number) => Promise<MineDef>;
   /**
    * A dev build: a failed Mine fetch is logged and a Mine identity mismatch is explained, rather
    * than fetching the new build and reloading onto it.
@@ -357,7 +357,7 @@ function validTarget(lvl: LevelState, d: Dwarf, target: number): boolean {
 }
 
 /** Do cells `a` and `b` of Mine `def` share a side? */
-function isNextTo(def: LevelDef, a: number, b: number): boolean {
+function isNextTo(def: MineDef, a: number, b: number): boolean {
   return (['up', 'left', 'down', 'right'] as const).some((dir) => neighbor(a, dir, def.width, def.height) === b);
 }
 

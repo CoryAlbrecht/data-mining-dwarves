@@ -84,7 +84,7 @@ export async function initPersistence(): Promise<void> {
       inventory.value = migrateInventory(save.inventory);
       deviceLevels.value = save.deviceLevels;
     });
-    // A played Mine is rebuilt from its saved LevelDef; only one saved without it is refetched.
+    // A played Mine is rebuilt from its saved MineDef; only one saved without it is refetched.
     for (const saved of [...save.levels].sort((a, b) => a.depth - b.depth)) {
       if (!(await loadLevel(saved.depth, migrateSavedLevel(saved)))) break;
     }

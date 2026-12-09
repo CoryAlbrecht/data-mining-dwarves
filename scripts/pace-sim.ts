@@ -49,7 +49,7 @@ import {
   mulberry32,
   neighbor,
   PACE_SIM,
-  type LevelDef,
+  type MineDef,
 } from '@dmd/shared';
 import { formatBytes } from '../apps/client/src/game/format.ts';
 import * as A from '../apps/client/src/state/actions.ts';
@@ -98,7 +98,7 @@ const { EXIT } = W;
  * "runs under tsx" test in pace-sim.test.ts fails if client code on this path reads
  * `import.meta.env` again.
  */
-async function serveAndStart(def: LevelDef) {
+async function serveAndStart(def: MineDef) {
   initSimulation({
     speed: 1,
     dev: false,
@@ -113,7 +113,7 @@ async function serveAndStart(def: LevelDef) {
 }
 
 /** Play Mine `def` as an active player with `strategy`, and report how long the port took. */
-export async function simulate(def: LevelDef, strategy: Strategy): Promise<PaceResult> {
+export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceResult> {
   await serveAndStart(def);
   A.setCombatRandom(mulberry32(def.seed));
   const lvl = W.levelAt(def.depth)!;

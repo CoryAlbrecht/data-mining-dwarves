@@ -5,7 +5,7 @@ import {
   type Block,
   type CommPortState,
   type CommPortTechId,
-  type LevelDef,
+  type MineDef,
   type Loot,
 } from '@dmd/shared';
 import type { MineProgress, SavedLevel } from './world.ts';
@@ -47,15 +47,15 @@ type PreBugFoe = { kind: 'monster'; monster: string; hp: number; loot?: Loot };
 /** A cell as a save may hold it, before migration. */
 export type StoredBlock = Block | PreBugFoe;
 
-/** A Mine as a save may hold it, before migration. Saves from before #112 have no LevelDef. */
+/** A Mine as a save may hold it, before migration. Saves from before #112 have no MineDef. */
 export type StoredLevel = Omit<SavedLevel, 'port' | 'blocks' | 'def'> & {
-  def?: LevelDef;
+  def?: MineDef;
   port: StoredPort;
   blocks: StoredBlock[];
 };
 
-/** A saved Mine brought up to date. One saved without its LevelDef is rebuilt from the server's. */
-export type RestoredMine = MineProgress & { def?: LevelDef };
+/** A saved Mine brought up to date. One saved without its MineDef is rebuilt from the server's. */
+export type RestoredMine = MineProgress & { def?: MineDef };
 
 /**
  * Bring a saved port up to date: an old technology becomes its Comm Port Technology
@@ -115,7 +115,7 @@ function migrateBlock(b: StoredBlock, depth: number, roll: () => number): Block 
 
 /**
  * Bring a saved Mine up to date. `roll` (uniform 0–1) picks the species of any migrated Bug. Chip
- * ids are brought up to date in its saved LevelDef as well as its cells.
+ * ids are brought up to date in its saved MineDef as well as its cells.
  */
 export function migrateSavedLevel(level: StoredLevel, roll: () => number = Math.random): RestoredMine {
   return {

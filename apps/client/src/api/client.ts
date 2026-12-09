@@ -1,7 +1,7 @@
 import type {
   LeaderboardEntry,
   LeaderboardSubmission,
-  LevelDef,
+  MineDef,
   PurchaseRequest,
   PurchaseResponse,
   StoreItem,
@@ -30,7 +30,7 @@ async function request<T>(path: string, init?: RequestInit, passThrough: readonl
 }
 
 /** Fetch the Mine at `depth`, under this build's Mine identity. Every failure throws. */
-const level = (depth: number) => request<LevelDef>(minePath(depth), undefined, []);
+const level = (depth: number) => request<MineDef>(minePath(depth), undefined, []);
 
 export const api = {
   level,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commPortTier, type Block, type LevelDef, type Loot } from '@dmd/shared';
+import { commPortTier, type Block, type Loot, type MineDef } from '@dmd/shared';
 import {
   migrateInventory,
   migrateLastSimulatedAt,
@@ -85,7 +85,7 @@ describe('migrateSavedLevel', () => {
     });
   });
 
-  it('turns old port technology chips in its cells and its LevelDef into Comm Port Technology chips', () => {
+  it('turns old port technology chips in its cells and its MineDef into Comm Port Technology chips', () => {
     const chip = (id: string): Loot => ({ kind: 'chip', chip: id, count: 2 });
     const oldBlocks: StoredBlock[] = [
       { kind: 'item', loot: chip('net:serial') },
@@ -99,7 +99,7 @@ describe('migrateSavedLevel', () => {
       { kind: 'bug', species: 'endianness-crab', level: 3, revealed: true, stunned: false, chip: 'comm:gigabit', item: chip('comm:serial-300') },
       { kind: 'item', loot: chip('cpu:4004-cpu') },
     ];
-    const def = { depth: 1, blocks: oldBlocks } as unknown as LevelDef;
+    const def = { depth: 1, blocks: oldBlocks } as unknown as MineDef;
     const restored = migrateSavedLevel({
       depth: 1,
       def,
