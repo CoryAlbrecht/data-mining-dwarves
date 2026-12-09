@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { serve } from '@hono/node-server';
 import { assertKnownOverrides } from '@dmd/shared';
-import { app } from './app.ts';
+import { createApp } from './app.ts';
 import { listenPort } from './listenPort.ts';
 import { logger } from './logger.ts';
 import { tlsFiles } from './tlsFiles.ts';
@@ -13,12 +13,13 @@ assertKnownOverrides();
 
 const port = listenPort(process.env);
 const tls = tlsFiles(process.env);
+const api = createApp({ tls: Boolean(tls) });
 
 // Production serves the built client from this origin too; in dev, Vite serves it and proxies /api.
 const { server, what, path } =
   process.env.NODE_ENV === 'production'
-    ? { server: withClient(app, clientDistDir(process.env)), what: 'game and API', path: '/' }
-    : { server: app, what: 'API', path: '/api' };
+    ? { server: withClient(api, clientDistDir(process.env)), what: 'game and API', path: '/' }
+    : { server: api, what: 'API', path: '/api' };
 
 // HTTPS when both TLS files are set, on the same one port. They are read once: a renewed
 // certificate needs a restart.
@@ -29,7 +30,8 @@ const https = tls && {
 const scheme = tls ? 'https' : 'http';
 
 const listener = serve({ fetch: server.fetch, port, ...https }, (info) => {
-  logger.info(`⛏  Data Mining Dwarves ${what} listening on ${scheme}://localhost:${info.port}${path}`);
+  const host = info.family === 'IPv6' ? `[${info.address}]` : info.address;
+  logger.info(`⛏  Data Mining Dwarves ${what} listening on ${scheme}://${host}:${info.port}${path}`);
 });
 
 // A stop (docker stop, Ctrl-C, the dotenvx launch forwarding either) closes the port and exits 0,

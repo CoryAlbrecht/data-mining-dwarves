@@ -49,15 +49,15 @@ function start(files: string[]): ChildProcessWithoutNullStreams {
   return proc;
 }
 
-/** Launches the server with these env files and resolves with the port its startup line names. */
-function launch(files: string[]): Promise<number> {
+/** Launches the server with these env files and resolves with the port and startup line. */
+function launch(files: string[]): Promise<{ port: number; line: string }> {
   const proc = start(files);
   return new Promise((resolve, reject) => {
     let out = '';
     const onData = (chunk: Buffer) => {
       out += String(chunk);
-      const m = /listening on https?:\/\/localhost:(\d+)/.exec(out);
-      if (m) resolve(Number(m[1]));
+      const m = /(listening on https?:\/\/(?:\[[^\]]+\]|[^:]+):(\d+))/.exec(out);
+      if (m) resolve({ port: Number(m[2]), line: m[1]! });
     };
     proc.stdout.on('data', onData);
     proc.stderr.on('data', onData);
@@ -69,11 +69,13 @@ describe('launching through a dotenvx file list', () => {
   it('serves the game under plain node on the PORT an env file sets', async () => {
     dir = mkdtempSync(join(tmpdir(), 'dmd-launch-'));
     writeFileSync(join(dir, 'index.html'), '<!doctype html><title>dwarves</title>');
-    const port = await freePort();
+    const expectedPort = await freePort();
     const envFile = join(dir, 'install.env');
-    writeFileSync(envFile, `NODE_ENV=production\nPORT=${port}\nCLIENT_DIST=${dir}\n`);
+    writeFileSync(envFile, `NODE_ENV=production\nPORT=${expectedPort}\nCLIENT_DIST=${dir}\n`);
 
-    expect(await launch([join(dir, 'missing.env'), envFile])).toBe(port);
+    const { port, line } = await launch([join(dir, 'missing.env'), envFile]);
+    expect(port).toBe(expectedPort);
+    expect(line).not.toContain('localhost');
     const page = await fetch(`http://localhost:${port}/`);
     expect(page.status).toBe(200);
     expect(await page.text()).toContain('<title>dwarves</title>');
