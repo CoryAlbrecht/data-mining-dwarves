@@ -209,13 +209,13 @@ describe('cellView: Devices', () => {
   it("draws fork() with a spawn button and ⑂ / next dwarf's price labels", () => {
     const lvl = uncovered('fork');
     expect(cellView(lvl, 6)).toMatchObject({ glyph: '+', tiny: null, title: 'Spawn a dwarf' });
-    expect([cellView(lvl, 2).glyph, cellView(lvl, 3).glyph]).toEqual(['⑂', '50B']);
+    expect([cellView(lvl, 2).glyph, cellView(lvl, 3).glyph]).toEqual(['⑂', '50 B']);
     world({ dwarvesBought: 1 });
-    expect(cellView(lvl, 3).glyph).toBe('63B');
+    expect(cellView(lvl, 3).glyph).toBe('63 B');
     world({ dwarvesBought: 14 });
-    expect(cellView(lvl, 3).glyph).toBe('1.11kB');
+    expect(cellView(lvl, 3).glyph).toBe('1.11 kB');
     world({ dwarvesBought: 0 });
-    expect(cellView(lvl, 3).glyph).toBe('50B'); // after Sneakernet
+    expect(cellView(lvl, 3).glyph).toBe('50 B'); // after Sneakernet
     expect(cellView(lvl, 7)).toMatchObject({ glyph: '⇧', title: 'Upgrade fork() (Level 1)' });
   });
 
