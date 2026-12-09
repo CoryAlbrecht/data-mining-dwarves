@@ -51,8 +51,8 @@ logs`). `docker stop` stops the server cleanly.
 ### `/config` must belong to the server's user
 
 By default the server runs as the image's `node` user, uid 1000, gid 1000. `/config`, and
-everything in it, must be writable by the user the server runs as. If it is not (a host directory owned by someone else, or a
-read-only mount), the container stops at once and says so:
+everything in it, must be writable by the user the server runs as. If it is not (a host
+directory owned by someone else, or a read-only mount), the container stops at once and says so:
 
 ```
 dmd: /config is not writable by uid 1000, gid 1000.
@@ -113,7 +113,7 @@ only over HTTPS, or on `localhost`. Anywhere else, serve it over HTTPS: either b
 terminates TLS, or from the container itself.
 
 For the container to serve HTTPS, put a PEM certificate (chain) and its private key in
-`/config/tls/` (owned by 1000:1000 like the rest) and set both:
+`/config/tls/` (owned by the server's user, like the rest) and set both:
 
 ```sh
 TLS_CERT_FILE=/config/tls/cert.pem
