@@ -36,16 +36,21 @@ afterAll(() => {
   rmSync(dist, { recursive: true, force: true });
 });
 
-const CSP =
+const BASE_CSP =
   "default-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' data:; " +
-  "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
+  "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
-const expectHardened = (res: Response) => {
-  expect(res.headers.get('content-security-policy')).toBe(CSP);
+const expectHardened = (res: Response, { https = false }: { https?: boolean } = {}) => {
+  const expectedCsp = https ? `${BASE_CSP}; upgrade-insecure-requests` : BASE_CSP;
+  expect(res.headers.get('content-security-policy')).toBe(expectedCsp);
   expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
   expect(res.headers.get('referrer-policy')).toBe('no-referrer');
-  expect(res.headers.get('strict-transport-security')).toContain('max-age=');
+  if (https) {
+    expect(res.headers.get('strict-transport-security')).toContain('max-age=');
+  } else {
+    expect(res.headers.get('strict-transport-security')).toBeNull();
+  }
 };
 
 /** What a page that ran `script` would find in `globalThis.__DMD_ENV__`. */
@@ -62,6 +67,12 @@ describe('withClient', () => {
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(await res.text()).toBe(FILES['index.html']);
     expect(res.headers.get('cache-control')).toBe('no-cache');
+  });
+
+  it('emits upgrade-insecure-requests and HSTS on client responses when X-Forwarded-Proto is https', async () => {
+    const res = await server.request('/', { headers: { 'x-forwarded-proto': 'https' } });
+    expect(res.status).toBe(200);
+    expectHardened(res, { https: true });
   });
 
   it.each([

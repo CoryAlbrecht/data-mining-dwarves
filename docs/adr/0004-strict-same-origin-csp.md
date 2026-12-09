@@ -6,9 +6,14 @@ Content Security Policy, set through `secureHeaders({ contentSecurityPolicy })` 
 
 ```
 default-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self';
-img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none';
-upgrade-insecure-requests
+img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
 ```
+
+When the server is running with TLS (`TLS_CERT_FILE` / `TLS_KEY_FILE`) or receives an HTTPS
+request behind a reverse proxy (`X-Forwarded-Proto: https`), it also appends
+`upgrade-insecure-requests` (along with `Strict-Transport-Security`). Over plain HTTP (e.g. a
+container accessed via a LAN IP), those two are omitted so browsers do not upgrade subresources to
+`https://` and fail with `ERR_SSL_PROTOCOL_ERROR`.
 
 Everything the game loads comes from its own origin: scripts, styles, fonts, the service worker
 and the manifest. Nothing runs inline, and nothing comes from another origin. The policy can be

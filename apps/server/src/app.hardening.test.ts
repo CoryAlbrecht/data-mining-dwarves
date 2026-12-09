@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { minePath } from '@dmd/shared';
-import { app } from './app.ts';
+import { app, createApp } from './app.ts';
 import { captureLogs } from './captureLogs.ts';
 
 // A throwaway route that throws, mounted before this file's first request (Hono builds its router
@@ -18,11 +18,18 @@ afterEach(() => {
   logs.stop();
 });
 
-const expectSecureHeaders = (res: Response) => {
+const expectSecureHeaders = (res: Response, { https = false }: { https?: boolean } = {}) => {
   expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
   expect(res.headers.get('referrer-policy')).toBe('no-referrer');
-  expect(res.headers.get('strict-transport-security')).toContain('max-age=');
+  const csp = res.headers.get('content-security-policy');
+  if (https) {
+    expect(csp).toContain('upgrade-insecure-requests');
+    expect(res.headers.get('strict-transport-security')).toContain('max-age=');
+  } else {
+    expect(csp).not.toContain('upgrade-insecure-requests');
+    expect(res.headers.get('strict-transport-security')).toBeNull();
+  }
 };
 
 describe('security headers', () => {
@@ -42,6 +49,27 @@ describe('security headers', () => {
     const broken = await app.request('/api/boom');
     expect(broken.status).toBe(500);
     expectSecureHeaders(broken);
+  });
+
+  it('emits upgrade-insecure-requests and HSTS when X-Forwarded-Proto is https', async () => {
+    for (const proto of ['https', 'HTTPS', 'https, http']) {
+      const res = await app.request('/api/health', { headers: { 'x-forwarded-proto': proto } });
+      expect(res.status).toBe(200);
+      expectSecureHeaders(res, { https: true });
+    }
+  });
+
+  it('omits upgrade-insecure-requests and HSTS when X-Forwarded-Proto is http', async () => {
+    const res = await app.request('/api/health', { headers: { 'x-forwarded-proto': 'http' } });
+    expect(res.status).toBe(200);
+    expectSecureHeaders(res, { https: false });
+  });
+
+  it('emits upgrade-insecure-requests and HSTS when the server has TLS enabled', async () => {
+    const tlsApp = createApp({ tls: true });
+    const res = await tlsApp.request('/api/health');
+    expect(res.status).toBe(200);
+    expectSecureHeaders(res, { https: true });
   });
 
   it('leave CORS off: no Access-Control-* headers, even for a cross-origin preflight', async () => {
