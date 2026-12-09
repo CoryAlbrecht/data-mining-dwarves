@@ -41,7 +41,7 @@ it loads from, as `/dmd-env.js`.
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
-  The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `DIG_CURVE`, `ECONOMY`,
+  The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `COMM_PORT`, `DIG_CURVE`, `ECONOMY`,
   `FLOATER`, `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE`
   and `UPDATES`. Only each kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new
   one is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
@@ -51,10 +51,10 @@ it loads from, as `/dmd-env.js`.
   list is generated: after adding, renaming or retuning a tunable, run `npm run tunables:env`,
   which rewrites the whole block between its markers (`env-files.test.ts` fails while it is
   stale). Never uncomment a line there to playtest: use `config/dev.local.env`.
-- **Fixed**: two constants cannot be overridden. `PORT_TECHS` (each technology's
-  `maxDwarfLevel`, in [`network.ts`](../packages/shared/src/network.ts)) is an array of objects,
-  which `tunable()` does not walk into; tunables inside arrays of objects wait for the planned
-  changes to that table.
+- **Fixed**: two constants cannot be overridden. `COMM_PORT_TECHS` (in
+  [`commPort.ts`](../packages/shared/src/commPort.ts)) holds only each Comm Port Technology's id,
+  name and speed, none of them balance: what a technology carries comes from its tier through the
+  `COMM_PORT` tunables (§8).
   `FORK_FOOTPRINT` (in [`layout.ts`](../packages/shared/src/layout.ts)) is Mine geometry, not
   balance: it matches `deviceFootprint(0)`, which is not tunable either.
 - **Where**: `npm run dev`, `npm run mine-stats` and `npm run pace-sim` load these files; for each
@@ -289,7 +289,7 @@ Source: [`layout.ts`](../packages/shared/src/layout.ts).
 
 ```
 portWidth(c)       = min(4, 2 + c) cells
-startTech(c)       = technology # min(5, c)        (the Port technology table, §8)
+startTech(c)       = technology # min(12, c)       (tier c on the Comm Port Technology table, §8)
 deviceFootprint(c) = 2×2 (C1), 2×3 (C2), 3×3 (C3 on)     w × h
 fork() footprint   = 2×2 always
 Mine size          = 8 wide × 12 tall
@@ -413,7 +413,7 @@ Then the ordinary rocks, in the cells left:
 
 ### Hardness of Devices and ports
 
-A buried Device and the Network/USB port are each a multi-rock: a mass of bit-rock as big as its
+A buried Device and the Comm/USB port are each a multi-rock: a mass of bit-rock as big as its
 Footprint, holding `multiRock` of the bytes its cells would hold as separate bit-rocks of its Level.
 
 ```
@@ -581,7 +581,7 @@ One uniform roll picks the kind:
 | --- | --- | --- |
 | bytes | 58% | `byteLoot` below |
 | device | 24% | One of this Mine's producing Devices, evenly |
-| portTech | 6% | This Mine's start technology or the next one (the next only from depth 2), evenly |
+| commPortTech | 6% | This Mine's start technology or the next one (the next only from depth 2), evenly |
 | other | 9% | A producing model not in this Mine, at most 4 tiers above this Mine's model of that kind (any tier if the Mine has none of that kind). Falls back to bytes if there are none. |
 | duplex | 1.5% | 1 Duplex chip |
 | cron | 1.5% | 1 cron job |
@@ -640,7 +640,7 @@ row of `portWidth(c)` cells (§4). By Footprint, at the default
 ### Chip stacks
 
 ```
-chipCount(r)          = ceil(r / 4) + (1 with 20% chance)      model chips: Device, Port technology
+chipCount(r)          = ceil(r / 4) + (1 with 20% chance)      model chips: Device, Comm Port Technology
 fork(), duplex, cron  = always 1 in an ordinary bit-rock
 ```
 
@@ -676,7 +676,7 @@ bit-rocks can be harder than the port. An encrypted bit-rock holds its chips and
 together: breaking it leaves one item, and stepping onto it picks up both.
 
 The chip is picked from `localChipPool`: each producing Device's chip twice, fork() once,
-and each Port technology chip once (`LOOT.localChipWeights`). That makes a Device chip twice as
+and each Comm Port Technology chip once (`LOOT.localChipWeights`). That makes a Device chip twice as
 likely as any one other chip. Bugs draw their chips from the same pool.
 
 ---
@@ -729,7 +729,7 @@ bufferCap(model, L)   = deviceRate(model, L) · 300 s
 
 ### Upgrade cost
 
-The same curve serves Device models, fork() and Network ports:
+The same curve serves Device models, fork() and Comm ports:
 
 ```
 chipsToUpgrade(L) = ceil(2 · 1.5^(L−1))       chips to go from Level L to L+1
@@ -784,34 +784,83 @@ The CPU rolls so far give the 4004 on C1, the Z80 on C2, the 80386 on C3 and the
 
 ---
 
-## 8. Network ports
+## 8. Comm ports
 
-Source: [`network.ts`](../packages/shared/src/network.ts).
+Source: [`commPort.ts`](../packages/shared/src/commPort.ts).
 
-### Port capacity
+A Comm port has a Level and a Comm Port Technology, whose tier `T` is its 0-based place on the
+technology table below. The two set its Comm port capacity and its Bandwidth:
 
 ```
-portCapacity(L) = floor(L / 2) + 1        dwarves through the port at the same time
+commPortCapacity(L, T)  = floor((L + T + 2) / COMM_PORT.capacityDivisor)      dwarves through at once
+commPortBandwidth(L, T) = floor((T + 1) · COMM_PORT.bandwidthGrowth^(L − 1))   highest dwarf Level it passes
 ```
 
-A dwarf that comes back up through the Entry (with duplex) frees its place.
+A dwarf passes only if its Level ≤ the Bandwidth and fewer than the capacity are through. A dwarf
+that comes back up through the Entry (with duplex) frees its place.
 
-<!-- port-capacity -->
-| Port Level | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Port capacity | 1 | 2 | 2 | 3 | 3 | 4 | 5 | 6 |
+<!-- comm-port -->
+| Constant (`COMM_PORT`) | Value | Meaning |
+| --- | --- | --- |
+| `capacityDivisor` | 2 | Comm port capacity is (Level + tier + 2) over this, rounded down |
+| `bandwidthGrowth` | 1.25 | Bandwidth multiplier per port Level |
 
-### Technology
+### Comm port capacity
 
-<!-- port-techs -->
-| # | Technology | Highest dwarf it carries | Speed label |
+<!-- comm-port-capacity -->
+| Tier | Technology | L1 | L2 | L3 | L4 | L5 | L6 | L8 | L10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 300 bps Serial Port | 1 | 2 | 2 | 3 | 3 | 4 | 5 | 6 |
+| 1 | 1200 bps Serial Port | 2 | 2 | 3 | 3 | 4 | 4 | 5 | 6 |
+| 2 | 2400 bps Serial Port | 2 | 3 | 3 | 4 | 4 | 5 | 6 | 7 |
+| 3 | 9600 bps Serial Port | 3 | 3 | 4 | 4 | 5 | 5 | 6 | 7 |
+| 4 | 19.2 kbps Serial Port | 3 | 4 | 4 | 5 | 5 | 6 | 7 | 8 |
+| 5 | 38.4 kbps Serial Port | 4 | 4 | 5 | 5 | 6 | 6 | 7 | 8 |
+| 6 | 57.6 kbps Serial Port | 4 | 5 | 5 | 6 | 6 | 7 | 8 | 9 |
+| 7 | 115.2 kbps Serial Port | 5 | 5 | 6 | 6 | 7 | 7 | 8 | 9 |
+| 8 | 1 Mb Ethernet | 5 | 6 | 6 | 7 | 7 | 8 | 9 | 10 |
+| 9 | 2 Mb Token Ring | 6 | 6 | 7 | 7 | 8 | 8 | 9 | 10 |
+| 10 | 10BASE-T Ethernet | 6 | 7 | 7 | 8 | 8 | 9 | 10 | 11 |
+| 11 | Fast Ethernet | 7 | 7 | 8 | 8 | 9 | 9 | 10 | 11 |
+| 12 | Gigabit Ethernet | 7 | 8 | 8 | 9 | 9 | 10 | 11 | 12 |
+
+### Bandwidth
+
+<!-- comm-port-bandwidth -->
+| Tier | Technology | L1 | L2 | L3 | L4 | L5 | L6 | L8 | L10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 300 bps Serial Port | 1 | 1 | 1 | 1 | 2 | 3 | 4 | 7 |
+| 1 | 1200 bps Serial Port | 2 | 2 | 3 | 3 | 4 | 6 | 9 | 14 |
+| 2 | 2400 bps Serial Port | 3 | 3 | 4 | 5 | 7 | 9 | 14 | 22 |
+| 3 | 9600 bps Serial Port | 4 | 5 | 6 | 7 | 9 | 12 | 19 | 29 |
+| 4 | 19.2 kbps Serial Port | 5 | 6 | 7 | 9 | 12 | 15 | 23 | 37 |
+| 5 | 38.4 kbps Serial Port | 6 | 7 | 9 | 11 | 14 | 18 | 28 | 44 |
+| 6 | 57.6 kbps Serial Port | 7 | 8 | 10 | 13 | 17 | 21 | 33 | 52 |
+| 7 | 115.2 kbps Serial Port | 8 | 10 | 12 | 15 | 19 | 24 | 38 | 59 |
+| 8 | 1 Mb Ethernet | 9 | 11 | 14 | 17 | 21 | 27 | 42 | 67 |
+| 9 | 2 Mb Token Ring | 10 | 12 | 15 | 19 | 24 | 30 | 47 | 74 |
+| 10 | 10BASE-T Ethernet | 11 | 13 | 17 | 21 | 26 | 33 | 52 | 81 |
+| 11 | Fast Ethernet | 12 | 15 | 18 | 23 | 29 | 36 | 57 | 89 |
+| 12 | Gigabit Ethernet | 13 | 16 | 20 | 25 | 31 | 39 | 61 | 96 |
+
+### Comm Port Technologies
+
+<!-- comm-port-techs -->
+| Tier | Technology | Speed | Chip id |
 | --- | --- | --- | --- |
-| 0 | Serial Port | L4 | 300 baud → 115.2 kbps across Levels 1–8 |
-| 1 | 1 Mb Ethernet | L5 | 1 Mbps |
-| 2 | 2 Mb Token Ring | L6 | 2 Mbps |
-| 3 | 10BASE-T Ethernet | L7 | 10 Mbps |
-| 4 | Fast Ethernet | L8 | 100 Mbps |
-| 5 | Gigabit Ethernet | L9 | 1 Gbps |
+| 0 | 300 bps Serial Port | 300 bps | `comm:serial-300` |
+| 1 | 1200 bps Serial Port | 1200 bps | `comm:serial-1200` |
+| 2 | 2400 bps Serial Port | 2400 bps | `comm:serial-2400` |
+| 3 | 9600 bps Serial Port | 9600 bps | `comm:serial-9600` |
+| 4 | 19.2 kbps Serial Port | 19.2 kbps | `comm:serial-19200` |
+| 5 | 38.4 kbps Serial Port | 38.4 kbps | `comm:serial-38400` |
+| 6 | 57.6 kbps Serial Port | 57.6 kbps | `comm:serial-57600` |
+| 7 | 115.2 kbps Serial Port | 115.2 kbps | `comm:serial-115200` |
+| 8 | 1 Mb Ethernet | 1 Mbps | `comm:ethernet-1m` |
+| 9 | 2 Mb Token Ring | 2 Mbps | `comm:token-ring-2m` |
+| 10 | 10BASE-T Ethernet | 10 Mbps | `comm:ethernet-10m` |
+| 11 | Fast Ethernet | 100 Mbps | `comm:fast-ethernet` |
+| 12 | Gigabit Ethernet | 1 Gbps | `comm:gigabit` |
 
 ```
 new port         = technology startTech(c), Level 1, no duplex
@@ -820,15 +869,16 @@ rewire           = chipsToUpgrade(1) = 2 chips of the next technology; the port 
 duplex           = 1 Duplex chip, once per port
 ```
 
-The speed label is cosmetic.
+The speed is cosmetic. "Tier" is for formulas and code only: the game never shows it.
 
 ---
 
 ## 9. Sneakernet
 
 ```
-kept:  bytes, chips, every model's Level (Devices, fork(), Port technologies)
-reset: dwarves → one L1 dwarf;  fork() purchase count n → 0;  the old Computer's Mines are gone
+kept:  bytes, chips, every Device model's Level (Devices, fork())
+reset: dwarves → one L1 dwarf;  fork() purchase count n → 0;  the old Computer's Mines are gone,
+       and their Comm ports with them (a Comm port's Level belongs to that port)
 ```
 
 The next Computer's Rock curve starts at the handover median (§4), and its hardware follows §7.
@@ -940,8 +990,8 @@ decisions. Change the tuning in `packages/shared`, then update this page.
    minutes of a Device's output early on.
 3. **Merging gains a little digging power.** Two L1 dwarves strike 12 B/s together, while the L2
    they merge into strikes 12.6 B/s (×1.05 per merge). Merging is never a loss, and it also pays
-   through per-rock speed, fewer bodies to pass through low-capacity ports, and getting under the
-   technology cap. Raising fork()'s Level adds to that, because a fork() dwarf costs the same at
+   through per-rock speed, fewer bodies to pass through low-capacity Comm ports, and getting under a
+   Comm port's Bandwidth. Raising fork()'s Level adds to that, because a fork() dwarf costs the same at
    any Level.
 4. **Upgrades return the same on every Level.** Each Device Level costs ×1.5 more chips and gives
    ×1.5 more output. A newer model doubles base output for every tier it climbs. DRAM climbs a
@@ -950,10 +1000,13 @@ decisions. Change the tuning in `packages/shared`, then update this page.
    depth 17 (C3 #5), and storage hits 1 GB at depth 24 (C3 #12). The ladders need more models,
    or the pace needs to slow down.
 6. **Bug chips scale with Level, up to Level 9.** A Bug pays `ceil(B/2 + 1)` chips, from 2 at
-   Level 1 to 6 at Level 9, for that Mine's own Devices, fork() or Port technologies. Bugs stop at
+   Level 1 to 6 at Level 9, for that Mine's own Devices, fork() or Comm Port Technologies. Bugs stop at
    Level 9 while the Rock curve keeps climbing, so deep Mines' Bugs pay the same 6 chips.
-7. **Serial carries only up to L4.** C1 starts on Serial, so an L5 dwarf can't leave a C1 Mine
-   until that port is rewired to Ethernet.
+7. **The first Comm port is tight.** C1 starts on 300 bps Serial, whose Bandwidth at Level 1 is
+   L1, with room for 1 dwarf: it passes an L2 dwarf only from Level 5 (17 chips of upgrades), or
+   after a rewire to 1200 bps (2 chips), which passes L2 at Level 1. Each tier adds 1 to the
+   Bandwidth at Level 1 and half a dwarf of capacity, so rewiring soon beats upgrading early on,
+   while Levels compound ×1.25 and win deeper in.
 
 ---
 

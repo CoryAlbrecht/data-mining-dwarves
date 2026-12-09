@@ -1,12 +1,12 @@
 import { rockSize } from './digging.ts';
-import { portTechAt, type PortTechId } from './network.ts';
+import { commPortTechAt, type CommPortTechId } from './commPort.ts';
 import { overridesHash, tunable } from './tunables.ts';
 
 /**
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 13;
+export const GENERATOR_VERSION = 14;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -66,7 +66,7 @@ export const LAYOUT = tunable('LAYOUT', {
   /** Chance the first producing Device goes on the left wall (they alternate from there). */
   firstSideLeftChance: 0.5,
   /**
-   * A multi-rock (buried Device or Network/USB port) holds this share of the bytes its Footprint's
+   * A multi-rock (buried Device or Comm/USB port) holds this share of the bytes its Footprint's
    * cells would as separate bit-rocks of its Level.
    */
   multiRock: 0.75,
@@ -95,19 +95,19 @@ export function buriedDeviceSize(level: number, w: number, h: number): number {
   return multiRockShare(rockSize(level), w * h);
 }
 
-/** Size of a Network/USB port `width` cells wide at rock Level `level`. */
+/** Size of a Comm/USB port `width` cells wide at rock Level `level`. */
 export function portSize(level: number, width: number): number {
   return multiRockShare(rockSize(level), width);
 }
 
-/** Width of the Network/USB port's stretch of top Wall: 2 on computer 1, 3 on 2, then 4. */
+/** Width of the Comm/USB port's stretch of top Wall: 2 on computer 1, 3 on 2, then 4. */
 export function portWidth(computer: number): number {
   return Math.min(4, 2 + computer);
 }
 
 /** Technology a new Mine's port starts at: one further along per Computer. */
-export function startTech(computer: number): PortTechId {
-  return portTechAt(computer);
+export function startTech(computer: number): CommPortTechId {
+  return commPortTechAt(computer);
 }
 
 /** Device footprint grows by Computer: 2×2, then 2×3, then 3×3. */

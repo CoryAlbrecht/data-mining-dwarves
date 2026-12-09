@@ -470,7 +470,7 @@ function dig(lvl: LevelState, target: number, amount: number): number {
       const reward = payMultiRock(lvl, port.level, port.width, { wall: 'top', x: portLevelColumn(port, width) });
       const paid = `+${formatBytes(reward)}`;
       if (port.kind === 'port') {
-        say(`Broke through to the network port! ${paid} Walk a dwarf up into it to reach the next Mine.`);
+        say(`Broke through to the Comm port! ${paid} Walk a dwarf up into it to reach the next Mine.`);
         void loadLevel(lvl.def.depth + 1);
       } else {
         say(`Broke through to a USB port! ${paid} A dwarf standing under it can take the sneakernet to a new computer.`);
@@ -510,7 +510,7 @@ function dig(lvl: LevelState, target: number, amount: number): number {
 }
 
 /**
- * Pay for uncovering a multi-rock (DESIGN.md "Devices in the Mine", "Network port and the Chain") of Level `level` and `cells`
+ * Pay for uncovering a multi-rock (DESIGN.md "Devices in the Mine", "Comm port and the Chain") of Level `level` and `cells`
  * cells in `lvl`: its multiRockReward goes straight into the bytes, with no chips, and a Floater
  * shows it on `cell`, the multi-rock's Level cell. Returns the bytes paid.
  */

@@ -112,8 +112,8 @@ describe('assertKnownOverrides', () => {
     expect(() => assertKnownOverrides({ DMD_LADDERS__CPU__MODELS: '[]' })).toThrow('names no tunable');
   });
 
-  it('leaves the Port technologies and the fork() footprint fixed', () => {
-    expect(() => assertKnownOverrides({ DMD_PORT_TECHS__MAX_DWARF_LEVEL: '9' })).toThrow('names no tunable');
+  it('leaves the Comm Port Technologies and the fork() footprint fixed', () => {
+    expect(() => assertKnownOverrides({ DMD_COMM_PORT_TECHS__SPEED: '9' })).toThrow('names no tunable');
     expect(() => assertKnownOverrides({ DMD_FORK_FOOTPRINT__W: '3' })).toThrow('names no tunable');
   });
 

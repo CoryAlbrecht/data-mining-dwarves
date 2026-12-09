@@ -1,11 +1,11 @@
 import { hardwareFor, placeOf } from './computers.ts';
 import { FORGE_ID } from './devices.ts';
 import { BELL_HALF, multiRockShare, startTech } from './layout.ts';
-import { nextPortTech } from './network.ts';
+import { nextCommPortTech } from './commPort.ts';
 import { tunable } from './tunables.ts';
 
 /**
- * What a bit-rock holds when it breaks. A model chip (a Device or Port technology) comes as a
+ * What a bit-rock holds when it breaks. A model chip (a Device or Comm Port Technology) comes as a
  * small stack that grows with the rock's Level; fork(), duplex and cron chips come singly.
  */
 export const LOOT = tunable('LOOT', {
@@ -26,9 +26,9 @@ export const LOOT = tunable('LOOT', {
   encrypted: { perMine: 8, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
   /**
    * How often each chip appears in an encrypted bit-rock's or a Bug's chip: every producing
-   * Device's chip this many times, fork() and each Port technology chip once each.
+   * Device's chip this many times, fork() and each Comm Port Technology chip once each.
    */
-  localChipWeights: { device: 2, fork: 1, portTech: 1 },
+  localChipWeights: { device: 2, fork: 1, commPortTech: 1 },
   /**
    * Each Mine hides from min to max fork() chips, one each in ordinary bit-rocks picked at random.
    * Encrypted bit-rocks and Bugs can hold more (localChipWeights.fork).
@@ -36,7 +36,7 @@ export const LOOT = tunable('LOOT', {
   forkChips: { min: 2, max: 4 },
   /** "Other" chips go at most this many ladder tiers above this Mine's model of the same kind. */
   otherTierWindow: 4,
-  /** The next Port technology's chips drop from this depth on. */
+  /** The next Comm Port Technology's chips drop from this depth on. */
   nextTechFromDepth: 2,
   /**
    * Share of ordinary bit-rocks holding each kind of loot (adds up to 1). Chips for this Mine's
@@ -47,8 +47,8 @@ export const LOOT = tunable('LOOT', {
     bytes: 0.58,
     /** Chips for this Mine's producing Devices (CPU, DRAM, storage, VRAM), picked evenly. */
     device: 0.24,
-    /** Chips for this Mine's Port technologies, picked evenly. */
-    portTech: 0.06,
+    /** Chips for this Mine's Comm Port Technologies, picked evenly. */
+    commPortTech: 0.06,
     /** Chips for models that aren't in this Mine. */
     other: 0.09,
     duplex: 0.015,
@@ -73,7 +73,7 @@ export function byteLoot(level: number, depth: number): number {
 /**
  * Bytes paid for uncovering a multi-rock of `cells` cells at rock Level `level` in the Mine at
  * `depth`: `multiRock` of what its cells would pay as separate bytes bit-rocks. A buried Device
- * passes its Level and w·h; a Network/USB port its Level and width.
+ * passes its Level and w·h; a Comm/USB port its Level and width.
  */
 export function multiRockReward(level: number, cells: number, depth: number): number {
   return multiRockShare(byteLoot(level, depth), cells);
@@ -97,31 +97,31 @@ export function chipCount(level: number, roll: number): number {
  * by repetition (LOOT.localChipWeights).
  * Order matters: the generator picks from it with its seeded stream.
  */
-function localChipPool(deviceChips: readonly string[], forkChip: string, portTechChips: readonly string[]): string[] {
+function localChipPool(deviceChips: readonly string[], forkChip: string, commPortTechChips: readonly string[]): string[] {
   const w = LOOT.localChipWeights;
   const repeat = (xs: readonly string[], n: number) => Array.from({ length: n }, () => xs).flat();
-  return [...repeat(deviceChips, w.device), ...repeat([forkChip], w.fork), ...repeat(portTechChips, w.portTech)];
+  return [...repeat(deviceChips, w.device), ...repeat([forkChip], w.fork), ...repeat(commPortTechChips, w.commPortTech)];
 }
 
 /**
- * The Port technology chips worth finding in the Mine at `depth`: its Computer's starting
+ * The Comm Port Technology chips worth finding in the Mine at `depth`: its Computer's starting
  * technology, and the next one too from LOOT.nextTechFromDepth.
  * Order matters: the generator picks from it with its seeded stream.
  */
-export function portTechChipsFor(depth: number): string[] {
+export function commPortTechChipsFor(depth: number): string[] {
   const tech = startTech(placeOf(depth).computer);
-  const next = nextPortTech(tech);
+  const next = nextCommPortTech(tech);
   return [tech, ...(next && depth >= LOOT.nextTechFromDepth ? [next.id] : [])];
 }
 
 /**
- * The local chip pool of the Mine at `depth`: its producing Devices' chips, fork() and its Port
- * technology chips (portTechChipsFor). The generator picks encrypted bit-rocks' and Bugs' chips
+ * The local chip pool of the Mine at `depth`: its producing Devices' chips, fork() and its Comm
+ * Port Technology chips (commPortTechChipsFor). The generator picks encrypted bit-rocks' and Bugs' chips
  * from it; a Bug migrated from a save made before Bugs carried a chip gets one picked from it
  * when it is defeated.
  */
 export function mineChipPool(depth: number): string[] {
-  return localChipPool(hardwareFor(depth).map((d) => d.id), FORGE_ID, portTechChipsFor(depth));
+  return localChipPool(hardwareFor(depth).map((d) => d.id), FORGE_ID, commPortTechChipsFor(depth));
 }
 
 /**

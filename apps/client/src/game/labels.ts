@@ -1,4 +1,14 @@
-import { dwarfPrice, getDeviceModel, portCapacity, portSpeed, portTech, type DeviceKind, type PortState, type PortTechId } from '@dmd/shared';
+import {
+  commPortBandwidthOf,
+  commPortCapacityOf,
+  commPortTech,
+  dwarfPrice,
+  getDeviceModel,
+  type CommPortState,
+  type CommPortTechEntry,
+  type CommPortTechId,
+  type DeviceKind,
+} from '@dmd/shared';
 import { formatBytes } from './format.ts';
 
 /** Pads a list of cell labels with `empty` cells, or cuts it, to exactly `cells` entries. */
@@ -66,19 +76,27 @@ export function deviceLabels(model: string, cells: number, wallet: ForkWallet = 
   return padTo(out.map((t) => deviceLabel(t)), cells, noDeviceLabel);
 }
 
-/** Short Port technology names for the port's label cells, by technology id. */
-const PORT_TECH_SHORT: Record<PortTechId, string> = {
-  'net:serial': 'RS-232',
-  'net:ethernet-1m': '1Mb ETH',
-  'net:token-ring-2m': 'TOKEN',
-  'net:ethernet-10m': '10BASE-T',
-  'net:fast-ethernet': 'FAST ETH',
-  'net:gigabit': 'GbE',
+/** Short names of the Ethernet and Token Ring (LAN) Comm Port Technologies for the port's label cells. */
+const LAN_SHORT: Partial<Record<CommPortTechId, string>> = {
+  'comm:ethernet-1m': '1Mb ETH',
+  'comm:token-ring-2m': 'TOKEN',
+  'comm:ethernet-10m': '10BASE-T',
+  'comm:fast-ethernet': 'FAST ETH',
+  'comm:gigabit': 'GbE',
 };
 
 /**
+ * A Comm Port Technology's short name for the port's label cell, one string per line: a Serial
+ * technology shows `RS-232` over its bit rate (its speed), an Ethernet or Token Ring technology its short name.
+ */
+function techShortName(tech: CommPortTechEntry): string[] {
+  const short = LAN_SHORT[tech.id];
+  return short === undefined ? ['RS-232', tech.speed] : [short];
+}
+
+/**
  * One label cell of a dug-out port: its lines of text, top to bottom, and whether it's drawn big.
- * Port capacity and max Level cells are big; the technology name and speed are not.
+ * Comm port capacity and Bandwidth cells are big; the technology name and speed are not.
  */
 export interface PortLabel {
   lines: string[];
@@ -87,24 +105,24 @@ export interface PortLabel {
 
 /** A port label cell drawn small: the technology name, speed or `USB`. */
 export const smallLabel = (...lines: string[]): PortLabel => ({ lines, big: false });
-/** A port label cell drawn big: Port capacity and max Level. */
+/** A port label cell drawn big: Comm port capacity and Bandwidth. */
 export const bigLabel = (...lines: string[]): PortLabel => ({ lines, big: true });
 /** A port cell with no label text. */
 export const noLabel = (): PortLabel => smallLabel();
 
 /**
- * A dug-out Network port's label cells, left to right, by port width:
- * 2 → [tech, "in use/Port capacity" over "≤Lmax"]; 3 → [tech, "in use/Port capacity", "≤Lmax"];
- * 4 → [tech, speed, "in use/Port capacity", "≤Lmax"]. Port capacity and max Level are big.
+ * A dug-out Comm port's label cells, left to right, by port width:
+ * 2 → [tech, "in use/capacity" over "≤L<Bandwidth>"]; 3 → [tech, "in use/capacity", "≤L<Bandwidth>"];
+ * 4 → [tech, speed, "in use/capacity", "≤L<Bandwidth>"]. Capacity and Bandwidth are big.
  */
-export function portLabels(port: PortState, cells: number): PortLabel[] {
-  const tech = portTech(port.tech);
-  const name = smallLabel(PORT_TECH_SHORT[tech.id]);
-  const use = `${port.passed}/${portCapacity(port.level)}`;
-  const max = `≤L${tech.maxDwarfLevel}`;
+export function portLabels(port: CommPortState, cells: number): PortLabel[] {
+  const tech = commPortTech(port.tech);
+  const name = smallLabel(...techShortName(tech));
+  const use = `${port.passed}/${commPortCapacityOf(port)}`;
+  const bandwidth = `≤L${commPortBandwidthOf(port)}`;
   const out =
-    cells <= 2 ? [name, bigLabel(use, max)]
-    : cells === 3 ? [name, bigLabel(use), bigLabel(max)]
-    : [name, smallLabel(portSpeed(port)), bigLabel(use), bigLabel(max)];
+    cells <= 2 ? [name, bigLabel(use, bandwidth)]
+    : cells === 3 ? [name, bigLabel(use), bigLabel(bandwidth)]
+    : [name, smallLabel(tech.speed), bigLabel(use), bigLabel(bandwidth)];
   return padTo(out, cells, noLabel);
 }

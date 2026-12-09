@@ -28,10 +28,10 @@ import {
   encryptedChipCount,
   LOOT,
   mineChipPool,
-  portTechChipsFor,
+  commPortTechChipsFor,
   type LootKind,
 } from './loot.ts';
-import { CRON_CHIP, DUPLEX_CHIP } from './network.ts';
+import { CRON_CHIP, DUPLEX_CHIP } from './commPort.ts';
 import { mulberry32 } from './rng.ts';
 import type { Block, DeviceDef, DeviceRole, LevelDef, LevelGlyphs, LevelTheme, Loot, RockBlock } from './types.ts';
 
@@ -277,11 +277,11 @@ export function generateLevel(depth: number): LevelDef {
     }
   }
 
-  // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Port
-  // technology chips. Encrypted bit-rocks and Bugs draw from them (mineChipPool), a producing
-  // Device's chip twice as likely as fork() or a Port technology chip.
+  // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Comm Port
+  // Technology chips. Encrypted bit-rocks and Bugs draw from them (mineChipPool), a producing
+  // Device's chip twice as likely as fork() or a Comm Port Technology chip.
   const deviceIds = hardware.map((d) => d.id);
-  const portTechChips = portTechChipsFor(depth);
+  const commPortTechChips = commPortTechChipsFor(depth);
   const localChips = mineChipPool(depth);
 
   // 5. Encrypted bit-rocks (the treasure chests): Levels from the Encrypted curve, hardest first,
@@ -332,7 +332,7 @@ export function generateLevel(depth: number): LevelDef {
   const rockLoot = (level: number): Loot => {
     const kind = lootKind(rand());
     if (kind === 'device') return modelChips(pick(deviceIds), level);
-    if (kind === 'portTech') return modelChips(pick(portTechChips), level);
+    if (kind === 'commPortTech') return modelChips(pick(commPortTechChips), level);
     if (kind === 'other' && otherChips.length) return modelChips(pick(otherChips), level);
     if (kind === 'duplex') return { kind: 'chip', chip: DUPLEX_CHIP, count: 1 };
     if (kind === 'cron') return { kind: 'chip', chip: CRON_CHIP, count: 1 };

@@ -17,9 +17,10 @@ import {
   mineChipPool,
   neighbor,
   neighbors,
-  nextPortTech,
-  portCapacity,
-  portTech,
+  nextCommPortTech,
+  commPortBandwidthOf,
+  commPortCapacityOf,
+  commPortTech,
   type Block,
   type BugAttack,
   type BugBlock,
@@ -336,7 +337,7 @@ export function walkTo(id: number, depth: number, dest: number) {
   const lvl = levelAt(depth);
   if (!d || !lvl) return;
   if (d.depth !== depth) {
-    say('Dwarves can only walk around their own Mine. Use the network port to change Mines.');
+    say('Dwarves can only walk around their own Mine. Use the Comm port to change Mines.');
     return;
   }
   const { width, height } = lvl.def;
@@ -428,20 +429,21 @@ export function useAdjacentDevice(id: number) {
   say('Move next to a Device first.');
 }
 
-/** Through this Mine's open network port to just inside the next Mine's Entry. */
+/** Through this Mine's open Comm port to just inside the next Mine's Entry. */
 function travelDown(id: number): boolean {
   const d = getDwarf(id)!;
   const lvl = levelAt(d.depth)!;
   const port = lvl.port.value;
-  const tech = portTech(port.tech);
-  if (d.level > tech.maxDwarfLevel) {
+  const bandwidth = commPortBandwidthOf(port);
+  const capacity = commPortCapacityOf(port);
+  if (d.level > bandwidth) {
     updateDwarf(id, STOP);
-    say(`${tech.name} can't carry an L${d.level} dwarf (max L${tech.maxDwarfLevel}).`);
+    say(`Not enough Bandwidth: this ${commPortTech(port.tech).name} passes dwarves up to L${bandwidth}, not L${d.level}. Upgrade it.`);
     return false;
   }
-  if (port.passed >= portCapacity(port.level)) {
+  if (port.passed >= capacity) {
     updateDwarf(id, STOP);
-    say(`The port is full (${port.passed}/${portCapacity(port.level)} dwarves through). Upgrade it for more.`);
+    say(`The port is full (${port.passed}/${capacity} dwarves through). Upgrade it for more.`);
     return false;
   }
   const next = levelAt(d.depth + 1);
@@ -461,7 +463,7 @@ function travelDown(id: number): boolean {
     updateDwarf(id, { depth: next.def.depth, pos: arrive, target: null, ...STOP });
     lvl.port.value = { ...port, passed: port.passed + 1 };
   });
-  say(`Connected to Mine ${next.def.depth}! (${port.passed + 1}/${portCapacity(port.level)} through)`);
+  say(`Connected to Mine ${next.def.depth}! (${port.passed + 1}/${capacity} through)`);
   return true;
 }
 
@@ -522,7 +524,7 @@ function defeatBug(lvl: LevelState, cell: number, level: number): { chips: numbe
 }
 
 /**
- * Dwarf `id` loses a Level. At Level 1 it crashes instead: it is removed, its Network-port place
+ * Dwarf `id` loses a Level. At Level 1 it crashes instead: it is removed, its Comm-port place
  * is freed and it is no longer selected. If it was the last dwarf anywhere, a free L1 dwarf boots
  * up at the Entry of the Computer's first Mine. Returns what to add to the status message.
  */
@@ -613,7 +615,7 @@ export function tapCell(depth: number, i: number) {
   if (b.kind === 'rock') say('Move a dwarf next to it (or drag one onto it) to mine it.');
 }
 
-/** Tap the Network or USB port's stretch of Wall: open its dialog. */
+/** Tap the Comm or USB port's stretch of Wall: open its dialog. */
 export function tapExit(depth: number) {
   dialogSubject.value = { kind: 'port', depth };
 }
@@ -701,27 +703,29 @@ export function buyDwarf(depth: number) {
   say(`fork() spawned an L${level} dwarf.`);
 }
 
-// ── Network port upgrades ─────────────────────────────────────────────────────
-export function upgradePort(depth: number) {
+// ── Comm port upgrades ─────────────────────────────────────────────────────
+export function upgradeCommPort(depth: number) {
   const lvl = levelAt(depth);
   if (!lvl) return;
   const port = lvl.port.value;
-  const tech = portTech(port.tech);
+  const tech = commPortTech(port.tech);
   if (!spendChips(tech.id, chipsToUpgrade(port.level))) return;
-  lvl.port.value = { ...port, level: port.level + 1 };
-  say(`${tech.name} upgraded to Level ${port.level + 1}.`);
+  const upgraded = { ...port, level: port.level + 1 };
+  lvl.port.value = upgraded;
+  say(`${tech.name} upgraded to Level ${upgraded.level}: Bandwidth L${commPortBandwidthOf(upgraded)}, room for ${commPortCapacityOf(upgraded)}.`);
 }
 
-/** Switch to the next Port technology. Carries bigger dwarves, but drops back to Level 1. */
-export function upgradePortTech(depth: number) {
+/** Switch to the next Comm Port Technology, which drops the port back to Level 1. */
+export function rewireCommPort(depth: number) {
   const lvl = levelAt(depth);
   if (!lvl) return;
   const port = lvl.port.value;
-  const next = nextPortTech(port.tech);
+  const next = nextCommPortTech(port.tech);
   if (!next) return;
   if (!spendChips(next.id, chipsToUpgrade(1))) return;
-  lvl.port.value = { ...port, tech: next.id, level: 1 };
-  say(`Rewired for ${next.name}! It carries up to L${next.maxDwarfLevel} dwarves, but it's back to Level 1.`);
+  const rewired = { ...port, tech: next.id, level: 1 };
+  lvl.port.value = rewired;
+  say(`Rewired for ${next.name}! Back to Level 1: Bandwidth L${commPortBandwidthOf(rewired)}, room for ${commPortCapacityOf(rewired)}.`);
 }
 
 export function installDuplex(depth: number) {

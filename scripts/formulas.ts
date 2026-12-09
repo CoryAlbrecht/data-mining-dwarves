@@ -40,10 +40,12 @@ import {
   LOOT,
   MINE_HEIGHT,
   PACE_SIM,
-  PORT_TECHS,
+  COMM_PORT_TECHS,
   PART_PACE,
   placeOf,
-  portCapacity,
+  COMM_PORT,
+  commPortBandwidth,
+  commPortCapacity,
   ROCK_CURVE,
   rockLevelCounts,
   rockMedian,
@@ -257,8 +259,8 @@ export function tables(): Table[] {
         ['bytes', pct(s.bytes), '`byteLoot` below'],
         ['device', pct(s.device), "One of this Mine's producing Devices, evenly"],
         [
-          'portTech',
-          pct(s.portTech),
+          'commPortTech',
+          pct(s.commPortTech),
           `This Mine's start technology or the next one (the next only from depth ${LOOT.nextTechFromDepth}), evenly`,
         ],
         [
@@ -383,22 +385,27 @@ export function tables(): Table[] {
     ),
   );
 
-  // ── 8. Network ──
-  add('port-capacity', wide('Port Level', [1, 2, 3, 4, 5, 6, 8, 10], String, [['Port capacity', portCapacity]]));
-  add(
-    'port-techs',
+  // ── 8. Comm ports ──
+  const commLevels = [1, 2, 3, 4, 5, 6, 8, 10];
+  /** One row per Comm Port Technology, one column per port Level in commLevels. */
+  const byTier = (f: (level: number, tier: number) => number) =>
     table(
-      ['#', 'Technology', 'Highest dwarf it carries', 'Speed label'],
-      PORT_TECHS.map((tech, i) => [
-        i,
-        tech.name,
-        `L${tech.maxDwarfLevel}`,
-        tech.speeds.length > 1
-          ? `${tech.speeds[0]} → ${tech.speeds.at(-1)} across Levels 1–${tech.speeds.length}`
-          : tech.speeds[0]!,
-      ]),
+      ['Tier', 'Technology', ...commLevels.map((l) => `L${l}`)],
+      COMM_PORT_TECHS.map((tech, tier) => [tier, tech.name, ...commLevels.map((l) => f(l, tier))]),
+    );
+  add(
+    'comm-port',
+    table(
+      ['Constant (`COMM_PORT`)', 'Value', 'Meaning'],
+      [
+        ['`capacityDivisor`', COMM_PORT.capacityDivisor, 'Comm port capacity is (Level + tier + 2) over this, rounded down'],
+        ['`bandwidthGrowth`', COMM_PORT.bandwidthGrowth, 'Bandwidth multiplier per port Level'],
+      ],
     ),
   );
+  add('comm-port-capacity', byTier(commPortCapacity));
+  add('comm-port-bandwidth', byTier(commPortBandwidth));
+  add('comm-port-techs', table(['Tier', 'Technology', 'Speed', 'Chip id'], COMM_PORT_TECHS.map((t, tier) => [tier, t.name, t.speed, `\`${t.id}\``])));
 
   // ── 10. Time ──
   add(

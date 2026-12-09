@@ -172,9 +172,9 @@ describe('bit-rock loot', () => {
   });
 });
 
-/** The chips worth finding in a Mine: its producing Devices, fork() and its Port technologies. */
+/** The chips worth finding in a Mine: its producing Devices, fork() and its Comm Port Technologies. */
 const localChip = (lvl: LevelDef, chip: string) =>
-  lvl.devices.some((d) => d.model === chip) || chip.startsWith('net:') || chip === 'fork';
+  lvl.devices.some((d) => d.model === chip) || chip.startsWith('comm:') || chip === 'fork';
 
 describe('encrypted bit-rocks', () => {
   it('puts 8 in each Mine, harder ones higher up', async () => {

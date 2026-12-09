@@ -1,7 +1,7 @@
 import type { BugId } from './bugs.ts';
 
 /**
- * What breaking a bit-rock gives you. `chip` is any chip id (device model, Port technology, special).
+ * What breaking a bit-rock gives you. `chip` is any chip id (device model, Comm Port Technology, special).
  * An encrypted bit-rock's chip stack comes with `bytes` as well.
  */
 export type Loot = { kind: 'bytes'; amount: number } | { kind: 'chip'; chip: string; count: number; bytes?: number };

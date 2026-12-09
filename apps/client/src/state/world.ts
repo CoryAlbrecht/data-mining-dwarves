@@ -19,7 +19,7 @@ import {
   type Block,
   type DeviceDef,
   type LevelDef,
-  type PortState,
+  type CommPortState,
 } from '@dmd/shared';
 
 /** Target value meaning "the port in the top Wall" rather than a cell. */
@@ -61,7 +61,7 @@ export interface LevelState {
   buffers: Signal<number[]>;
   /** Device ids with a cron job (they collect their own bytes). */
   automated: Signal<number[]>;
-  port: Signal<PortState>;
+  port: Signal<CommPortState>;
   /** Cells next to a hole or item: the ones a dwarf could be standing beside. */
   exposed: ReadonlySignal<Set<number>>;
 }
@@ -79,7 +79,7 @@ export interface SavedLevel {
   exit: DigState;
   buffers: number[];
   automated: number[];
-  port: PortState;
+  port: CommPortState;
 }
 
 /** A Mine's state since it was generated: everything a SavedLevel holds besides its LevelDef. */
