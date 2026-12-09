@@ -123,7 +123,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - Devices are mounted **flush against the left and right sides**, alternating, and stay out of the
   top row and the bottom 2 rows.
 - **Footprint** grows by Computer: 2×2, then 2×3, then 3×3.
-- **fork()** is a 2×2 in a bottom corner. It's **uncovered and usable from the start**. New dwarves
+- **fork()** is a 2×2 in a bottom corner. It's **uncovered and usable from the start**. *Changing
+  (#207, ADR 0008): there will be one fork(), in the deepest Mine a dwarf has reached.* New dwarves
   appear on the free cell nearest the Entry; if there's none, the purchase is refused before you
   pay.
 - A buried Device is one mass. Any dwarf next to any of its cells digs it, and it's uncovered all
@@ -163,7 +164,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 
 ## Look
 
-- **Themes are skins only** and never change the rules.
+- **Themes are skins only** and never change the rules. *Changing (#208): a Theme will also pick
+  its Mines' Device ladders and tiers; its look still changes no rule.*
 - On the green CRT, **everything inside the Mine is phosphor green**, with only brightness varying.
 - **No emoji** for now; any other character in the Basic Multilingual Plane is fine.
 - Dwarves **dance** through the Theme's glyph frames while mining. The **selected dwarf blinks**
@@ -308,7 +310,7 @@ different rates**, the way real hardware did (`packages/shared/src/computers.ts`
 
 Each model keeps its **Level across the whole game**, so chips for a 4004 found anywhere upgrade
 every 4004 **(assumption: Levels are per model, like cards)**. *Changing (#207, ADR 0008): a
-Level will belong to one Device in its Mine.*
+Level will belong to one Device in its Mine, and a Mine can start a Device above Level 1.*
 
 | Kind | Role |
 |---|---|

@@ -20,5 +20,5 @@ run its own.
 ## Consequences
 
 - Any edit to a file the game uses changes the Mine identity, so cached Mines no longer match.
-- An Install's Theme CSS and fonts run in every player's page. They are trusted like the rest
+- An Install's Theme CSS and fonts apply in every player's page. They are trusted like the rest
   of the Install's config, and the strict same-origin CSP (ADR 0004) still applies.
