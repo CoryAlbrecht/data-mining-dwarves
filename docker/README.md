@@ -112,6 +112,12 @@ The game is a PWA, and browsers run its service worker (offline play, installing
 only over HTTPS, or on `localhost`. Anywhere else, serve it over HTTPS: either behind a proxy that
 terminates TLS, or from the container itself.
 
+A proxy that terminates TLS must send `X-Forwarded-Proto: https` to the container, overwriting
+(not passing through) any value the client sent. Without it the server takes the request for
+plain HTTP and leaves out `upgrade-insecure-requests` and HSTS, with no warning. Every response
+sends `Vary: X-Forwarded-Proto`, so a cache in front keeps the HTTP and HTTPS variants apart
+([ADR 0004](../docs/adr/0004-strict-same-origin-csp.md)).
+
 For the container to serve HTTPS, put a PEM certificate (chain) and its private key in
 `/config/tls/` (owned by the server's user, like the rest) and set both:
 

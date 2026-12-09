@@ -13,7 +13,27 @@ When the server is running with TLS (`TLS_CERT_FILE` / `TLS_KEY_FILE`) or receiv
 request behind a reverse proxy (`X-Forwarded-Proto: https`), it also appends
 `upgrade-insecure-requests` (along with `Strict-Transport-Security`). Over plain HTTP (e.g. a
 container accessed via a LAN IP), those two are omitted so browsers do not upgrade subresources to
-`https://` and fail with `ERR_SSL_PROTOCOL_ERROR`.
+`https://` and fail with `ERR_SSL_PROTOCOL_ERROR`. Dropping HSTS there loses nothing: browsers
+ignore `Strict-Transport-Security` received over plain HTTP (RFC 6797 §8.1).
+
+### Behind a proxy: `X-Forwarded-Proto`
+
+Without TLS of its own, the server cannot see the scheme the browser used, so it reads it from
+`X-Forwarded-Proto`. That has three consequences:
+
+- **Every such response varies on it.** The CSP and HSTS headers of every response, API and
+  client files alike, depend on `X-Forwarded-Proto`, so every response sends
+  `Vary: X-Forwarded-Proto`, merged into any `Vary` it already carries. Without it, a shared cache
+  or CDN in front of the server could store one variant (hashed assets keep for a year) and serve
+  it for both schemes: the HTTPS variant would blank the page for plain-HTTP visitors, and the
+  HTTP variant would drop `upgrade-insecure-requests` and HSTS for HTTPS ones. With its own TLS
+  the server ignores the header, so it sends no such `Vary`.
+- **The proxy must send it.** A proxy that terminates TLS must send `X-Forwarded-Proto: https`,
+  overwriting any value the client sent, or HTTPS visitors silently lose
+  `upgrade-insecure-requests` and HSTS. README.md and docker/README.md say so.
+- **It is trusted from any client.** A client that sends `X-Forwarded-Proto` itself changes only
+  its own response: with `Vary` in place a shared cache keys the spoofed variant apart, so no
+  other visitor receives it.
 
 Everything the game loads comes from its own origin: scripts, styles, fonts, the service worker
 and the manifest. Nothing runs inline, and nothing comes from another origin. The policy can be
@@ -44,3 +64,9 @@ same change.
   reporting endpoint to collect reports.
 - **Allow `'unsafe-inline'` styles to be safe**: rejected. Nothing needs it today, and allowing it
   in advance would hide the first thing that does.
+- **Trust `X-Forwarded-Proto` only from configured proxies** (a `TRUST_PROXY` opt-in): rejected.
+  Every existing deployment behind a proxy would have to set it or lose HSTS and
+  `upgrade-insecure-requests`, and with `Vary` a spoofed header harms only the client that sent
+  it.
+- **Send HSTS and `upgrade-insecure-requests` on every response** (before #200): rejected. It
+  blanks the page for players on plain HTTP over a LAN address, and HSTS over HTTP does nothing.

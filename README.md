@@ -55,8 +55,11 @@ same-origin Content Security Policy
   NODE_ENV=production -- node apps/server/src/index.ts`.
 - **HTTPS is optional; compression is not its job.** The service worker needs HTTPS anywhere but
   `localhost`: set `TLS_CERT_FILE` and `TLS_KEY_FILE` for the server to serve it itself, or run it
-  behind a proxy or platform that terminates HTTPS. Either way, leave compressing responses to a
-  proxy or CDN.
+  behind a proxy or platform that terminates HTTPS. That proxy must send
+  `X-Forwarded-Proto: https`, overwriting any value the client sent, or HTTPS visitors lose
+  `upgrade-insecure-requests` and HSTS; responses vary on it
+  ([ADR 0004](docs/adr/0004-strict-same-origin-csp.md)). Either way, leave compressing responses
+  to a proxy or CDN.
 - **Tunables need a restart, not a rebuild.** A build holds no `DMD_*` overrides: the server reads
   them at startup and hands them to the game as `/dmd-env.js`, and patches the built service
   worker so that players already running the game get the new values as an Update
