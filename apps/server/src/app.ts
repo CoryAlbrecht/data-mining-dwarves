@@ -14,7 +14,9 @@ import { store } from './routes/store.ts';
  *
  * `upgrade-insecure-requests` (and HSTS) are added only when the server is running with TLS or
  * the request arrived over HTTPS (`X-Forwarded-Proto: https`), so plain HTTP over a LAN address
- * does not force browsers to upgrade subresources to `https://`.
+ * does not force browsers to upgrade subresources to `https://`. Without TLS of its own, every
+ * response therefore sends `Vary: X-Forwarded-Proto`, so a shared cache keeps the two variants
+ * apart (#202). Why the header is trusted from any client: ADR 0004.
  */
 export const CONTENT_SECURITY_POLICY = {
   defaultSrc: ["'self'"],
@@ -32,10 +34,27 @@ const HTTPS_CONTENT_SECURITY_POLICY = {
   upgradeInsecureRequests: [] as string[],
 };
 
-function isHttpsRequest(c: Context, serverTls: boolean): boolean {
-  if (serverTls) return true;
-  const proto = c.req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+/** The request header that says which scheme reached a TLS-terminating proxy. */
+const FORWARDED_PROTO = 'X-Forwarded-Proto';
+
+function isForwardedHttps(c: Context): boolean {
+  const proto = c.req.header(FORWARDED_PROTO)?.split(',')[0]?.trim().toLowerCase();
   return proto === 'https';
+}
+
+/**
+ * Adds `name` to the response's `Vary`, keeping the names already there; leaves a `Vary: *` or
+ * one that already names it (in any case) as it is.
+ */
+export function addVary(headers: Headers, name: string): void {
+  const current = headers.get('vary');
+  if (!current?.trim()) {
+    headers.set('Vary', name);
+    return;
+  }
+  const names = current.split(',').map((n) => n.trim().toLowerCase());
+  if (names.includes('*') || names.includes(name.toLowerCase())) return;
+  headers.set('Vary', `${current}, ${name}`);
 }
 
 /** The body of a 404 under `/api`: always JSON, never a page. */
@@ -55,7 +74,12 @@ export function createApp({ tls = false }: { tls?: boolean } = {}) {
   });
 
   return new Hono()
-    .use((c, next) => (isHttpsRequest(c, tls) ? httpsHeaders(c, next) : httpHeaders(c, next)))
+    .use(async (c, next) => {
+      // With its own TLS every request is HTTPS and X-Forwarded-Proto changes nothing.
+      if (tls) return httpsHeaders(c, next);
+      await (isForwardedHttps(c) ? httpsHeaders : httpHeaders)(c, next);
+      addVary(c.res.headers, FORWARDED_PROTO);
+    })
     .use(requestLog())
     .basePath('/api')
     // Docker's HEALTHCHECK calls this; `mineId` shows an operator which Mine identity this Install serves.

@@ -1,13 +1,18 @@
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { minePath } from '@dmd/shared';
-import { app, createApp } from './app.ts';
+import { addVary, app, createApp } from './app.ts';
 import { captureLogs } from './captureLogs.ts';
 
 // A throwaway route that throws, mounted before this file's first request (Hono builds its router
 // then). Each test file gets its own copy of the app, so the production app never carries it.
 app.route('/boom', new Hono().get('/', () => {
   throw new Error('cave-in at the bit face');
+}));
+// A throwaway route that already varies its response, to show the server merges into Vary.
+app.route('/varied', new Hono().get('/', (c) => {
+  c.header('Vary', 'Accept-Encoding');
+  return c.text('compressed, maybe');
 }));
 
 let logs: ReturnType<typeof captureLogs>;
@@ -22,6 +27,8 @@ const expectSecureHeaders = (res: Response, { https = false }: { https?: boolean
   expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
   expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+  // These headers hang on X-Forwarded-Proto, so a shared cache must key on it (#202).
+  expect(res.headers.get('vary')).toBe('X-Forwarded-Proto');
   const csp = res.headers.get('content-security-policy');
   if (https) {
     expect(csp).toContain('upgrade-insecure-requests');
@@ -65,11 +72,30 @@ describe('security headers', () => {
     expectSecureHeaders(res, { https: false });
   });
 
-  it('emits upgrade-insecure-requests and HSTS when the server has TLS enabled', async () => {
+  it('emits upgrade-insecure-requests and HSTS when the server has TLS enabled, with no Vary', async () => {
     const tlsApp = createApp({ tls: true });
-    const res = await tlsApp.request('/api/health');
+    for (const proto of [undefined, 'http']) {
+      const headers: Record<string, string> = proto ? { 'x-forwarded-proto': proto } : {};
+      const res = await tlsApp.request('/api/health', { headers });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('strict-transport-security')).toContain('max-age=');
+      expect(res.headers.get('content-security-policy')).toContain('upgrade-insecure-requests');
+      // With its own TLS the server ignores X-Forwarded-Proto, so nothing varies on it.
+      expect(res.headers.get('vary')).toBeNull();
+    }
+  });
+
+  it('honour a client-sent X-Forwarded-Proto: https, varying on it so a shared cache keys it apart', async () => {
+    const spoofed = await app.request('/api/health', { headers: { 'x-forwarded-proto': 'https' } });
+    expectSecureHeaders(spoofed, { https: true });
+    const plain = await app.request('/api/health');
+    expectSecureHeaders(plain);
+  });
+
+  it('merge X-Forwarded-Proto into a Vary the response already has', async () => {
+    const res = await app.request('/api/varied');
     expect(res.status).toBe(200);
-    expectSecureHeaders(res, { https: true });
+    expect(res.headers.get('vary')).toBe('Accept-Encoding, X-Forwarded-Proto');
   });
 
   it('leave CORS off: no Access-Control-* headers, even for a cross-origin preflight', async () => {
@@ -85,6 +111,22 @@ describe('security headers', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('immutable');
     expectSecureHeaders(res);
+  });
+});
+
+describe('addVary', () => {
+  it.each([
+    [null, 'X-Forwarded-Proto'],
+    ['', 'X-Forwarded-Proto'],
+    ['Accept-Encoding', 'Accept-Encoding, X-Forwarded-Proto'],
+    ['Accept-Encoding, Origin', 'Accept-Encoding, Origin, X-Forwarded-Proto'],
+    ['x-forwarded-proto', 'x-forwarded-proto'],
+    ['Origin, X-Forwarded-Proto', 'Origin, X-Forwarded-Proto'],
+    ['*', '*'],
+  ])('turns Vary %j into %j', (before, after) => {
+    const headers = new Headers(before === null ? {} : { Vary: before });
+    addVary(headers, 'X-Forwarded-Proto');
+    expect(headers.get('vary')).toBe(after);
   });
 });
 

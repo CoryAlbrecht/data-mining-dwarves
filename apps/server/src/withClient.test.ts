@@ -46,6 +46,7 @@ const expectHardened = (res: Response, { https = false }: { https?: boolean } = 
   expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
   expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+  expect(res.headers.get('vary')).toBe('X-Forwarded-Proto');
   if (https) {
     expect(res.headers.get('strict-transport-security')).toContain('max-age=');
   } else {
@@ -69,11 +70,14 @@ describe('withClient', () => {
     expect(res.headers.get('cache-control')).toBe('no-cache');
   });
 
-  it('emits upgrade-insecure-requests and HSTS on client responses when X-Forwarded-Proto is https', async () => {
-    const res = await server.request('/', { headers: { 'x-forwarded-proto': 'https' } });
-    expect(res.status).toBe(200);
-    expectHardened(res, { https: true });
-  });
+  it.each(['/', '/assets/index-BaQ6xA8W.js'])(
+    'emits upgrade-insecure-requests, HSTS and Vary on %s when X-Forwarded-Proto is https',
+    async (path) => {
+      const res = await server.request(path, { headers: { 'x-forwarded-proto': 'https' } });
+      expect(res.status).toBe(200);
+      expectHardened(res, { https: true });
+    },
+  );
 
   it.each([
     ['/assets/index-BaQ6xA8W.js', 'public, max-age=31536000, immutable'],
