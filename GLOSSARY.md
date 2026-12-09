@@ -24,7 +24,7 @@ The generator version plus a hash of any tunable overrides: what a Mine at a giv
 _Avoid_: Mine version (the version is only half of it)
 
 **Theme**:
-A skin for a LAN's Mines, named for a display of its era (VT-100, CGA, …): its font, Inks and glyphs, and which Device ladders and tiers its Mines draw from. Its look never changes the rules.
+A skin for a LAN's Mines, named for a display of its era (VT-100, CGA, …): its font, Inks and glyphs, and which Device ladders and tiers its Mines draw from. Its look never changes the rules; its choice of ladders and tiers does.
 _Avoid_: Style, level type
 
 **Ink**:
@@ -97,7 +97,7 @@ One kind of Device, such as the 4004 CPU or the 3½″ 1.44 MB Floppy. Its id is
 _Avoid_: Part, SKU
 
 **Device ladder**:
-An ordered set of Device models of one type (CPU, DRAM, storage, VRAM or coprocessor), or of Comm Port Technologies, by tier. Several models can share a tier, and many ladders can list the same model.
+An ordered set of Device models of one type (CPU, DRAM, storage or VRAM), or of Comm Port Technologies, by tier. Several models can share a tier, and many ladders can list the same model.
 _Avoid_: Tech tree, catalog
 
 **Buffer**:
@@ -109,7 +109,7 @@ The cell on a producing Device that the player taps to empty its Buffer into the
 _Avoid_: collect spot
 
 **fork()**:
-The Device that spawns new dwarves for bytes. There is only one: it travels with the dwarves to the deepest Mine they have reached.
+The Device that spawns new dwarves for bytes. There is only one, with a game-wide Level, and it travels with the dwarves to the deepest Mine they have reached.
 _Avoid_: Forge
 
 **Comm port**:
@@ -153,8 +153,8 @@ _Avoid_: Death, dying
 ## Progress
 
 **Level**:
-The rank of a dwarf, bit-rock, Device, Comm port or Bug. A Device's Level belongs to that one Device in its Mine, not to its Device model; fork()'s is game-wide. Never used for a Mine.
-_Avoid_: Tier (formulas and config files only, for a Device model's place in its Device ladder; never shown to the player)
+The rank of a dwarf, bit-rock, Device, Comm port or Bug, never of a Mine. A Device's Level belongs to that one Device in its Mine, not to its Device model.
+_Avoid_: Tier (formulas and config files only, for a Device model's or Comm Port Technology's place in its Device ladder; never shown to the player)
 
 **Dwarf**:
 A digger that stands on one cell, mines the cells next to it, and moves only when the player moves it.

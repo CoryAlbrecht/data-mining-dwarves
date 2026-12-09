@@ -307,8 +307,8 @@ different rates**, the way real hardware did (`packages/shared/src/computers.ts`
   but not back at the very start. Each part keeps a share of its progress (`PART_PACE`).
 
 Each model keeps its **Level across the whole game**, so chips for a 4004 found anywhere upgrade
-every 4004 **(assumption: Levels are per model, like cards)**. *Changing (#207, ADR 0008): a Level will
-belong to one Device in its Mine.*
+every 4004 **(assumption: Levels are per model, like cards)**. *Changing (#207, ADR 0008): a
+Level will belong to one Device in its Mine.*
 
 | Kind | Role |
 |---|---|
