@@ -898,7 +898,7 @@ The next Computer's Rock curve starts at the handover median (§4), and its hard
 | Floater on screen | 1.5 s | `FLOATER.seconds` in `packages/shared/src/floater.ts` |
 | Floater rise while on screen | 0.3 of a cell's height | `FLOATER.riseCells` in `packages/shared/src/floater.ts` |
 | Collect minimum | 0.5 B | `ECONOMY.minCollect` in `packages/shared/src/devices.ts` |
-| Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time) | `speedFromQuery` in `apps/client/src/state/simulation.ts`, passed to `initSimulation` at startup |
+| Dev fast-forward | `?speed=N` multiplies every tick, except held-key walking (real time); Dev mode only (`npm run dev`, or a server with `NODE_ENV=development`) | `speedFromQuery` in `apps/client/src/state/simulation.ts`, passed to `initSimulation` at startup |
 
 Time away (a reload, a hidden tab, a resumed page) is credited in one catch-up, from the saved
 `lastSimulatedAt`, using the live rules event by event (see DESIGN.md, Time away). Time below 0

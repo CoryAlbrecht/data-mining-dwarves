@@ -91,13 +91,13 @@ describe('dev ?reset', () => {
     expect(b.reloads).toEqual([]);
   });
 
-  it('is asked for only by a dev build with the flag, which boot checks before claiming the game', () => {
+  it('is asked for only in Dev mode with the flag, which boot checks before claiming the game', () => {
     expect(resetAsked('http://host:5173/?speed=10&reset', true)).toBe(true);
     expect(resetAsked('http://host:5173/?speed=10', true)).toBe(false);
     expect(resetAsked('https://game.example/?reset', false)).toBe(false);
   });
 
-  it('is ignored in a production build', async () => {
+  it('is ignored outside Dev mode', async () => {
     const b = oldBrowser();
     expect(await resetIfAsked('https://game.example/?reset', false, b.browser)).toBe(false);
     expect(b.store.get('dmd-save-v5')).toBe('{"bytes":99}');

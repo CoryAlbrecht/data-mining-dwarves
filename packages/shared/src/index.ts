@@ -1,4 +1,5 @@
 export * from './tunables.ts';
+export * from './devMode.ts';
 export * from './envScript.ts';
 export * from './types.ts';
 export * from './chips.ts';

@@ -4,10 +4,10 @@ import { runInNewContext } from 'node:vm';
 import { dirname, join, resolve } from 'node:path';
 import type { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GENERATOR_VERSION, MINE_ID, minePath, overridesHash } from '@dmd/shared';
+import { CLEAR_SITE_DATA_PATH, GENERATOR_VERSION, MINE_ID, minePath, overridesHash } from '@dmd/shared';
 import { app } from './app.ts';
 import { captureLogs } from './captureLogs.ts';
-import { clientDistDir, DEFAULT_CLIENT_DIST, withClient } from './withClient.ts';
+import { clientDistDir, DEFAULT_CLIENT_DIST, servesClient, withClient } from './withClient.ts';
 
 /** A small stand-in for apps/client/dist, one file per cache class. */
 const FILES: Record<string, string> = {
@@ -54,12 +54,15 @@ const expectHardened = (res: Response, { https = false }: { https?: boolean } = 
   }
 };
 
-/** What a page that ran `script` would find in `globalThis.__DMD_ENV__`. */
-function envAfterRunning(script: string): unknown {
-  const page: { __DMD_ENV__?: unknown } = {};
+/** The globals a page that ran `script` would find. */
+function pageAfterRunning(script: string): { __DMD_ENV__?: unknown; __DMD_DEV__?: unknown } {
+  const page = {};
   runInNewContext(script, page);
-  return page.__DMD_ENV__;
+  return page;
 }
+
+/** What a page that ran `script` would find in `globalThis.__DMD_ENV__`. */
+const envAfterRunning = (script: string): unknown => pageAfterRunning(script).__DMD_ENV__;
 
 describe('withClient', () => {
   it('serves index.html at / with no-cache', async () => {
@@ -103,6 +106,31 @@ describe('withClient', () => {
     expect(res.headers.get('cache-control')).toBe('no-cache');
     expectHardened(res);
     expect(envAfterRunning(await res.text())).toEqual({ DMD_LOOT__BYTES__BASE: '10' });
+  });
+
+  describe('Dev mode (NODE_ENV=development)', () => {
+    const devServer = () => withClient(app, dist, { NODE_ENV: 'development' });
+
+    it('tells the client through /dmd-env.js, so it offers ?reset and ?speed', async () => {
+      const dev = await (await devServer().request('/dmd-env.js')).text();
+      expect(pageAfterRunning(dev).__DMD_DEV__).toBe(true);
+      const prod = await (await withClient(app, dist, { NODE_ENV: 'production' }).request('/dmd-env.js')).text();
+      expect(pageAfterRunning(prod).__DMD_DEV__).toBe(false);
+    });
+
+    it(`answers ${CLEAR_SITE_DATA_PATH} with Clear-Site-Data, uncached`, async () => {
+      const res = await devServer().request(CLEAR_SITE_DATA_PATH);
+      expect(res.status).toBe(204);
+      expect(res.headers.get('clear-site-data')).toBe('"cache", "storage"');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expectHardened(res);
+    });
+
+    it.each([{ NODE_ENV: 'production' }, {}])(`answers ${CLEAR_SITE_DATA_PATH} with a 404 under %j`, async (env) => {
+      const res = await withClient(app, dist, env).request(CLEAR_SITE_DATA_PATH);
+      expect(res.status).toBe(404);
+      expect(res.headers.get('clear-site-data')).toBeNull();
+    });
   });
 
   describe('sw.js', () => {
@@ -206,6 +234,18 @@ describe('the API alone', () => {
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'not found' });
     expectHardened(res);
+  });
+});
+
+describe('servesClient', () => {
+  it('serves the built client in production and in Dev mode', () => {
+    expect(servesClient({ NODE_ENV: 'production' })).toBe(true);
+    expect(servesClient({ NODE_ENV: 'development' })).toBe(true);
+  });
+
+  it('leaves the client to Vite otherwise, as under npm run dev', () => {
+    expect(servesClient({})).toBe(false);
+    expect(servesClient({ NODE_ENV: 'test' })).toBe(false);
   });
 });
 

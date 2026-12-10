@@ -200,6 +200,10 @@ _Avoid_: Upgrade (that's for Devices and dwarves), refresh, patch
 One hosted copy of the game, server plus the game it serves, with its own Tunables.
 _Avoid_: Instance, deployment, server (that's only half of it)
 
+**Dev mode**:
+Running the game with its dev URL flags on: `?reset` wipes this browser's game, `?speed=N` fast-forwards the clock. On under `npm run dev`, or for a built game when its server starts with `NODE_ENV=development`; never for an Install that real players use.
+_Avoid_: Debug mode, dev build (a built game can be in Dev mode)
+
 **Floater**:
 Short text that rises from a cell and fades, showing what just happened there, such as a Bug's `+3 chips`.
 _Avoid_: Popup, toast, floating label

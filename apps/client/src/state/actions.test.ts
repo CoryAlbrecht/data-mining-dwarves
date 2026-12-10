@@ -597,7 +597,7 @@ describe('Mines come through the Mine-fetch adapter the simulation was started w
     expect(levelAt(3)?.def.depth).toBe(3);
   });
 
-  it('in a dev build, explains a Mine identity mismatch', async () => {
+  it('in Dev mode, explains a Mine identity mismatch', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     initSimulation({ dev: true, fetchMine: async () => Promise.reject(new MineIdMismatchError('v1 ≠ v2')) });
     expect(await A.loadLevel(3)).toBe(false);
@@ -605,7 +605,7 @@ describe('Mines come through the Mine-fetch adapter the simulation was started w
     expect(console.error).toHaveBeenCalledWith('v1 ≠ v2');
   });
 
-  it('outside a dev build, says the connection was lost when a fetch fails', async () => {
+  it('outside Dev mode, says the connection was lost when a fetch fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     initSimulation({ fetchMine: async () => Promise.reject(new Error('offline')) });
     expect(await A.loadLevel(3)).toBe(false);

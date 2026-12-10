@@ -6,7 +6,7 @@
  * walking their paths, idle Bug turns, Floaters fading and Device drains ending, with the per-dwarf
  * and per-Mine clocks those need.
  *
- * It reads no build globals: speed, dev mode and Mine fetches come as adapters that whoever runs it
+ * It reads no build globals: speed, Dev mode and Mine fetches come as adapters that whoever runs it
  * passes to `initSimulation` at startup (main.tsx for the live client, scripts/pace-sim.ts for the
  * pace simulator); left out, they default to the live client's (`api` for Mine fetches). The live
  * loop driver `startLoop` uses the DOM (page visibility, `pageshow`) and an interval timer, so
@@ -77,8 +77,9 @@ export interface SimulationAdapters {
   /** Fetch Mine `depth`'s MineDef. */
   fetchMine: (depth: number) => Promise<MineDef>;
   /**
-   * A dev build: a failed Mine fetch is logged and a Mine identity mismatch is explained, rather
-   * than fetching the new build and reloading onto it.
+   * Dev mode (`npm run dev`, or a server run with `NODE_ENV=development`): a failed Mine fetch is
+   * logged and a Mine identity mismatch is explained, rather than fetching the new build and
+   * reloading onto it.
    */
   dev: boolean;
 }
@@ -104,7 +105,7 @@ export function simulationAdapters(): SimulationAdapters {
 
 /**
  * The dev fast-forward for playtesting and balancing, from a page's query string
- * (http://localhost:5173/?speed=20). Production builds always run at 1.
+ * (http://localhost:5173/?speed=20). Outside Dev mode it is always 1.
  */
 export function speedFromQuery(search: string, dev: boolean): number {
   if (!dev) return 1;

@@ -6,7 +6,7 @@ import { createApp } from './app.ts';
 import { listenPort } from './listenPort.ts';
 import { logger } from './logger.ts';
 import { tlsFiles } from './tlsFiles.ts';
-import { clientDistDir, withClient } from './withClient.ts';
+import { clientDistDir, servesClient, withClient } from './withClient.ts';
 
 // A DMD_* variable that names no tunable is a typo: stop rather than play the defaults silently.
 assertKnownOverrides();
@@ -15,9 +15,10 @@ const port = listenPort(process.env);
 const tls = tlsFiles(process.env);
 const api = createApp({ tls: Boolean(tls) });
 
-// Production serves the built client from this origin too; in dev, Vite serves it and proxies /api.
+// Production (and Dev mode, NODE_ENV=development) serves the built client from this origin too;
+// under `npm run dev`, Vite serves it and proxies /api.
 const { server, what, path } =
-  process.env.NODE_ENV === 'production'
+  servesClient(process.env)
     ? { server: withClient(api, clientDistDir(process.env)), what: 'game and API', path: '/' }
     : { server: api, what: 'API', path: '/api' };
 
