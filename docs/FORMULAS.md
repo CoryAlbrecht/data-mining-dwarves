@@ -562,7 +562,7 @@ Source: `BUG_SPAWN` and `BUGS` (the roster, fixed, not tunable) in
 | 5 | ⦸ 404 Mantis, ⤼ Dangling Pointer Wasp | 4 |
 | 6 | ≋ Memory Leak Leach, ♲ Zombie Process Larva | 4 |
 | 7 | ⇶ Race Condition Tick, ⋕ Merge Conflict Crab | 5 |
-| 8 | ∿ Heisenbug Moth, ⑂ Dependency Hell Centipede | 5 |
+| 8 | ∿ Heisenbug Moth, ⩶ Dependency Hell Centipede | 5 |
 | 9 | ∅ Null Pointer Phantom, ∞ Infinite Loop Beetle | 6 |
 
 ---

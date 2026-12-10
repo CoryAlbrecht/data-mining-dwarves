@@ -19,7 +19,7 @@ describe('the Bug roster', () => {
       ['Race Condition Tick', '⇶', 7],
       ['Merge Conflict Crab', '⋕', 7],
       ['Heisenbug Moth', '∿', 8],
-      ['Dependency Hell Centipede', '⑂', 8],
+      ['Dependency Hell Centipede', '⩶', 8],
       ['Null Pointer Phantom', '∅', 9],
       ['Infinite Loop Beetle', '∞', 9],
     ]);

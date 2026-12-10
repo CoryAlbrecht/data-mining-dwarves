@@ -55,7 +55,7 @@ export const BUGS = [
     description: 'Claws at any pair of same-level dwarves trying to line up nearby, snapping its pincers whenever paths cross.' },
   { id: 'heisenbug-moth', name: 'Heisenbug Moth', glyph: '∿', level: 8,
     description: 'Hovers near a rock and acts completely harmless while the player watches it, then suddenly bites the moment the player looks away or taps elsewhere.' },
-  { id: 'dependency-hell-centipede', name: 'Dependency Hell Centipede', glyph: '⑂', level: 8,
+  { id: 'dependency-hell-centipede', name: 'Dependency Hell Centipede', glyph: '⩶', level: 8,
     description: 'Carries a ridiculous stack of tiny tangled legs on its back; knocking one loose seems to make two more wiggle.' },
   { id: 'null-pointer-phantom', name: 'Null Pointer Phantom', glyph: '∅', level: 9,
     description: 'Looks faintly translucent and occasionally vanishes for a moment before crashing straight into the cell beside it with a dramatic thud.' },
