@@ -22,8 +22,8 @@ const fork = (role: 'collect' | 'upgrade' | 'label', label = -1): Block => ({ ki
 function fixture(): MineDef {
   return {
     depth: 1,
-    computer: 0,
-    computerIndex: 0,
+    lan: 0,
+    lanIndex: 0,
     seed: 1,
     width: 6,
     height: 5,

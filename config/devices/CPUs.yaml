@@ -1,0 +1,53 @@
+# The stock CPU ladder, oldest first. What each field means: docs/FORMULAS.md §7.
+type: cpu
+baseFillRate: 1 # B/s at tier 0, Level 1
+baseBuffer: 300 # B at tier 0, Level 1: 300 s of output
+devices:
+  - id: cpu:4004-cpu
+    name: "4004 CPU"
+    pun: "4 bits of pure ambition."
+    tier: 0
+  - id: cpu:8008-cpu
+    name: "8008 CPU"
+    pun: "Twice the bits, twice the 0s."
+    tier: 1
+  - id: cpu:8080-cpu
+    name: "8080 CPU"
+    pun: "Runs CP/M and errands."
+    tier: 2
+  - id: cpu:z80-cpu
+    name: "Z80 CPU"
+    pun: "Zilog, not Zzz-log."
+    tier: 3
+  - id: cpu:8086-cpu
+    name: "8086 CPU"
+    pun: "Segmentation fault? Segmentation feature."
+    tier: 4
+  - id: cpu:80286-cpu
+    name: "80286 CPU"
+    pun: "Protected mode, unprotected puns."
+    tier: 5
+  - id: cpu:80386-cpu
+    name: "80386 CPU"
+    pun: "Flat memory, sharp wit."
+    tier: 6
+  - id: cpu:80486-cpu
+    name: "80486 CPU"
+    pun: "Now with a math co-pro-cessor."
+    tier: 7
+  - id: cpu:pentium-cpu
+    name: "Pentium CPU"
+    pun: "Divides opinion. And sometimes floats."
+    tier: 8
+  - id: cpu:pentium-pro-cpu
+    name: "Pentium Pro CPU"
+    pun: "Went pro. Still dwarf-sized."
+    tier: 9
+  - id: cpu:pentium-ii-cpu
+    name: "Pentium II CPU"
+    pun: "Comes in a cartridge, like a game."
+    tier: 10
+  - id: cpu:athlon-cpu
+    name: "Athlon CPU"
+    pun: "Goes the distance."
+    tier: 11

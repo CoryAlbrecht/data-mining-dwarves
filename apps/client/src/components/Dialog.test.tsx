@@ -78,7 +78,7 @@ describe('Device dialog: Collect', () => {
 });
 
 describe('USB port dialog: Sneakernet', () => {
-  /** Depth 4 is the fixture computer's last Mine, with a USB port over cells 1–2. */
+  /** Depth 4 is the fixture LAN's last Mine, with a USB port over cells 1–2. */
   async function openUsb({ open, carrierAt }: { open: boolean; carrierAt: number }) {
     await A.loadLevel(4);
     const lvl = W.levelAt(4)!;
@@ -100,7 +100,7 @@ describe('USB port dialog: Sneakernet', () => {
     expect(button(/Walk a dwarf under/).disabled).toBe(true);
   });
 
-  it('enables Sneakernet with a dwarf under the open USB port, and clicking it moves to the next computer', async () => {
+  it('enables Sneakernet with a dwarf under the open USB port, and clicking it moves to the next LAN', async () => {
     await openUsb({ open: true, carrierAt: 2 });
     const go = button(/^Sneakernet/);
     expect(go.disabled).toBe(false);

@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cpuTier, encryptedMedian, firstDepthOf, hardwareFor, placeOf, rockMedian } from './computers.ts';
+import { cpuTier, encryptedMedian, firstDepthOfLan, hardwareFor, placeOf, rockMedian } from './lans.ts';
 
-describe('computers', () => {
-  it('splits depths into computers of 4, 8, 16… levels (placeholder rule)', () => {
-    expect(placeOf(1)).toMatchObject({ computer: 0, index: 0, last: false });
-    expect(placeOf(4)).toMatchObject({ computer: 0, index: 3, last: true });
-    expect(placeOf(5)).toMatchObject({ computer: 1, index: 0, firstDepth: 5 });
-    expect(placeOf(12)).toMatchObject({ computer: 1, index: 7, last: true });
-    expect(firstDepthOf(2)).toBe(13);
+describe('LANs', () => {
+  it('splits depths into LANs of 4, 8, 16… Mines (placeholder rule)', () => {
+    expect(placeOf(1)).toMatchObject({ lan: 0, index: 0, last: false });
+    expect(placeOf(4)).toMatchObject({ lan: 0, index: 3, last: true });
+    expect(placeOf(5)).toMatchObject({ lan: 1, index: 0, firstDepth: 5 });
+    expect(placeOf(12)).toMatchObject({ lan: 1, index: 7, last: true });
+    expect(firstDepthOfLan(2)).toBe(13);
   });
 
-  it('keeps the CPU fixed within a computer and jumps 2–3 models between computers', () => {
+  it('keeps the CPU fixed within a LAN and jumps 2–3 models between LANs', () => {
     const cpus = (c: number) => {
-      const first = firstDepthOf(c);
+      const first = firstDepthOfLan(c);
       return new Set(Array.from({ length: 4 }, (_, k) => hardwareFor(first + k)[0]!.id));
     };
     expect(cpus(0).size).toBe(1);
@@ -22,11 +22,11 @@ describe('computers', () => {
     expect(jump === 2 || jump === 3).toBe(true); // 8080 or Z80
   });
 
-  it('grows RAM every level, and drops storage back (but not to the start) on a new computer', () => {
+  it('grows RAM every level, and drops storage back (but not to the start) on a new LAN', () => {
     const dram = (d: number) => hardwareFor(d).find((m) => m.kind === 'dram')!.tier;
     const disk = (d: number) => hardwareFor(d).find((m) => m.kind === 'storage')!.tier;
     expect(dram(2)).toBe(dram(1) + 1);
-    expect(disk(4)).toBeGreaterThan(disk(5)); // last level of computer 1 vs first of computer 2
+    expect(disk(4)).toBeGreaterThan(disk(5)); // last level of LAN 1 vs first of LAN 2
     expect(disk(5)).toBeGreaterThan(disk(1));
   });
 
@@ -34,14 +34,14 @@ describe('computers', () => {
     expect([1, 2, 3, 4].map(rockMedian)).toEqual([3, 3.25, 3.5, 3.75]);
   });
 
-  it('starts each new Computer a quarter of the way up the last one', () => {
-    // Computer 1 runs 3 → 3.75, so Computer 2 starts at 3.1875 and runs 8 Mines to 4.9375.
+  it('starts each new LAN a quarter of the way up the last one', () => {
+    // LAN 1 runs 3 → 3.75, so LAN 2 starts at 3.1875 and runs 8 Mines to 4.9375.
     expect(rockMedian(5)).toBeCloseTo(3.1875);
     expect(rockMedian(12)).toBeCloseTo(4.9375);
-    // Computer 3: 3.1875 + (4.9375 − 3.1875) / 4 = 3.625, then 16 Mines to 7.375.
+    // LAN 3: 3.1875 + (4.9375 − 3.1875) / 4 = 3.625, then 16 Mines to 7.375.
     expect(rockMedian(13)).toBeCloseTo(3.625);
     expect(rockMedian(28)).toBeCloseTo(7.375);
-    // Computer 4: 3.625 + (7.375 − 3.625) / 4 = 4.5625, then 32 Mines to 12.3125.
+    // LAN 4: 3.625 + (7.375 − 3.625) / 4 = 4.5625, then 32 Mines to 12.3125.
     expect(rockMedian(29)).toBeCloseTo(4.5625);
     expect(rockMedian(60)).toBeCloseTo(12.3125);
   });
@@ -80,7 +80,7 @@ describe('layout rules', () => {
     ]);
   });
 
-  it('widens the port with each computer, up to 4', () => {
+  it('widens the port with each LAN, up to 4', () => {
     expect([0, 1, 2, 5].map(portWidth)).toEqual([2, 3, 4, 4]);
   });
 });
@@ -91,8 +91,8 @@ describe('Encrypted curve median', () => {
     expect(encryptedMedian(4)).toBeCloseTo(5.05);
   });
 
-  it('starts each new Computer a quarter of the way up the last one, like the Rock curve', () => {
-    // Computer 1 runs 4 → 5.05, so Computer 2 starts at 4 + 3 · 0.35 · 0.25.
+  it('starts each new LAN a quarter of the way up the last one, like the Rock curve', () => {
+    // LAN 1 runs 4 → 5.05, so LAN 2 starts at 4 + 3 · 0.35 · 0.25.
     expect(encryptedMedian(5)).toBeCloseTo(4.2625);
   });
 
@@ -107,13 +107,13 @@ describe('Encrypted curve median', () => {
       vi.unstubAllEnvs();
       vi.resetModules();
       for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
-      const fresh = await import('./computers.ts');
+      const fresh = await import('./lans.ts');
       return { rock: fresh.rockMedian(depth), encrypted: fresh.encryptedMedian(depth) };
     }
 
     it('follows the Rock curve\'s first median: FIRST_MEDIAN=4.5 starts the Encrypted curve at 5.5', async () => {
       expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1)).encrypted).toBeCloseTo(5.5);
-      // Computer 2 starts 1.5 higher too: 4.2625 + 1.5.
+      // LAN 2 starts 1.5 higher too: 4.2625 + 1.5.
       expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 5)).encrypted).toBeCloseTo(5.7625);
     });
 

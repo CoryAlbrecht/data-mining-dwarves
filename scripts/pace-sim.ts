@@ -35,6 +35,7 @@
  * It reports numbers only, and doesn't judge them against a pacing target.
  */
 import { pathToFileURL } from 'node:url';
+import { loadConfig } from '@dmd/shared/node';
 import {
   assertKnownOverrides,
   bufferCap,
@@ -44,6 +45,7 @@ import {
   dwarfPrice,
   ECONOMY,
   FORGE_ID,
+  installConfig,
   generateMine,
   getDeviceModel,
   mulberry32,
@@ -395,7 +397,7 @@ export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceRe
     // 4. Collect a full Buffer, or one that pays for the next fork().
     for (const [id, dd] of def.devices.entries()) {
       const model = getDeviceModel(dd.model);
-      if (model.baseRate === 0 || lvl.devices.value[id]?.buried || lvl.automated.value.includes(id)) continue;
+      if (model.fillRate === 0 || lvl.devices.value[id]?.buried || lvl.automated.value.includes(id)) continue;
       const buf = lvl.buffers.value[id] ?? 0;
       const full = buf >= bufferCap(model, W.levelOf(dd.model)) - 1e-9;
       const paysFork = forkReady() && W.bytes.value < price && W.bytes.value + buf >= price;
@@ -521,6 +523,7 @@ export function parseArgs(args: string[]): { from: number; to: number; strategie
 
 async function main() {
   assertKnownOverrides();
+  installConfig(loadConfig(process.env));
   const { from, to, strategies, log } = parseArgs(process.argv.slice(2));
   const results: PaceResult[] = [];
   for (let depth = from; depth <= to; depth++) {

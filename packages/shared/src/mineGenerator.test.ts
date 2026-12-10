@@ -16,7 +16,7 @@ import {
   HARDWARE_PACE,
   getDeviceModel,
   LAYOUT,
-  ladder,
+  topTier,
   LOOT,
   MAX_BUG_LEVEL,
   MINE_HEIGHT,
@@ -60,6 +60,7 @@ const FINGERPRINTS: Record<number, string> = {
   12: '83697619ff0c163c3fa6edc4b1dca6f99464101cc446562bb4a6e9c02fad4115',
   13: '97c5e14c3dc9b94b8c388bf910c0a49762034d115f8d7024f48d5811615638c0',
   14: 'eb0c6d04ea83d52b4da9c8aa9d00acdf3392e95d34cab404ef912d2d1abd88d0',
+  15: '7ab3e8561df7dfcd08aec1805f2c1b102f6da83073c740a3d0858684900f270b',
 };
 
 /**
@@ -87,10 +88,10 @@ function modelOf(mine: MineDef, kind: ProducingKind) {
   return [...producingModels(mine)].map(getDeviceModel).find((m) => m.kind === kind);
 }
 
-/** The sample's Mines grouped by Computer, each in order. */
-const BY_COMPUTER: readonly MineDef[][] = (() => {
+/** The sample's Mines grouped by LAN, each in order. */
+const BY_LAN: readonly MineDef[][] = (() => {
   const groups: MineDef[][] = [];
-  for (const mine of MINES) (groups[mine.computer] ??= []).push(mine);
+  for (const mine of MINES) (groups[mine.lan] ??= []).push(mine);
   return groups;
 })();
 
@@ -148,7 +149,7 @@ describe('generateMine under a multiRock override', () => {
     const plain = await serverStart({});
     const tuned = await serverStart({ DMD_LAYOUT__MULTI_ROCK: '1' });
     expect(tuned.shared.LAYOUT.multiRock).toBe(1);
-    expect(tuned.shared.MINE_ID).not.toBe(plain.shared.MINE_ID);
+    expect(tuned.shared.mineIdentity()).not.toBe(plain.shared.mineIdentity());
     for (const depth of [1, 12, 40]) {
       const mine = tuned.generateMine(depth);
       const [hardest, second = hardest] = curveLevels(mine);
@@ -232,13 +233,13 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it('The Comm port (or the USB port on a Computer\'s last Mine) is 2 cells wide on computer 1, 3 on computer 2 and 4 after that', () => {
+  it('The Comm port (or the USB port on a LAN\'s last Mine) is 2 cells wide on LAN 1, 3 on LAN 2 and 4 after that', () => {
     MINES.forEach((mine, i) => {
-      expect(mine.exit.width).toBe(portWidth(mine.computer));
+      expect(mine.exit.width).toBe(portWidth(mine.lan));
       expect(mine.exit.x).toBeGreaterThanOrEqual(0);
       expect(mine.exit.x + mine.exit.width).toBeLessThanOrEqual(mine.width);
       const next = MINES[i + 1];
-      if (next) expect(mine.exit.kind).toBe(next.computer === mine.computer ? 'port' : 'usb');
+      if (next) expect(mine.exit.kind).toBe(next.lan === mine.lan ? 'port' : 'usb');
     });
   });
 
@@ -253,20 +254,20 @@ describe('Mine limits (DESIGN.md)', () => {
   });
 
   it("Size: a buried Device's Size is `multiRock` of its Footprint's rock Sizes at its Level, and the port's is `multiRock` of its width's rock Sizes at its Level", () => {
-    expect(BY_COMPUTER.length).toBeGreaterThanOrEqual(3);
+    expect(BY_LAN.length).toBeGreaterThanOrEqual(3);
     for (const mine of MINES) {
       const [hardest, second = hardest] = curveLevels(mine);
-      const { w, h } = deviceFootprint(mine.computer);
+      const { w, h } = deviceFootprint(mine.lan);
       for (const d of mine.devices.filter((d) => d.buried)) {
         expect(d.size).toBe(Math.round(rockSize(second!) * (w * h) * LAYOUT.multiRock));
       }
-      expect(mine.exit.size).toBe(Math.round(rockSize(hardest!) * portWidth(mine.computer) * LAYOUT.multiRock));
+      expect(mine.exit.size).toBe(Math.round(rockSize(hardest!) * portWidth(mine.lan) * LAYOUT.multiRock));
     }
   });
 
-  it('Devices are mounted flush against the left and right sides, and stay out of the top row and the bottom 2 rows; footprint grows by Computer: 2×2, then 2×3, then 3×3', () => {
+  it('Devices are mounted flush against the left and right sides, and stay out of the top row and the bottom 2 rows; footprint grows by LAN: 2×2, then 2×3, then 3×3', () => {
     for (const mine of MINES) {
-      const { w, h } = deviceFootprint(mine.computer);
+      const { w, h } = deviceFootprint(mine.lan);
       for (const d of mine.devices.filter((d) => d.model !== FORGE_ID)) {
         expect([d.w, d.h]).toEqual([w, h]);
         expect(d.x === 0 || d.x + d.w === mine.width).toBe(true);
@@ -395,10 +396,10 @@ describe('Mine limits (DESIGN.md)', () => {
     for (const depth of [1, 37, 150]) expect(hidden(depth)).toEqual(hidden(depth));
   });
 
-  it('CPU: fixed for a whole computer. Each new computer jumps it 2 or 3 models', () => {
-    const top = ladder('cpu').length - 1;
+  it('CPU: fixed for a whole LAN. Each new LAN jumps it 2 or 3 models', () => {
+    const top = topTier('cpu');
     let previous: number | undefined;
-    for (const mines of BY_COMPUTER) {
+    for (const mines of BY_LAN) {
       const tiers = new Set(mines.map((m) => modelOf(m, 'cpu')!.tier));
       expect(tiers.size).toBe(1);
       const [tier] = tiers;
@@ -411,13 +412,13 @@ describe('Mine limits (DESIGN.md)', () => {
   });
 
   /**
-   * Within a Computer, a part's model rises `perLevel` models a Mine: over k Mines it moves within
+   * Within a LAN, a part's model rises `perLevel` models a Mine: over k Mines it moves within
    * one model of k · perLevel, until it reaches the top of its ladder.
    */
   function expectPartPace(kind: 'dram' | 'vram') {
-    const top = ladder(kind).length - 1;
+    const top = topTier(kind);
     const { perLevel } = PART_PACE[kind];
-    for (const mines of BY_COMPUTER) {
+    for (const mines of BY_LAN) {
       const tiers = mines.map((m) => modelOf(m, kind)?.tier);
       for (let i = 0; i < tiers.length; i++) {
         for (const k of [1, 2]) {
@@ -454,8 +455,8 @@ describe('Mine feel targets (DESIGN.md)', () => {
     expect(avg).toBeLessThan(11);
   });
 
-  it('With the encrypted bit-rocks and Bugs below, the first two Computers hold about 13 chips per producing Device per Mine', () => {
-    const perDevice = MINES.filter((m) => m.computer < 2).map((m) => {
+  it('With the encrypted bit-rocks and Bugs below, the first two LANs hold about 13 chips per producing Device per Mine', () => {
+    const perDevice = MINES.filter((m) => m.lan < 2).map((m) => {
       const producing = producingModels(m);
       return countChips(m, (chip) => producing.has(chip)).all / producing.size;
     });
@@ -493,9 +494,9 @@ describe('Mine feel targets (DESIGN.md)', () => {
   });
 
   it('Storage: a bit slower, about 3 models every 4 Mines', () => {
-    const top = ladder('storage').length - 1;
+    const top = topTier('storage');
     const steps: number[] = [];
-    for (const mines of BY_COMPUTER) {
+    for (const mines of BY_LAN) {
       const tiers = mines.map((m) => modelOf(m, 'storage')!.tier);
       for (let i = 1; i < tiers.length; i++) if (tiers[i]! < top) steps.push(tiers[i]! - tiers[i - 1]!);
     }

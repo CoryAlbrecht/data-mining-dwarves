@@ -73,8 +73,8 @@ describe('a Mine after a reset', () => {
     const after = await pageLoad({ [OVERRIDE]: '0.7' });
     expect(await after.actions.loadLevel(1)).toBe(true);
 
-    const fresh = `/api${after.shared.minePath(1, after.shared.mineId(after.shared.overridesHash({ [OVERRIDE]: '0.7' })))}`;
+    const fresh = `/api${after.shared.minePath(1, after.shared.mineId(after.shared.identityHash({ [OVERRIDE]: '0.7' })))}`;
     expect(browser.network).toEqual([`/api${before.shared.minePath(1)}`, fresh]);
-    expect(after.shared.MINE_ID).not.toBe(before.shared.MINE_ID);
+    expect(after.shared.mineIdentity()).not.toBe(before.shared.mineIdentity());
   });
 });

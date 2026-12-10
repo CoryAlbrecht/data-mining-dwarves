@@ -1,4 +1,6 @@
-import { tunable } from './tunables.ts';
+import { pickOnTier } from './deviceLadders.ts';
+import { perConfig } from './gameConfig.ts';
+import { shortHash, tunable } from './tunables.ts';
 
 /**
  * The Comm port connects a Mine to the next one down. Its Comm Port Technology and its Level
@@ -9,55 +11,58 @@ export interface CommPortTech {
   /** Also the id of the chips that upgrade it. */
   id: string;
   name: string;
+  pun: string;
   /** The technology's speed, e.g. `1200 bps`. Cosmetic. */
   speed: string;
+  /** Rung on the Comm ladder in use (0 = oldest). */
+  tier: number;
+  /** Odds of being picked among the technologies on the same tier. */
+  weight: number;
+  /** Comm port capacity at Level 1, in place of the tier's (commPortCapacityFor). */
+  capacity?: number;
+  /** Bandwidth at Level 1, in place of the tier's (commPortBandwidthFor). */
+  bandwidth?: number;
+  /** Short name on the port's label cell. */
+  label?: string;
+}
+
+/** The id of a Comm Port Technology: a device id of the Comm ladder in use. */
+export type CommPortTechId = string;
+
+/** Every Comm Port Technology of the Comm ladder in use (`config/devices/`), oldest tier first. */
+export const commPortTechs = perConfig((config): readonly CommPortTech[] =>
+  config.ladders.comm.devices.map((d) => ({ ...d, speed: d.speed! })).sort((a, b) => a.tier - b.tier),
+);
+
+/** The Comm Port Technology with this id. Throws if the Comm ladder in use has none. */
+export function commPortTech(id: CommPortTechId): CommPortTech {
+  const tech = commPortTechs().find((t) => t.id === id);
+  if (!tech) throw new Error(`Unknown Comm Port Technology ${id}`);
+  return tech;
+}
+
+/** The tier of this Comm Port Technology on the Comm ladder in use. */
+export function commPortTier(id: CommPortTechId): number {
+  return commPortTech(id).tier;
 }
 
 /**
- * Every Comm Port Technology, oldest first: a technology's tier is its 0-based index here. Only
- * ids, names and speeds: what a technology carries comes from its tier (commPortCapacity,
- * commPortBandwidth).
+ * The id of the Comm Port Technology at this tier, clamped to the ladder; when several share it,
+ * `roll` (uniform 0–1) picks one in proportion to their weights.
  */
-export const COMM_PORT_TECHS = [
-  { id: 'comm:serial-300', name: '300 bps Serial Port', speed: '300 bps' },
-  { id: 'comm:serial-1200', name: '1200 bps Serial Port', speed: '1200 bps' },
-  { id: 'comm:serial-2400', name: '2400 bps Serial Port', speed: '2400 bps' },
-  { id: 'comm:serial-9600', name: '9600 bps Serial Port', speed: '9600 bps' },
-  { id: 'comm:serial-19200', name: '19.2 kbps Serial Port', speed: '19.2 kbps' },
-  { id: 'comm:serial-38400', name: '38.4 kbps Serial Port', speed: '38.4 kbps' },
-  { id: 'comm:serial-57600', name: '57.6 kbps Serial Port', speed: '57.6 kbps' },
-  { id: 'comm:serial-115200', name: '115.2 kbps Serial Port', speed: '115.2 kbps' },
-  { id: 'comm:ethernet-1m', name: '1 Mb Ethernet', speed: '1 Mbps' },
-  { id: 'comm:token-ring-2m', name: '2 Mb Token Ring', speed: '2 Mbps' },
-  { id: 'comm:ethernet-10m', name: '10BASE-T Ethernet', speed: '10 Mbps' },
-  { id: 'comm:fast-ethernet', name: 'Fast Ethernet', speed: '100 Mbps' },
-  { id: 'comm:gigabit', name: 'Gigabit Ethernet', speed: '1 Gbps' },
-] as const satisfies readonly CommPortTech[];
-
-/** The id of one Comm Port Technology in COMM_PORT_TECHS. */
-export type CommPortTechId = (typeof COMM_PORT_TECHS)[number]['id'];
-
-/** One entry of COMM_PORT_TECHS, with its id narrowed to a CommPortTechId. */
-export type CommPortTechEntry = (typeof COMM_PORT_TECHS)[number];
-
-/** The Comm Port Technology with this id. */
-export function commPortTech(id: CommPortTechId): CommPortTechEntry {
-  return COMM_PORT_TECHS.find((t) => t.id === id)!;
+export function commPortTechAt(tier: number, roll = 0): CommPortTechId {
+  return pickOnTier(commPortTechs(), tier, roll).id;
 }
 
-/** The tier of this Comm Port Technology: its 0-based place in COMM_PORT_TECHS. */
-export function commPortTier(id: CommPortTechId): number {
-  return COMM_PORT_TECHS.findIndex((t) => t.id === id);
-}
-
-/** The id of the Comm Port Technology at this tier; past the end, the last one. */
-export function commPortTechAt(tier: number): CommPortTechId {
-  return COMM_PORT_TECHS[Math.min(tier, COMM_PORT_TECHS.length - 1)]!.id;
-}
-
-/** The Comm Port Technology a port rewires to after this one, or undefined after the last. */
-export function nextCommPortTech(id: CommPortTechId): CommPortTechEntry | undefined {
-  return COMM_PORT_TECHS[commPortTier(id) + 1];
+/**
+ * The Comm Port Technology a port rewires to after this one: one on the next tier, or undefined
+ * after the top tier. When several share the next tier, the pick is fixed per technology (a roll
+ * hashed from its id), so a port always rewires the same way.
+ */
+export function nextCommPortTech(id: CommPortTechId): CommPortTech | undefined {
+  const tier = commPortTier(id) + 1;
+  if (!commPortTechs().some((t) => t.tier === tier)) return undefined;
+  return pickOnTier(commPortTechs(), tier, parseInt(shortHash(id), 36) / 2 ** 32);
 }
 
 /** Chip that lets dwarves travel back up through a Comm port. */
@@ -81,8 +86,6 @@ export interface CommPortState {
   passed: number;
 }
 
-export const NEW_COMM_PORT: CommPortState = { tech: 'comm:serial-300', level: 1, duplex: false, passed: 0 };
-
 /** Comm port capacity: how many dwarves may be through a Level `level` port of tier `tier` at once. */
 export function commPortCapacity(level: number, tier: number): number {
   return Math.floor((level + tier + 2) / COMM_PORT.capacityDivisor);
@@ -93,14 +96,33 @@ export function commPortBandwidth(level: number, tier: number): number {
   return Math.floor((tier + 1) * COMM_PORT.bandwidthGrowth ** (level - 1));
 }
 
+/**
+ * Comm port capacity of a Level `level` port of `tech`: its tier's, unless the technology sets its
+ * own Level 1 `capacity`, which then grows as its tier's does from Level 1.
+ */
+export function commPortCapacityFor(tech: CommPortTech, level: number): number {
+  const tiers = commPortCapacity(level, tech.tier);
+  return tech.capacity === undefined ? tiers : tech.capacity + tiers - commPortCapacity(1, tech.tier);
+}
+
+/**
+ * Bandwidth of a Level `level` port of `tech`: its tier's, unless the technology sets its own
+ * Level 1 `bandwidth`, which then grows like the tier's.
+ */
+export function commPortBandwidthFor(tech: CommPortTech, level: number): number {
+  return tech.bandwidth === undefined ?
+      commPortBandwidth(level, tech.tier)
+    : Math.floor(tech.bandwidth * COMM_PORT.bandwidthGrowth ** (level - 1));
+}
+
 /** This port's Comm port capacity. */
 export function commPortCapacityOf(port: CommPortState): number {
-  return commPortCapacity(port.level, commPortTier(port.tech));
+  return commPortCapacityFor(commPortTech(port.tech), port.level);
 }
 
 /** This port's Bandwidth. */
 export function commPortBandwidthOf(port: CommPortState): number {
-  return commPortBandwidth(port.level, commPortTier(port.tech));
+  return commPortBandwidthFor(commPortTech(port.tech), port.level);
 }
 
 /**

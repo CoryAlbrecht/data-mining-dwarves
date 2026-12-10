@@ -8,8 +8,10 @@ import {
   CLEAR_SITE_DATA_PATH,
   ENV_SCRIPT_PATH,
   envScript,
+  installConfig,
   SW_BUILD_VALUES,
 } from '@dmd/shared';
+import { loadConfig } from '@dmd/shared/node';
 
 // Ports and cache dir can be moved, e.g. to run a second copy beside a developer's own `npm run dev`:
 // CLIENT_PORT (default 5173), API_PORT (where /api is proxied, default 8787), VITE_CACHE_DIR.
@@ -18,11 +20,14 @@ const env = process.env;
 // Tunable overrides (DMD_*, from the env files `npm run dev` loads; see packages/shared/src/tunables.ts).
 // Loading @dmd/shared already threw on a malformed value; an unknown name stops startup here.
 assertKnownOverrides(env);
+// The config files (Device ladders), as the server reads them: an invalid file stops startup here.
+installConfig(loadConfig(env));
 
 /**
- * The client reads its overrides from `/dmd-env.js`, as in production, where the server generates
- * it (docs/adr/0006-tunables-served-at-runtime.md). Here Vite does, once at startup from its own
- * env: change a value, restart `npm run dev`. Nothing of the env goes into a build.
+ * The client reads its overrides and config files from `/dmd-env.js`, as in production, where the
+ * server generates it (docs/adr/0006-tunables-served-at-runtime.md). Here Vite does, once at
+ * startup from its own env and config files: change one, restart `npm run dev`. Nothing of either
+ * goes into a build.
  */
 const envScriptPlugin: Plugin = {
   name: 'dmd-env-script',

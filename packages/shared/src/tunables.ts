@@ -167,9 +167,13 @@ export function assertKnownOverrides(env: Env = currentEnv()): void {
 export function overridesHash(env: Env = currentEnv()): string {
   const entries = overridesIn(env);
   if (!entries.length) return '';
-  // FNV-1a, 32-bit: short, stable, and the same in Node and the browser.
+  return shortHash(entries.map(([k, v]) => `${k}=${v}\n`).join(''));
+}
+
+/** FNV-1a, 32-bit, in base 36: short, stable, and the same in Node and the browser. */
+export function shortHash(text: string): string {
   let h = 0x811c9dc5;
-  for (const ch of entries.map(([k, v]) => `${k}=${v}\n`).join('')) {
+  for (const ch of text) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 0x01000193) >>> 0;
   }

@@ -2,9 +2,9 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     // The shared code runs in the browser and on the server alike, so it sees no Node types. Its
-    // tests run in Node and are checked under tsconfig.test.json.
+    // tests and src/node run in Node and are checked under tsconfig.test.json.
     "types": []
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/node"]
 }

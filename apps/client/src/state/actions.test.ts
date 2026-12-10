@@ -531,7 +531,7 @@ describe('Devices', () => {
 });
 
 describe('sneakernet', () => {
-  it('needs a dwarf under the open USB port, then leaves the old computer behind', async () => {
+  it('needs a dwarf under the open USB port, then leaves the old LAN behind', async () => {
     levels.value = [];
     for (let d = 1; d <= 4; d++) await A.loadLevel(d);
     const last = levelAt(4)!;
@@ -552,7 +552,7 @@ describe('sneakernet', () => {
     expect(inventory.value.cron).toBe(2);
   });
 
-  it('opening the USB port pays bytes, and they carry into the next computer', async () => {
+  it('opening the USB port pays bytes, and they carry into the next LAN', async () => {
     levels.value = [];
     for (let d = 1; d <= 4; d++) await A.loadLevel(d);
     const last = levelAt(4)!;

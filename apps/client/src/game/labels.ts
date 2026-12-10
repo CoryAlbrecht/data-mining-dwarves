@@ -5,8 +5,7 @@ import {
   dwarfPrice,
   getDeviceModel,
   type CommPortState,
-  type CommPortTechEntry,
-  type CommPortTechId,
+  type CommPortTech,
   type DeviceKind,
 } from '@dmd/shared';
 import { formatBytes } from './format.ts';
@@ -81,22 +80,13 @@ export function deviceLabels(model: string, cells: number, wallet: ForkWallet = 
   return padTo(out.map((t) => deviceLabel(t)), cells, noDeviceLabel);
 }
 
-/** Short names of the Ethernet and Token Ring (LAN) Comm Port Technologies for the port's label cells. */
-const LAN_SHORT: Partial<Record<CommPortTechId, string>> = {
-  'comm:ethernet-1m': '1Mb ETH',
-  'comm:token-ring-2m': 'TOKEN',
-  'comm:ethernet-10m': '10BASE-T',
-  'comm:fast-ethernet': 'FAST ETH',
-  'comm:gigabit': 'GbE',
-};
-
 /**
- * A Comm Port Technology's short name for the port's label cell, one string per line: a Serial
- * technology shows `RS-232` over its bit rate (its speed), an Ethernet or Token Ring technology its short name.
+ * A Comm Port Technology's short name for the port's label cell, one string per line: its ladder
+ * file's `label` (the Ethernet and Token Ring ones have one), else `RS-232` over its bit rate (its
+ * speed), as for a Serial technology.
  */
-function techShortName(tech: CommPortTechEntry): string[] {
-  const short = LAN_SHORT[tech.id];
-  return short === undefined ? ['RS-232', tech.speed] : [short];
+function techShortName(tech: CommPortTech): string[] {
+  return tech.label === undefined ? ['RS-232', tech.speed] : [tech.label];
 }
 
 /**

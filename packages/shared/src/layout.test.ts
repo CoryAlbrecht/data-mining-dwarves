@@ -4,18 +4,18 @@ import { buriedDeviceSize, deviceFootprint, holeChance, portSize, portWidth } fr
 
 // Worked examples from FORMULAS.md §4 "Hardness of Devices and ports", at the default multiRock.
 describe('Size of a multi-rock', () => {
-  it("a buried Device holds 3, 4.5 and 6.75 rocks' worth on Computers 1, 2 and 3+", () => {
+  it("a buried Device holds 3, 4.5 and 6.75 rocks' worth on LANs 1, 2 and 3+", () => {
     const rocks = [3, 4.5, 6.75];
-    rocks.forEach((worth, computer) => {
-      const { w, h } = deviceFootprint(computer);
+    rocks.forEach((worth, lan) => {
+      const { w, h } = deviceFootprint(lan);
       expect(buriedDeviceSize(6, w, h)).toBe(Math.round(rockSize(6) * worth));
     });
   });
 
-  it("a port holds 1.5, 2.25 and 3 rocks' worth on Computers 1, 2 and 3+", () => {
+  it("a port holds 1.5, 2.25 and 3 rocks' worth on LANs 1, 2 and 3+", () => {
     const rocks = [1.5, 2.25, 3];
-    rocks.forEach((worth, computer) => {
-      expect(portSize(7, portWidth(computer))).toBe(Math.round(rockSize(7) * worth));
+    rocks.forEach((worth, lan) => {
+      expect(portSize(7, portWidth(lan))).toBe(Math.round(rockSize(7) * worth));
     });
   });
 

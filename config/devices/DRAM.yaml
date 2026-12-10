@@ -1,0 +1,53 @@
+# The stock DRAM ladder, oldest first. What each field means: docs/FORMULAS.md §7.
+type: dram
+baseFillRate: 0.6 # B/s at tier 0, Level 1
+baseBuffer: 180 # B at tier 0, Level 1: 300 s of output
+devices:
+  - id: dram:1-kb-dram
+    name: "1 kB DRAM"
+    pun: "Remembers almost nothing. Relatable."
+    tier: 0
+  - id: dram:4-kb-dram
+    name: "4 kB DRAM"
+    pun: "Four times the forgetting."
+    tier: 1
+  - id: dram:8-kb-dram
+    name: "8 kB DRAM"
+    pun: "Byte-sized and proud."
+    tier: 2
+  - id: dram:16-kb-dram
+    name: "16 kB DRAM"
+    pun: "Sixteen candles, kilobytes edition."
+    tier: 3
+  - id: dram:64-kb-dram
+    name: "64 kB DRAM"
+    pun: "Should be enough for anyone. Probably."
+    tier: 4
+  - id: dram:256-kb-dram
+    name: "256 kB DRAM"
+    pun: "A quarter meg of memories."
+    tier: 5
+  - id: dram:640-kb-dram
+    name: "640 kB DRAM"
+    pun: "Ought to be enough. (It wasn't.)"
+    tier: 6
+  - id: dram:1-mb-dram
+    name: "1 MB DRAM"
+    pun: "A whole meg! Mega!"
+    tier: 7
+  - id: dram:4-mb-dram
+    name: "4 MB DRAM"
+    pun: "Runs Windows. Slowly."
+    tier: 8
+  - id: dram:16-mb-dram
+    name: "16 MB DRAM"
+    pun: "Sweet sixteen."
+    tier: 9
+  - id: dram:64-mb-dram
+    name: "64 MB DRAM"
+    pun: "Now we're SIMM-ing."
+    tier: 10
+  - id: dram:256-mb-dram
+    name: "256 MB DRAM"
+    pun: "DIMM-inishing returns."
+    tier: 11

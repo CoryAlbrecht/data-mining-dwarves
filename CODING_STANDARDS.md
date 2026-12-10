@@ -9,6 +9,11 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
   device output, port capacity, spawn odds, loot shares, time caps) is a named constant or function
   there. The client and server import it. A bare number in `apps/` that changes how the game plays
   is a finding.
+- **Ladder data lives in `config/devices/`.** Device models and Comm Port Technologies (names,
+  puns, tiers, rates, Buffers, speeds, port labels) are YAML ladder files there, one ladder per
+  file, never TypeScript: code reads them through `currentConfig()` and the model and technology
+  lookups in `devices.ts` and `commPort.ts`, never by hard-coding an id or a tier's model. A new
+  field gets its check in `deviceLadders.ts`, a refusal test, and a line in FORMULAS.md §7 or §8.
 - **Docs move with the code.** A diff that changes a rule updates `docs/DESIGN.md`; a diff that
   changes a curve, constant or formula updates `docs/FORMULAS.md` (regenerate its tables with
   `npm run formulas`). Both in the same change.

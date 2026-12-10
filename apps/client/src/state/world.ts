@@ -88,7 +88,7 @@ export type MineProgress = Omit<SavedLevel, 'def'>;
 // ── Core state ────────────────────────────────────────────────────────────────
 export const bytes = signal(0);
 export const lifetimeBytes = signal(0);
-/** The current Computer's Chain, oldest Mine first. Look Mines up with levelAt(depth). */
+/** The current LAN's Chain, oldest Mine first. Look Mines up with levelAt(depth). */
 export const levels = signal<LevelState[]>([]);
 export const dwarves = signal<Dwarf[]>([]);
 /** How many dwarves have been bought from fork(); each costs more than the last. */
@@ -241,7 +241,7 @@ export function makeLevelState(def: MineDef, saved?: MineProgress): LevelState {
     exit: signal(saved?.exit ?? { buried: true, remaining: def.exit.size }),
     buffers: signal(fits(saved?.buffers, nd) ? saved.buffers : Array<number>(nd).fill(0)),
     automated: signal(saved?.automated ?? []),
-    port: signal(saved?.port ?? { tech: startTech(def.computer), level: 1, duplex: false, passed: 0 }),
+    port: signal(saved?.port ?? { tech: startTech(def.lan), level: 1, duplex: false, passed: 0 }),
     exposed,
   };
 }

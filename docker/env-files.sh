@@ -3,7 +3,7 @@
 # because dotenvx never overrides a variable that is already set.
 #   /config/*.local.env  sorted by name (the shell sorts a glob)
 #   /config/.env         the Install's settings, copied from the template on first start
-#   /app/.env            the image's defaults: NODE_ENV=production, PORT=8787
+#   /app/.env            the image's defaults: NODE_ENV=production, PORT=8787, CONFIG_DIR=/config
 set --
 for file in /config/*.local.env; do
   [ -f "$file" ] && set -- "$@" -f "$file"

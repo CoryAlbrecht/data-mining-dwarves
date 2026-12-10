@@ -17,6 +17,7 @@ COPY tsconfig.base.json ./
 COPY scripts scripts
 COPY config/.env config/
 COPY config/presets config/presets
+COPY config/devices config/devices
 COPY packages/shared/tsconfig.json packages/shared/tsconfig.test.json packages/shared/
 COPY packages/shared/src packages/shared/src
 COPY apps/server/tsconfig.json apps/server/
@@ -45,10 +46,12 @@ COPY apps/server/src apps/server/src
 COPY --from=build /app/apps/client/dist apps/client/dist
 # The template the entrypoint copies to /config/.env on first start.
 COPY config/.env config/.env
+# The stock config files (Device ladders); an Install adds or replaces files in /config/devices.
+COPY config/devices config/devices
 COPY docker/entrypoint.sh docker/healthcheck.sh docker/env-files.sh docker/
 
 # The image's defaults, lowest priority of every env file.
-RUN printf 'NODE_ENV=production\nPORT=8787\n' > /app/.env \
+RUN printf 'NODE_ENV=production\nPORT=8787\nCONFIG_DIR=/config\n' > /app/.env \
   && mkdir /config && chown node:node /config
 
 USER node

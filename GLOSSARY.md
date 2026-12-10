@@ -20,7 +20,7 @@ The current LAN's Mines, linked by their Comm ports. The player can scroll back 
 A Mine's position in the game, counted from 1 and continuing across LANs.
 
 **Mine identity**:
-The generator version plus a hash of any tunable overrides: what a Mine at a given Depth was generated under. Every Mine request carries it, and a server refuses a request whose identity is not its own.
+The generator version plus a hash of any tunable overrides and of the config files in use (the Device ladders; later Themes and Campaigns): what a Mine at a given Depth was generated under. Every Mine request carries it, and a server refuses a request whose identity is not its own.
 _Avoid_: Mine version (the version is only half of it)
 
 **Theme**:
@@ -193,11 +193,11 @@ Crediting Time away in one go, by the live rules one break at a time rather than
 ## Running the game
 
 **Update**:
-A newer build of the game, or new Tunables on its server, taking the place of the one the player has open. It is applied at a resume, when the player taps its notice, or at once when the Mines were remodelled; it never interrupts play unasked.
+A newer build of the game, or new Tunables or config files on its server, taking the place of the one the player has open. It is applied at a resume, when the player taps its notice, or at once when the Mines were remodelled; it never interrupts play unasked.
 _Avoid_: Upgrade (that's for Devices and dwarves), refresh, patch
 
 **Install**:
-One hosted copy of the game, server plus the game it serves, with its own Tunables.
+One hosted copy of the game, server plus the game it serves, with its own Tunables and config files.
 _Avoid_: Instance, deployment, server (that's only half of it)
 
 **Dev mode**:

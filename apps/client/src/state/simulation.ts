@@ -474,7 +474,7 @@ function dig(lvl: LevelState, target: number, amount: number): number {
         say(`Broke through to the Comm port! ${paid} Walk a dwarf up into it to reach the next Mine.`);
         void loadLevel(lvl.def.depth + 1);
       } else {
-        say(`Broke through to a USB port! ${paid} A dwarf standing under it can take the sneakernet to a new computer.`);
+        say(`Broke through to a USB port! ${paid} A dwarf standing under it can take the sneakernet to a new LAN.`);
       }
       return reward;
     }
@@ -543,7 +543,7 @@ function produceFor(seconds: number) {
       lvl.def.devices.forEach((d, id) => {
         if (lvl.devices.value[id]?.buried) return;
         const model = getDeviceModel(d.model);
-        if (model.baseRate === 0) return;
+        if (model.fillRate === 0) return;
         const level = levelOf(d.model);
         const cap = bufferCap(model, level);
         let v = (buf[id] ?? 0) + deviceRate(model, level) * seconds;

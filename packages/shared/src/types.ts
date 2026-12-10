@@ -114,9 +114,9 @@ export interface LevelTheme {
 
 export interface MineDef {
   depth: number;
-  /** Which computer this Mine belongs to (0-based) and its position in it. */
-  computer: number;
-  computerIndex: number;
+  /** Which LAN this Mine belongs to (0-based) and its position in it. */
+  lan: number;
+  lanIndex: number;
   seed: number;
   width: number;
   height: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, LOOT, MINE_ID, minePath, mineId, type MineDef } from '@dmd/shared';
+import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, LOOT, mineIdentity, minePath, mineId, type MineDef } from '@dmd/shared';
 import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
@@ -15,7 +15,7 @@ describe('api', () => {
 
   it('rejects bad depths', async () => {
     expect((await app.request(`/api${minePath(0)}`)).status).toBe(400);
-    expect((await app.request(`/api/levels/abc?g=${MINE_ID}`)).status).toBe(400);
+    expect((await app.request(`/api/levels/abc?g=${mineIdentity()}`)).status).toBe(400);
   });
 
   it('serves a Mine only to a request naming its own generator version and overrides hash', async () => {
@@ -32,8 +32,8 @@ describe('api', () => {
       expect(res.status).toBe(409);
       expect(res.headers.get('cache-control')).toBeNull();
       const body = (await res.json()) as MineIdMismatch;
-      expect(body).toMatchObject({ expected: MINE_ID, got });
-      expect(body.error).toContain(`"${MINE_ID}"`);
+      expect(body).toMatchObject({ expected: mineIdentity(), got });
+      expect(body.error).toContain(`"${mineIdentity()}"`);
     }
   });
 
@@ -41,7 +41,7 @@ describe('api', () => {
     const res = await app.request('/api/health');
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; mineId: string };
-    expect(body).toMatchObject({ ok: true, mineId: MINE_ID });
+    expect(body).toMatchObject({ ok: true, mineId: mineIdentity() });
     // The reported identity is the one Mine requests must carry.
     expect((await app.request(`/api${minePath(1, body.mineId)}`)).status).toBe(200);
   });
@@ -124,7 +124,7 @@ describe('mine layout', () => {
     expect(Math.max(...ordinary)).toBeLessThanOrEqual(lvl.exit.level);
   });
 
-  it('puts the Entry under no Device and sizes the port by computer', async () => {
+  it('puts the Entry under no Device and sizes the port by LAN', async () => {
     const one = await mine(1);
     const fork = one.devices.find((d) => d.model === 'fork')!;
     expect(one.entry < fork.x || one.entry >= fork.x + fork.w).toBe(true);
@@ -138,7 +138,7 @@ describe('bit-rock loot', () => {
   const chipLoot = (lvl: MineDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
 
-  it('holds about 13 chips per producing Device in each Mine of the first two Computers, Bugs included', async () => {
+  it('holds about 13 chips per producing Device in each Mine of the first two LANs, Bugs included', async () => {
     let chips = 0;
     let devices = 0;
     for (let depth = 1; depth <= 12; depth++) {
