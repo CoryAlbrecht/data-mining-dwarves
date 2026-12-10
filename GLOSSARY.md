@@ -24,7 +24,7 @@ The generator version plus a hash of any tunable overrides: what a Mine at a giv
 _Avoid_: Mine version (the version is only half of it)
 
 **Theme**:
-A skin for a LAN's Mines, named for a display of its era (VT-100, CGA, …): its font, Inks and glyphs, and which Device ladders and tiers its Mines draw from. Its look never changes the rules; its choice of ladders and tiers does.
+A skin for a LAN's Mines, named for a display of its era (VT-100, CGA, …): its font, Inks and glyphs, and which Device ladders and tiers its Mines draw from. Its look never changes the rules; its choice of ladders and tiers does (from #208).
 _Avoid_: Style, level type
 
 **Ink**:
@@ -109,7 +109,7 @@ The cell on a producing Device that the player taps to empty its Buffer into the
 _Avoid_: collect spot
 
 **fork()**:
-The Device that spawns new dwarves for bytes. There is only one, with a game-wide Level, and it travels with the dwarves to the deepest Mine they have reached.
+The Device that spawns new dwarves for bytes. There is only one, with a game-wide Level, and it travels with the dwarves to the deepest Mine they have reached (from #207).
 _Avoid_: Forge
 
 **Comm port**:
@@ -153,7 +153,7 @@ _Avoid_: Death, dying
 ## Progress
 
 **Level**:
-The rank of a dwarf, bit-rock, Device, Comm port or Bug, never of a Mine. A Device's Level belongs to that one Device in its Mine, not to its Device model.
+The rank of a dwarf, bit-rock, Device, Comm port or Bug, never of a Mine. A Device's Level belongs to that one Device in its Mine, not to its Device model (from #207).
 _Avoid_: Tier (formulas and config files only, for a Device model's or Comm Port Technology's place in its Device ladder; never shown to the player)
 
 **Dwarf**:
@@ -171,7 +171,7 @@ The in-game currency. There is never a real-money path.
 _Avoid_: Bits, coins, gold
 
 **Chip**:
-A card-like collectible for one specific Device model, Comm Port Technology, or special use. Chips are held per model; spending them raises one Device's Level.
+A card-like collectible for one specific Device model, Comm Port Technology, or special use. Chips are held per model; spending them raises one Device's Level (from #207).
 _Avoid_: Card
 
 **Cron job**:
@@ -181,7 +181,7 @@ A special chip that automates a Device so it collects its own bytes: each time t
 A special chip that lets dwarves travel back up through a Comm port.
 
 **Sneakernet**:
-Carrying the data on a USB stick to the next LAN. The old LAN, its Devices and their Levels are left behind; the player keeps bytes and unspent chips and starts over with one Level 1 dwarf.
+Carrying the data on a USB stick to the next LAN. The old LAN, its Devices and their Levels are left behind; the player keeps bytes and unspent chips and starts over with one Level 1 dwarf (from #207).
 
 **Time away**:
 Time the game wasn't running in front of the player: closed, in a hidden tab, or a page the phone suspended. It is credited all at once by a **catch-up** when the player comes back, up to a cap.
