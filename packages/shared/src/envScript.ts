@@ -2,22 +2,34 @@
  * Tunables reach the client at runtime (docs/adr/0006-tunables-served-at-runtime.md): the server,
  * or `npm run dev`, serves `/dmd-env.js`, generated from its own overrides, and index.html loads it
  * as a classic blocking script before the game's module bundle, so `currentEnv()` (tunables.ts)
- * finds the values in `globalThis.__DMD_ENV__` from the game's first line of code.
+ * finds the values in `globalThis.__DMD_ENV__` from the game's first line of code. The same script
+ * sets `globalThis.__DMD_DEV__`, whether the server runs in Dev mode (devMode.ts,
+ * docs/adr/0009-dev-mode-is-a-server-setting.md).
  */
+import { devMode } from './devMode.ts';
 import { levelsCacheName } from './layout.ts';
 import { type Env, overridesHash, overridesIn } from './tunables.ts';
 
 /** Where the client loads its overrides from. */
 export const ENV_SCRIPT_PATH = '/dmd-env.js';
 
-/** The body of `/dmd-env.js` for `env`: its `DMD_*` overrides, nothing else. */
+/**
+ * The body of `/dmd-env.js` for `env`: its `DMD_*` overrides and whether it is Dev mode, nothing
+ * else of the env.
+ */
 export function envScript(env: Env): string {
-  return `globalThis.__DMD_ENV__ = ${JSON.stringify(Object.fromEntries(overridesIn(env)))};\n`;
+  return (
+    `globalThis.__DMD_ENV__ = ${JSON.stringify(Object.fromEntries(overridesIn(env)))};\n` +
+    `globalThis.__DMD_DEV__ = ${devMode(env)};\n`
+  );
 }
 
-/** The precache revision of `/dmd-env.js` under overrides that hash to `hash`. */
-export function envScriptRevision(hash: string): string {
-  return `dmd-env-${hash || 'default'}`;
+/**
+ * The precache revision of `/dmd-env.js` under overrides that hash to `hash`, in Dev mode or not:
+ * either change makes a new script, so it must make a new worker too.
+ */
+export function envScriptRevision(hash: string, dev = false): string {
+  return `dmd-env-${hash || 'default'}${dev ? '-dev' : ''}`;
 }
 
 /**
@@ -28,16 +40,18 @@ export const SW_BUILD_VALUES = { levelsCache: levelsCacheName(''), envScriptRevi
 
 /**
  * The built service worker `sw` patched for `env`'s overrides: its Mines cache name and the
- * precache revision of `/dmd-env.js` follow their hash. New overrides therefore make a new worker,
- * which reaches players as an Update (docs/adr/0005-the-game-picks-when-an-update-takes-over.md),
- * offline play included. Throws if `sw` lacks either build value, e.g. a build from older code.
+ * precache revision of `/dmd-env.js` follow their hash, and the revision follows `devMode` too.
+ * New overrides, or a switch into or out of Dev mode, therefore make a new worker, which reaches
+ * players as an Update (docs/adr/0005-the-game-picks-when-an-update-takes-over.md), offline play
+ * included, and no installed game keeps a stale dev flag. Dev mode leaves the Mines cache name
+ * alone: it changes no Mine. Throws if `sw` lacks either build value, e.g. a build from older code.
  */
 export function serviceWorkerFor(sw: string, env: Env): string {
   const hash = overridesHash(env);
   let out = sw;
   for (const [built, runtime] of [
     [SW_BUILD_VALUES.levelsCache, levelsCacheName(hash)],
-    [SW_BUILD_VALUES.envScriptRevision, envScriptRevision(hash)],
+    [SW_BUILD_VALUES.envScriptRevision, envScriptRevision(hash, devMode(env))],
   ]) {
     const quoted = JSON.stringify(built);
     if (!out.includes(quoted)) throw new Error(`the built service worker holds no ${quoted}`);

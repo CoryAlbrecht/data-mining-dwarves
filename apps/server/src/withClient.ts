@@ -1,7 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { currentEnv, ENV_SCRIPT_PATH, envScript, serviceWorkerFor, type Env } from '@dmd/shared';
+import {
+  CLEAR_SITE_DATA_HEADERS,
+  CLEAR_SITE_DATA_PATH,
+  currentEnv,
+  devMode,
+  ENV_SCRIPT_PATH,
+  envScript,
+  serviceWorkerFor,
+  type Env,
+} from '@dmd/shared';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { API_NOT_FOUND, type AppType } from './app.ts';
 
@@ -11,6 +20,13 @@ export const DEFAULT_CLIENT_DIST = resolve(import.meta.dirname, '../../client/di
 /** The client dist directory to serve: `CLIENT_DIST` when set, else the build's own. */
 export const clientDistDir = (env: { CLIENT_DIST?: string }): string =>
   env.CLIENT_DIST ? resolve(env.CLIENT_DIST) : DEFAULT_CLIENT_DIST;
+
+/**
+ * Whether the server serves the built client beside the API: with `NODE_ENV=production`, or
+ * `development` (Dev mode: a built game with the dev URL flags, e.g. to test a Docker image).
+ * Otherwise, as under `npm run dev`, it serves the API alone and Vite serves the client.
+ */
+export const servesClient = (env: Env): boolean => env.NODE_ENV === 'production' || devMode(env);
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const ONE_DAY = 'public, max-age=86400';
@@ -53,6 +69,10 @@ const clientFiles = (distDir: string): MiddlewareHandler => {
  * the built worker patched once, here, for those overrides (`serviceWorkerFor`), so a restart with
  * new ones reaches installed players as an Update.
  *
+ * In Dev mode (`devMode`) `/dmd-env.js` says so, which turns on the client's `?reset` and
+ * `?speed=N`, and `CLEAR_SITE_DATA_PATH` answers with `Clear-Site-Data` for `?reset`. Outside Dev
+ * mode that path is a 404 like any other missing file.
+ *
  * Throws if `distDir` holds no index.html, so a server started before `npm run build` stops
  * instead of serving 404s, or if its sw.js cannot be patched.
  */
@@ -69,6 +89,12 @@ export function withClient(api: AppType, distDir: string, env: Env = currentEnv(
       return c.body(body);
     });
   serveScript(ENV_SCRIPT_PATH, envScript(env));
+  if (devMode(env)) {
+    generated.get(CLEAR_SITE_DATA_PATH, (c) => {
+      for (const [name, value] of Object.entries(CLEAR_SITE_DATA_HEADERS)) c.header(name, value);
+      return c.body(null, 204);
+    });
+  }
   const swFile = join(distDir, 'sw.js');
   if (existsSync(swFile)) {
     try {

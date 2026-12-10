@@ -106,6 +106,13 @@ that is not a tunable stops the server at startup, naming it.
 
 `PORT` changes the port inside the container: change the port mapping to match.
 
+### Dev mode, for testing the image
+
+Set `NODE_ENV=development` (e.g. in `/config/dev.local.env`, or `docker run -e`) and restart to
+turn on the game's dev URL flags, `?reset` and `?speed=N` (see the main README). The server also
+logs readable text instead of JSON lines. Never use it for an Install that real players use:
+`?reset` wipes the visitor's game.
+
 ## HTTPS
 
 The game is a PWA, and browsers run its service worker (offline play, installing it, Updates)

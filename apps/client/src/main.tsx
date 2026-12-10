@@ -8,7 +8,7 @@ import { startFollowing } from './state/follow.ts';
 import { startKeyboard } from './state/keyboard.ts';
 import { initPersistence, stopSaving } from './state/persistence.ts';
 import { dropStaleLevelCaches } from './state/levelCache.ts';
-import { CLEAR_SITE_DATA_PATH } from './state/clearSiteData.ts';
+import { CLEAR_SITE_DATA_PATH, servedInDevMode } from '@dmd/shared';
 import { indexedDBData, resetAsked, resetIfAsked, takeFreshStartNotice } from './state/reset.ts';
 import { say } from './state/actions.ts';
 import { claimGame, GAME_TAB, reloadedToTakeOver, reloadToTakeOver, tabPhase } from './state/tabLock.ts';
@@ -66,18 +66,24 @@ function registerServiceWorker(stopGame: () => void) {
   });
 }
 
+/**
+ * Dev mode: `npm run dev`, or a built client whose server runs in Dev mode (`NODE_ENV=development`,
+ * told by `/dmd-env.js`). It turns on the dev URL flags `?reset` and `?speed=N`.
+ */
+const dev = import.meta.env.DEV || servedInDevMode();
+
 // Game bootstrap happens once, outside React — no useEffect double-fire games.
 async function boot() {
-  // The simulation reads no build globals itself: it runs on the speed, dev mode and Mine fetch given here.
+  // The simulation reads no build globals itself: it runs on the speed, Dev mode and Mine fetch given here.
   initSimulation({
-    speed: speedFromQuery(location.search, import.meta.env.DEV),
+    speed: speedFromQuery(location.search, dev),
     fetchMine: api.level,
-    dev: import.meta.env.DEV,
+    dev,
   });
   // Only one tab runs the game and writes the save; wait here until it is this one. Dev `?reset`
   // takes the game over first, so the tab running it saves and stops before the wipe and can't
   // write the old save back afterwards.
-  const resetting = resetAsked(location.href, import.meta.env.DEV);
+  const resetting = resetAsked(location.href, dev);
   const reloadedForTakeOver = reloadedToTakeOver(sessionStorage);
   const stops: (() => void)[] = [];
   const stopAll = () => stops.splice(0).forEach((stop) => stop()); // each runs once
@@ -100,7 +106,7 @@ async function boot() {
   await claim.granted;
 
   // Dev `?reset` wipes this browser's game data and reloads; the game must not start (or save).
-  const reset = await resetIfAsked(location.href, import.meta.env.DEV, {
+  const reset = await resetIfAsked(location.href, dev, {
     storage: localStorage,
     session: sessionStorage,
     indexedDB: 'databases' in (globalThis.indexedDB ?? {}) ? indexedDBData(indexedDB) : undefined,

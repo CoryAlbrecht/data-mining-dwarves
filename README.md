@@ -76,6 +76,16 @@ On `localhost` or https it also has the browser clear its HTTP cache for the pag
 the browser does not allow that, but Mine URLs carry the generator version and overrides hash, so
 a Mine left in that cache is never used again.
 
+Both flags work in `npm run dev`, and in a built game whose server runs with
+`NODE_ENV=development` (Dev mode), e.g. to test a Docker image: the server then serves the game
+as in production, tells it through `/dmd-env.js` that the flags are on, and answers `?reset`'s
+cache-clearing request. Switching a server into or out of Dev mode reaches installed games as an
+Update. Under `NODE_ENV=production`, as `npm start` and the Docker image set by default, the flags
+do nothing, so never run a server that real players use in Dev mode
+([ADR 0009](docs/adr/0009-dev-mode-is-a-server-setting.md)). `npm run dev` expects `NODE_ENV`
+unset: with `NODE_ENV=development` in your shell, its API server would serve the built client
+too, and stop if there is none.
+
 To try other tunable numbers without editing code, add `DMD_<OBJECT>__<KEY>` overrides (e.g.
 `DMD_DIG_CURVE__ROCK_GROWTH=2.4`) to `config/dev.local.env` (git-ignored, yours alone) and
 restart `npm run dev`. See "Overriding a tunable" in [`docs/FORMULAS.md`](docs/FORMULAS.md).

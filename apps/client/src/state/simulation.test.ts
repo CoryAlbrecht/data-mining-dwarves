@@ -19,7 +19,7 @@ beforeEach(async () => {
 });
 
 describe('speedFromQuery: the dev fast-forward a page asks for', () => {
-  it('reads ?speed=N in a dev build', () => {
+  it('reads ?speed=N in Dev mode', () => {
     expect(speedFromQuery('?speed=20', true)).toBe(20);
   });
 

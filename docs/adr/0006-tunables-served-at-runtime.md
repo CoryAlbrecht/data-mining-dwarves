@@ -7,7 +7,10 @@ Under ADR 0002, Vite wrote the `DMD_*` overrides into the client bundle at build
 that changed `config/.env` and only restarted the server ran a client and a server with different
 Mine identities, and every Mine request was refused. A Docker image (#164) makes that the normal
 case: one image, many Installs, each with its own Tunables. So the client now gets them from its
-server at runtime, and a build holds none.
+server at runtime, and a build holds none. (Amended for #198 by
+[ADR 0009](0009-dev-mode-is-a-server-setting.md): `/dmd-env.js` also sets
+`globalThis.__DMD_DEV__`, whether the server runs in Dev mode, and its precache revision follows
+that too, so switching Dev mode on or off is an Update. The Mine identity does not.)
 
 - **`/dmd-env.js`.** The server generates it once at startup from its own `process.env`
   (`globalThis.__DMD_ENV__ = {…}`, only the `DMD_*` entries; `envScript` in
