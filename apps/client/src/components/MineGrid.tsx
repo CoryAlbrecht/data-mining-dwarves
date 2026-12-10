@@ -9,6 +9,7 @@ import { endDrain } from '../state/simulation.ts';
 import { frame } from '../state/clock.ts';
 import type { LevelState } from '../state/world.ts';
 import { DwarfToken } from './DwarfToken.tsx';
+import { useFrozenTitle } from './frozenTitle.ts';
 import { Glyph } from './Glyph.tsx';
 
 function Wall({ glyph, className = '', ...rest }: { glyph: string } & HTMLAttributes<HTMLDivElement>) {
@@ -93,11 +94,12 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
   );
 }
 
-/** One port cell of the top Wall: draws what its view says. */
+/** One port cell of the top Wall: draws what its view says, its tooltip held while hovered (useFrozenTitle). */
 function PortCell({ view, depth }: { view: ReadonlySignal<CellView>; depth: number }) {
   const v = view.value;
+  const tooltip = useFrozenTitle(v.title);
   return (
-    <div className={v.classes.join(' ')} title={v.title || undefined} data-depth={depth} data-exit="" onClick={() => tapExit(depth)}>
+    <div className={v.classes.join(' ')} {...tooltip} data-depth={depth} data-exit="" onClick={() => tapExit(depth)}>
       {v.label === undefined ? <Glyph glyph={v.glyph} /> : <PortLabelText label={v.label} />}
       {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
       {v.corner && <span className="corner">{v.corner}</span>}
@@ -150,17 +152,18 @@ function footprintStyle({ x, y, w, h }: Footprint, width: number, height: number
 
 /**
  * One Mine cell: draws what its view says, or the dwarf standing on it. Only a cell with a dwarf
- * on it reads the animation frame.
+ * on it reads the animation frame. Its tooltip holds still while hovered (useFrozenTitle).
  */
 function Cell({ view, depth, i, frames }: { view: ReadonlySignal<CellView>; depth: number; i: number; frames: string[] }) {
   const v = view.value;
+  const tooltip = useFrozenTitle(v.title);
   return (
     <div
       role="gridcell"
       data-depth={depth}
       data-cell={i}
       className={v.classes.join(' ')}
-      title={v.title || undefined}
+      {...tooltip}
       onClick={() => tapCell(depth, i)}
     >
       {v.dwarf ? (
