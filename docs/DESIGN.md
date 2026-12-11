@@ -23,8 +23,8 @@ percentages are neither. Keep that wording exact: the tests depend on it (`CODIN
    out first.
 4. **Uncovered devices produce bytes** into a buffer. The player has to **tap to collect** them,
    and the buffer has a cap **(assumption)**, so ignoring a device wastes output.
-5. **Chips work like cards.** Spending N chips of a model raises that device's **Level**. It's
-   still a 4004, but it produces more bytes.
+5. **Chips work like cards.** Chips are held per model; spending N of them on one Device of that
+   model raises that Device's **Level**. It's still a 4004, but it produces more bytes.
 6. **Automation** comes from a special drop: a **cron job** chip. Applying one to a device makes it
    collect its own output: the Device still fills its **Buffer**, and each time the Buffer is full the
    cron job empties it into your bytes, carrying any overflow into the emptied Buffer.
@@ -36,8 +36,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - A **Mine** is a fixed **8 × 12** grid. Cells sit flush against each other, like a text-mode
   screen.
 - The frame around the grid is the **Wall**.
-  - The **Entry** is a 1-cell stretch of the **bottom Wall**, in any column fork() doesn't cover,
-    so fork() never blocks it. Dwarves arrive on the cell just inside it.
+  - The **Entry** is a 1-cell stretch of the **bottom Wall**, in the column beside fork()'s
+    reserved spot, so fork() never blocks it. Dwarves arrive on the cell just inside it.
   - The **Comm port** (or the **USB port** on a LAN's last Mine) is a stretch of the
     **top Wall**, 2 cells wide on LAN 1, 3 on LAN 2 and 4 after that. It's visible
     from the start.
@@ -123,10 +123,15 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - Devices are mounted **flush against the left and right sides**, alternating, and stay out of the
   top row and the bottom 2 rows.
 - **Footprint** grows by LAN: 2×2, then 2×3, then 3×3.
-- **fork()** is a 2×2 in a bottom corner. It's **uncovered and usable from the start**. *Changing
-  (#207, ADR 0008): there will be one fork(), in the deepest Mine a dwarf has reached.* New dwarves
-  appear on the free cell nearest the Entry; if there's none, the purchase is refused before you
-  pay.
+- **fork()** is a 2×2 in a bottom corner. It's **uncovered and usable from the start**. There is
+  only one fork(), and it travels with the dwarves (ADR 0008):
+  - Every Mine reserves fork()'s spot beside its Entry: a 2×2 in the bottom corner next to the
+    Entry's column, with the cells around it starting as holes.
+  - fork() is only in the **deepest Mine a dwarf has reached**. It moves there when the first
+    dwarf comes through a Comm port into a new Mine. Its cells in the Mine it left become open
+    floor that dwarves and Bugs can walk on; a Mine not yet reached shows its spot as open floor.
+  - New dwarves appear on the free cell nearest the current fork() (ties go to the lowest cell);
+    if there's none, the purchase is refused before you pay.
 - A buried Device is one mass. Any dwarf next to any of its cells digs it, and it's uncovered all
   at once. Uncovered Devices are **solid**: dwarves walk around them.
 - **Uncovering pays bytes.** The strike that uncovers a buried Device pays bytes straight into
@@ -315,14 +320,18 @@ rates**, the way real hardware did (`packages/shared/src/lans.ts`):
   but not back at the very start. Each part keeps a share of its progress (`PART_PACE`). *Changing (#208):
   each part will rise through its Theme's tier range instead.*
 
-Each model keeps its **Level across the whole game**, so chips for a 4004 found anywhere upgrade
-every 4004 **(assumption: Levels are per model, like cards)**. *Changing (#207, ADR 0008): a
-Level will belong to one Device in its Mine, and a Mine can start a Device above Level 1.*
+A **Level belongs to a Device in its Mine**, not to its model (ADR 0008). Each Mine is a
+different physical computer, so the 4004 in Mine 2 is not the chip in Mine 1, and two Devices of
+the same model in one Mine each have their own Level. Chips stay pooled by model ("7 × 4004
+chips"): the player spends them in one Device's dialog (or on its ⇧ cell), and only that Device
+goes up, at the cost for that Device's Level. A Device can start above Level 1: the Mine says what
+it starts at. For now every generated Mine starts its Devices at Level 1; Campaigns (#209) and the
+procedural rules to come can set it higher. fork() is the exception: it has one Level, game-wide.
 
 | Kind | Role |
 |---|---|
 | CPU, DRAM, storage, VRAM | Produce bytes. Upgrade with that model's chips. |
-| `fork()` (the dwarf forge) | Sells a new dwarf for bytes. Each one costs a bit more than the last. Its Level (from `fork()` chips) sets the Level of the dwarves it makes. |
+| `fork()` (the dwarf forge) | Sells a new dwarf for bytes. Each one costs a bit more than the last, for the whole game. Its game-wide Level (from `fork()` chips) sets the Level of the dwarves it makes. |
 | Comm port | Sends dwarves to the next Mine (below). |
 
 Each Level up costs about 1.5× the chips of the one before: 2, 3, 5, 7, 11, … (see
@@ -332,7 +341,7 @@ Each Level up costs about 1.5× the chips of the one before: 2, 3, 5, 7, 11, …
 
 - You start with **one L1 dwarf** just inside the first Mine's Entry.
 - Buy more from `fork()`, as many as you can afford. Each one costs a bit more than the last, and it appears
-  on the free cell nearest the Entry.
+  on the free cell nearest fork(), in the deepest Mine a dwarf has reached.
 - Merge by moving one dwarf onto another of the same Level (see Moving dwarves).
 
 ## Time away
@@ -485,11 +494,11 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
 - The **last Mine of each LAN has a USB port** instead of a Comm port. Once it's dug out
   and a dwarf is standing on it, the player confirms the **sneakernet**:
   - **The old LAN is gone for good:** its Mines, devices and dwarves.
-  - **You start over with a single L1 dwarf**, and the fork() price resets
-    **(assumption: it resets because the dwarves it counted are gone)**.
-    *Changing (#207, ADR 0008): fork() will drop to Level 1 and its price will not reset.*
-  - **You keep** bytes, chips and device Levels. *Changing (#207, ADR 0008): Device Levels will
-    be lost with the old LAN; only unspent chips are kept.*
+  - **You start over with a single L1 dwarf.** fork() comes along to the new LAN's first Mine
+    and drops to **Level 1**, so it makes dwarves that merge with that lone dwarf. **Its price
+    never resets**: you keep your bytes, so you can afford it (ADR 0008).
+  - **You keep** bytes and unspent chips. **Every Device Level is lost** with the old LAN, along
+    with the chips spent on it.
   - The new LAN's **Rock curve starts a quarter of the way up** the last LAN's
     first-to-last range (see Mine layout), so its rocks start a little harder than the last
     LAN's first Mine. Its hardware follows the progression rules above.

@@ -43,11 +43,12 @@ function playedMine(depth: number, withDef: boolean) {
     exit: { buried: true, remaining: 200 },
     buffers: [0],
     automated: [],
+    deviceLevels: [3],
     port: { tech: commPortTechAt(0), level: 1, duplex: false, passed: 0 },
   };
 }
 
-function saveWith(levels: ReturnType<typeof playedMine>[], format: unknown = 1) {
+function saveWith(levels: ReturnType<typeof playedMine>[], format: unknown = 2) {
   // 'none' leaves the field out, as saves from before save formats did.
   const formatField = format === 'none' ? {} : { format };
   return JSON.stringify({
@@ -57,7 +58,8 @@ function saveWith(levels: ReturnType<typeof playedMine>[], format: unknown = 1) 
     dwarves: [{ id: 1, level: 1, depth: 1, pos: 9, target: null, path: [], goal: null }],
     dwarvesBought: 0,
     inventory: {},
-    deviceLevels: {},
+    forkLevel: 4,
+    forkDepth: 2,
     levels,
     lastSimulatedAt: Date.now(),
   });
@@ -103,6 +105,13 @@ describe('restoring played Mines', () => {
     expect(lvl.blocks.value).toEqual(saved.blocks);
     expect(lvl.devices.value).toEqual(saved.devices);
     expect(lvl.exit.value).toEqual(saved.exit);
+    expect(lvl.deviceLevels.value).toEqual([3]);
+  });
+
+  it("keeps fork()'s Level and the Mine it is in", async () => {
+    const { world } = await pageLoad(new Map([[KEY, saveWith([playedMine(1, true), playedMine(2, true)])]]));
+    expect(world.forkLevel.value).toBe(4);
+    expect(world.forkDepth.value).toBe(2);
   });
 
   it('fetches the first Mine not in the save from the server', async () => {
@@ -116,7 +125,7 @@ describe('restoring played Mines', () => {
 });
 
 describe('a save in another format', () => {
-  it.each([['no format (from before save formats)', 'none'], ['an older format', 0], ['a newer format', 2]])(
+  it.each([['no format (from before save formats)', 'none'], ['an older format', 1], ['a newer format', 3]])(
     'with %s starts a fresh game with a one-line notice, and is overwritten in the current format',
     async (_, format) => {
       const store = new Map([[KEY, saveWith([playedMine(1, true), playedMine(2, true)], format)]]);

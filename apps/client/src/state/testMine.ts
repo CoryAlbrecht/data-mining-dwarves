@@ -43,3 +43,26 @@ export function fixture(depth: number): MineDef {
     },
   };
 }
+
+/**
+ * The test Mine with a fork() spot: a 4×4 Mine, the fixture's three rows over a bottom row that
+ * holds fork(), a 2×1 Device (device 1) beside the Entry:
+ *
+ *   ║ 0 1 2 3║  R R R R
+ *   ║ 4 5 6 7║  . R C C      C = buried 4004 CPU (device 0)
+ *   ║ 8 9 A B║  . . . .
+ *   ║ C D E F║  . . F F      F = fork(): E (14) = spawn button, F (15) = label
+ *   ╚══╡ ╞══╝  Entry under column 1 → dwarves arrive on cell 13
+ */
+export function forkFixture(depth: number): MineDef {
+  const def = fixture(depth);
+  return {
+    ...def,
+    height: 4,
+    blocks: [
+      ...def.blocks,
+      empty(), empty(), { kind: 'device', device: 1, role: 'collect', label: -1 }, { kind: 'device', device: 1, role: 'label', label: 0 },
+    ],
+    devices: [...def.devices, { id: 1, model: 'fork', x: 2, y: 3, w: 2, h: 1, buried: false, level: 0, size: 0 }],
+  };
+}

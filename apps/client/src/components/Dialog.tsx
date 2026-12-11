@@ -34,8 +34,8 @@ import {
   bytes,
   dwarvesBought,
   inventory,
+  deviceLevel,
   levelAt,
-  levelOf,
   dialogSubject,
   type LevelState,
 } from '../state/world.ts';
@@ -56,9 +56,9 @@ function DeviceDetails({ lvl, device }: { lvl: LevelState; device: number }) {
   if (!def || lvl.devices.value[device]?.buried) return null;
   const depth = lvl.def.depth;
   const model = getDeviceModel(def.model);
-  const level = levelOf(def.model);
+  const level = deviceLevel(lvl, device);
   const upgrade = (
-    <ChipButton chip={def.model} need={chipsToUpgrade(level)} onClick={() => upgradeDevice(def.model)} label={`Upgrade to L${level + 1}`} />
+    <ChipButton chip={def.model} need={chipsToUpgrade(level)} onClick={() => upgradeDevice(depth, device)} label={`Upgrade to L${level + 1}`} />
   );
 
   if (model.id === FORGE_ID) {
@@ -68,7 +68,7 @@ function DeviceDetails({ lvl, device }: { lvl: LevelState; device: number }) {
         <h3>
           {model.name} · L{level}
         </h3>
-        <p className="muted">{model.pun} New dwarves come out at L{level}, next to the Entry.</p>
+        <p className="muted">{model.pun} New dwarves come out at L{level}, next to fork().</p>
         <div className="panel-actions">
           <button type="button" disabled={bytes.value < price} onClick={() => buyDwarf(depth)}>
             Spawn L{level} dwarf ({formatBytes(price)})

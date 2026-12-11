@@ -7,7 +7,7 @@
  *
  * It drives the real client game loop (`tick()`) and actions in Node, on Mines from the server's
  * generator, in fixed CLOCK.tickMs steps, with fight dice seeded from the Mine's seed, so a run is
- * deterministic for a depth and a config. Each Mine starts fresh: one L1 dwarf, no bytes or chips, every Device at Level 1. A run ends when the
+ * deterministic for a depth and a config. Each Mine starts fresh: one L1 dwarf, no bytes or chips, fork() and every Device at Level 1. A run ends when the
  * port is dug out, or after PACE_SIM.capSeconds of game time ("did not finish").
  *
  * The simulated player does one thing at a time while the game keeps ticking, and each thing costs
@@ -390,7 +390,7 @@ export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceRe
       const before = W.dwarvesBought.value;
       A.buyDwarf(depth);
       if (W.dwarvesBought.value > before) {
-        log(`fork() an L${W.levelOf(FORGE_ID)} dwarf for ${formatBytes(price)}`);
+        log(`fork() an L${W.forkLevel.value} dwarf for ${formatBytes(price)}`);
         return PACE_SIM.forkMs;
       }
     }
@@ -399,7 +399,7 @@ export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceRe
       const model = getDeviceModel(dd.model);
       if (model.fillRate === 0 || lvl.devices.value[id]?.buried || lvl.automated.value.includes(id)) continue;
       const buf = lvl.buffers.value[id] ?? 0;
-      const full = buf >= bufferCap(model, W.levelOf(dd.model)) - 1e-9;
+      const full = buf >= bufferCap(model, W.deviceLevel(lvl, id)) - 1e-9;
       const paysFork = forkReady() && W.bytes.value < price && W.bytes.value + buf >= price;
       if ((full || paysFork) && buf >= ECONOMY.minCollect) {
         A.collect(depth, id);
@@ -412,13 +412,17 @@ export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceRe
       A.tapCell(depth, item);
       return PACE_SIM.itemTapMs;
     }
-    // 6. Upgrade: fork() first, then the highest-output Device uncovered here.
-    const uncovered = [...new Set(def.devices.filter((dd, id) => !lvl.devices.value[id]?.buried).map((dd) => dd.model))];
-    const output = (m: string) => (m === FORGE_ID ? Infinity : deviceRate(getDeviceModel(m), W.levelOf(m)));
-    for (const m of uncovered.sort((a, b) => output(b) - output(a) || (a < b ? -1 : 1))) {
-      const level = W.levelOf(m);
+    // 6. Upgrade: fork() first, then the highest-output Device uncovered here (ties: lowest id).
+    const uncovered = def.devices.flatMap((dd, id) => (lvl.devices.value[id]?.buried ? [] : [id]));
+    const output = (id: number) => {
+      const m = def.devices[id]!.model;
+      return m === FORGE_ID ? Infinity : deviceRate(getDeviceModel(m), W.deviceLevel(lvl, id));
+    };
+    for (const id of uncovered.sort((a, b) => output(b) - output(a) || a - b)) {
+      const m = def.devices[id]!.model;
+      const level = W.deviceLevel(lvl, id);
       if ((W.inventory.value[m] ?? 0) < chipsToUpgrade(level)) continue;
-      A.upgradeDevice(m);
+      A.upgradeDevice(depth, id);
       log(`upgraded ${getDeviceModel(m).name} to Level ${level + 1}`);
       return PACE_SIM.upgradeMs;
     }

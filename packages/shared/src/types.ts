@@ -65,6 +65,12 @@ export interface DeviceDef {
   /** Hardness while buried: the Mine's second-hardest rock Level. */
   level: number;
   size: number;
+  /**
+   * The Level this Device starts at once uncovered (absent: Level 1). A Level belongs to the Device
+   * in its Mine, not to its model (ADR 0008). Generated Mines leave it out for now; Campaigns can
+   * set it. fork() ignores it: its Level is game-wide.
+   */
+  startLevel?: number;
 }
 
 /** The way on: a stretch of the top Wall. */

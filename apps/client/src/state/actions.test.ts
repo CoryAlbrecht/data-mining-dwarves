@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUG_TURN, FLOATER, getDeviceModel, mineChipPool } from '@dmd/shared';
-import { empty, fixture, rock } from './testMine.ts';
+import { BUG_TURN, dwarfPrice, FLOATER, getDeviceModel, mineChipPool, type Block } from '@dmd/shared';
+import { empty, fixture, forkFixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
   const { fixture } = await import('./testMine.ts');
@@ -31,6 +31,9 @@ beforeEach(async () => {
   dwarves.value = [];
   inventory.value = {};
   W.bytes.value = 0;
+  W.forkLevel.value = 1;
+  W.forkDepth.value = 1;
+  W.dwarvesBought.value = 0;
   message.value = null;
   A.setCombatRandom(() => {
     throw new Error('no fight expected');
@@ -516,21 +519,189 @@ describe('Comm port in the top Wall', () => {
 });
 
 describe('Devices', () => {
-  it('collects with E from an adjacent dwarf, and fork() puts new dwarves by the Entry', () => {
+  it('collects with E from an adjacent dwarf', () => {
     const lvl = levelAt(1)!;
     lvl.devices.value = [{ buried: false, remaining: 0 }];
     lvl.buffers.value = [42];
     dwarves.value = [dwarf(1, 1, 10)];
     A.useAdjacentDevice(1);
     expect(W.bytes.value).toBe(42);
+  });
 
+  describe('a Level belongs to one Device in its Mine (ADR 0008)', () => {
+    const CPU = 'cpu:4004-cpu';
+    /** Mine 1 with a second 4004 CPU (device 1) over cells 2–3, and Mine 2 as usual; all uncovered. */
+    function twoCpusInMine1() {
+      const def = fixture(1);
+      def.blocks[2] = { kind: 'device', device: 1, role: 'collect', label: -1 };
+      def.blocks[3] = { kind: 'device', device: 1, role: 'label', label: 0 };
+      def.devices.push({ ...def.devices[0]!, id: 1, x: 2, y: 0 });
+      levels.value = [W.makeLevelState(def), W.makeLevelState(fixture(2))];
+      for (const lvl of levels.value) lvl.devices.value = lvl.def.devices.map(() => ({ buried: false, remaining: 0 }));
+    }
+
+    it('upgrading a Device raises only it: the same model elsewhere in its Mine or in another Mine is unchanged', () => {
+      twoCpusInMine1();
+      inventory.value = { [CPU]: 5 };
+      A.upgradeDevice(1, 0);
+      expect(levelAt(1)!.deviceLevels.value).toEqual([2, 1]);
+      expect(levelAt(2)!.deviceLevels.value).toEqual([1]);
+      expect(inventory.value[CPU]).toBe(3); // chipsToUpgrade(1) = 2, from the one pool
+      A.upgradeDevice(2, 0);
+      expect(levelAt(2)!.deviceLevels.value).toEqual([2]);
+      expect(levelAt(1)!.deviceLevels.value).toEqual([2, 1]);
+      expect(inventory.value[CPU]).toBe(1);
+    });
+
+    it("costs chipsToUpgrade of that Device's own Level", () => {
+      twoCpusInMine1();
+      levelAt(1)!.deviceLevels.value = [3, 1];
+      inventory.value = { [CPU]: 4 };
+      A.upgradeDevice(1, 0); // Level 3 → 4 costs ceil(2 · 1.5²) = 5
+      expect(levelAt(1)!.deviceLevels.value).toEqual([3, 1]);
+      A.upgradeDevice(1, 1); // Level 1 → 2 costs 2
+      expect(levelAt(1)!.deviceLevels.value).toEqual([3, 2]);
+    });
+
+    it('the upgrade cell upgrades the Device it belongs to', () => {
+      twoCpusInMine1();
+      A.setBlock(levelAt(1)!, 3, { kind: 'device', device: 1, role: 'upgrade', label: -1 });
+      inventory.value = { [CPU]: 2 };
+      A.tapCell(1, 3);
+      expect(levelAt(1)!.deviceLevels.value).toEqual([1, 2]);
+    });
+
+    it("a Device starts at its Mine's starting Level, else Level 1", () => {
+      const def = fixture(1);
+      def.devices[0] = { ...def.devices[0]!, startLevel: 4 };
+      expect(W.makeLevelState(def).deviceLevels.value).toEqual([4]);
+      expect(W.makeLevelState(fixture(1)).deviceLevels.value).toEqual([1]);
+    });
+  });
+});
+
+/** fork()'s cells (14, 15) in forkFixture's Mine at `depth`. */
+const FORK = [14, 15];
+const forkBlocks = (depth: number) => FORK.map((c) => levelAt(depth)!.blocks.value[c]!);
+const isForkCell = (b: Block) => b.kind === 'device' && b.device === 1;
+
+describe('fork() travels with the dwarves (ADR 0008)', () => {
+  beforeEach(async () => {
+    initSimulation({ fetchMine: async (depth) => forkFixture(depth) });
+    levels.value = [];
+    await A.loadLevel(1);
+    await A.loadLevel(2);
+  });
+  afterEach(() => initSimulation({}));
+
+  /** Open Mine `depth`'s port and walk dwarf `id` (Level 1) up through it from under the port. */
+  function through(depth: number, id = 1) {
+    const lvl = levelAt(depth)!;
+    A.setBlock(lvl, 1, empty());
+    lvl.exit.value = { buried: false, remaining: 0 };
+    lvl.port.value = { ...lvl.port.value, level: 20 };
+    dwarves.value = [...dwarves.value.filter((d) => d.id !== id), dwarf(id, 1, 1, depth)];
+    A.moveDwarf(id, 'up');
+  }
+
+  it('is only in the first Mine at the start; the next Mine reserves its spot as open floor', () => {
+    expect(forkBlocks(1).every(isForkCell)).toBe(true);
+    expect(forkBlocks(2)).toEqual([empty(), empty()]);
+  });
+
+  it('moves into the deepest Mine when the first dwarf arrives; its old cells become walkable floor', () => {
+    through(1);
+    expect(get(1)!.depth).toBe(2);
+    expect(W.forkDepth.value).toBe(2);
+    expect(forkBlocks(2).every(isForkCell)).toBe(true);
+    expect(forkBlocks(1)).toEqual([empty(), empty()]);
+    // A dwarf in Mine 1 walks onto where fork() stood.
+    dwarves.value = [...dwarves.value, dwarf(2, 1, 13)];
+    expect(A.moveDwarf(2, 'right')).toBe('moved');
+    expect(get(2)!.pos).toBe(14);
+  });
+
+  it('stays put when a dwarf comes back up, and when another follows into the same Mine', () => {
+    through(1);
+    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, duplex: true };
+    A.moveDwarf(1, 'down'); // back up through the Entry into Mine 1
+    expect(get(1)!.depth).toBe(1);
+    expect(W.forkDepth.value).toBe(2);
+    through(1, 2);
+    expect(get(2)!.depth).toBe(2);
+    expect(W.forkDepth.value).toBe(2);
+    expect(forkBlocks(2).every(isForkCell)).toBe(true);
+    expect(forkBlocks(1)).toEqual([empty(), empty()]);
+  });
+
+  it('closes a dialog open on the fork() it left', () => {
+    W.dialogSubject.value = { kind: 'device', depth: 1, device: 1 };
+    through(1);
+    expect(W.dialogSubject.value).toBeNull();
+  });
+
+  it('new dwarves appear on the free cell next to the current fork(), at its Level', () => {
     W.bytes.value = 1000;
     A.buyDwarf(1);
-    expect(dwarves.value.at(-1)).toMatchObject({ pos: 9, level: 1 });
+    // 10, 11 and 13 are all next to fork(): the lowest cell index wins.
+    expect(dwarves.value.at(-1)).toMatchObject({ depth: 1, pos: 10, level: 1 });
+    through(1);
+    W.forkLevel.value = 3;
+    dwarves.value = [...dwarves.value, dwarf(9, 1, 10, 2)];
+    A.buyDwarf(2);
+    expect(dwarves.value.at(-1)).toMatchObject({ depth: 2, pos: 11, level: 3 });
+  });
+
+  it('sells no dwarf from a Mine it has left', () => {
+    through(1);
+    W.bytes.value = 1000;
+    const before = dwarves.value.length;
+    A.buyDwarf(1);
+    expect(dwarves.value).toHaveLength(before);
+    expect(W.bytes.value).toBe(1000);
+  });
+
+  it('upgrading fork() raises its game-wide Level with fork() chips, and it keeps it as it travels', () => {
+    inventory.value = { fork: 2 };
+    A.upgradeDevice(1, 1);
+    expect(W.forkLevel.value).toBe(2);
+    through(1);
+    expect(W.deviceLevel(levelAt(2)!, 1)).toBe(2);
   });
 });
 
 describe('sneakernet', () => {
+  it('keeps held chips and bytes; loses every Device Level; fork() goes to Level 1 at an unchanged price', async () => {
+    initSimulation({ fetchMine: async (depth) => forkFixture(depth) });
+    levels.value = [];
+    W.forkDepth.value = 4;
+    for (let d = 1; d <= 4; d++) await A.loadLevel(d);
+    const last = levelAt(4)!;
+    last.exit.value = { buried: false, remaining: 0 };
+    A.setBlock(last, 1, empty());
+    for (const lvl of levels.value) lvl.deviceLevels.value = [5, 1];
+    W.forkLevel.value = 4;
+    W.dwarvesBought.value = 7;
+    W.bytes.value = 900;
+    inventory.value = { 'cpu:4004-cpu': 6, fork: 3 };
+    dwarves.value = [dwarf(1, 4, 1, 4)];
+
+    await A.sneakernet(4);
+    initSimulation({});
+    expect(levels.value.map((l) => l.def.depth)).toEqual([5]);
+    expect(W.bytes.value).toBe(900);
+    expect(inventory.value).toEqual({ 'cpu:4004-cpu': 6, fork: 3 });
+    expect(levelAt(5)!.deviceLevels.value).toEqual([1, 1]);
+    expect(W.forkLevel.value).toBe(1);
+    expect(W.forkDepth.value).toBe(5);
+    expect(forkBlocks(5).every(isForkCell)).toBe(true);
+    // The price carries on from the dwarves already bought.
+    expect(W.dwarvesBought.value).toBe(7);
+    A.buyDwarf(5);
+    expect(dwarves.value.at(-1)).toMatchObject({ depth: 5, level: 1 });
+    expect(W.bytes.value).toBe(900 - dwarfPrice(7));
+  });
+
   it('needs a dwarf under the open USB port, then leaves the old LAN behind', async () => {
     levels.value = [];
     for (let d = 1; d <= 4; d++) await A.loadLevel(d);

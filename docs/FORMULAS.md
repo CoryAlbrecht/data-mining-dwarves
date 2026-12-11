@@ -237,15 +237,18 @@ Source: `ECONOMY.dwarfBase`, `ECONOMY.dwarfGrowth`, `dwarfPrice` in
 [`devices.ts`](../packages/shared/src/devices.ts).
 
 ```
-dwarfPrice(n) = round(50 · 1.25^n) bytes       n = dwarves already bought on this LAN
+dwarfPrice(n) = round(50 · 1.25^n) bytes       n = dwarves already bought, the whole game
 ```
 
-- `n` goes back to **0 on Sneakernet**. The starting dwarf and dwarves made by merging don't
-  count.
+- `n` **never resets**, Sneakernet included (ADR 0008): the player keeps their bytes, so they can
+  afford it. The starting dwarf and dwarves made by merging don't count.
 - There is no limit per Mine. The rising price is the only brake.
-- **A new dwarf's Level = fork()'s Level** (the fork() chip Level, which starts at 1). The price
-  doesn't depend on that Level.
-- The purchase is refused, before you pay, if no free cell is reachable near the Entry.
+- **A new dwarf's Level = fork()'s Level**: there is one fork(), with a game-wide Level from
+  fork() chips that starts at 1 and drops back to 1 at Sneakernet (§9). The price doesn't depend
+  on that Level.
+- fork() is only in the deepest Mine a dwarf has reached. A new dwarf appears on the free cell
+  nearest fork() by walking distance (ties: lowest cell index); the purchase is refused, before you
+  pay, if there is none.
 
 <!-- fork-price -->
 | Dwarf # | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
@@ -467,14 +470,16 @@ A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1�
 
 - **fork()** goes in the bottom-left corner with `LAYOUT.forkLeftChance = 0.5`, otherwise the
   bottom-right.
-- **Entry column** is picked evenly from the 6 columns fork() leaves free, so it is never under
-  fork() and may sit against a side Wall:
+- **Entry column** is the one beside fork(), so every Mine's reserved fork() spot is next to
+  where dwarves arrive (ADR 0008):
 
   ```
-  E = random integer 0 … 8 − 2 − 1 = 0 … 5
-  if fork() is bottom-left: E = E + 2       → columns 2–7
-  otherwise                                 → columns 0–5
+  if fork() is bottom-left: E = 2
+  otherwise                 E = 8 − 2 − 1 = 5
   ```
+
+  The draw that once picked the Entry's column is still taken and thrown away, so the rest of the
+  Mine's random stream is unchanged.
 
 - **Producing Devices** alternate left and right walls (the first goes on the left with
   `LAYOUT.firstSideLeftChance = 0.5`). They are spread evenly through the rows between
@@ -735,7 +740,7 @@ B and B/s: the game picks display units.
 ```
 fillRate(model)       = the device's fillRate ?? baseFillRate · 2^tier       B/s at Level 1
 buffer(model)         = the device's buffer ?? baseBuffer · 2^tier           B at Level 1
-deviceRate(model, L)  = fillRate · 1.5^(L−1) bytes per second                L = the model's Level
+deviceRate(model, L)  = fillRate · 1.5^(L−1) bytes per second                L = the Device's Level
 bufferCap(model, L)   = buffer · 1.5^(L−1)
 ```
 
@@ -751,7 +756,10 @@ Buffer holds 300 s of its Device's output at every tier and Level.
 | VRAM | 0.8 | 10 |
 | fork() | 0 (doesn't produce) | n/a |
 
-- A Device's Level belongs to the **model**, across the whole game.
+- A Device's Level belongs to **that Device in its Mine**, not to its model (ADR 0008): two
+  Devices of one model, in one Mine or in two, each have their own. It starts at the Mine's
+  starting Level for it (`DeviceDef.startLevel`; every generated Mine leaves it out, so Level 1)
+  and goes up only when chips are spent on that Device. fork() is the exception: one Level, game-wide.
 - Output fills the Buffer up to its cap, then stops.
 - A cron job (1 chip, per Device) empties the Buffer into your bytes each time it reaches its cap.
   Output past the cap carries over into the emptied Buffer, so nothing is lost. Scheduling the
@@ -777,11 +785,14 @@ Buffer holds 300 s of its Device's output at every tier and Level.
 
 ### Upgrade cost
 
-The same curve serves Device models, fork() and Comm ports:
+The same curve serves Devices, fork() and Comm ports:
 
 ```
 chipsToUpgrade(L) = ceil(2 · 1.5^(L−1))       chips to go from Level L to L+1
 ```
+
+`L` is the Level of the one Device being upgraded. Chips stay pooled by model (`7 × 4004 CPU
+chips`), and the player spends them from one Device's dialog or ⇧ cell.
 
 <!-- upgrade-cost -->
 | To Level | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
@@ -937,10 +948,13 @@ The speed is cosmetic. "Tier" is for formulas and code only: the game never show
 ## 9. Sneakernet
 
 ```
-kept:  bytes, chips, every Device model's Level (Devices, fork())
-reset: dwarves → one L1 dwarf;  fork() purchase count n → 0;  the old LAN's Mines are gone,
-       and their Comm ports with them (a Comm port's Level belongs to that port)
+kept:  bytes, unspent chips, fork() purchase count n (§2)
+reset: dwarves → one L1 dwarf;  fork() Level → 1;  the old LAN's Mines are gone, and with them
+       every Device Level (and the chips spent on it) and every Comm port Level
 ```
+
+fork() comes along into the new LAN's first Mine. It drops to Level 1 so it makes dwarves that
+merge with the lone L1 dwarf.
 
 The next LAN's Rock curve starts at the handover median (§4), and its hardware follows §7.
 
@@ -1068,6 +1082,11 @@ decisions. Change the tuning in `packages/shared`, then update this page.
    after a rewire to 1200 bps (2 chips), which passes L2 at Level 1. Each tier adds 1 to the
    Bandwidth at Level 1 and half a dwarf of capacity, so rewiring soon beats upgrading early on,
    while Levels compound ×1.25 and win deeper in.
+8. **Chips spread thin across Devices, and Sneakernet takes the Levels back.** Since a Level
+   belongs to one Device (ADR 0008), chips found for a model raise one Device, not every copy of it,
+   and a newer Mine's Device of the same model starts again at Level 1. At Sneakernet every Device
+   Level goes with the old LAN, and only unspent chips carry over, so spending early buys output for
+   this LAN only. The pace simulator plays one fresh Mine at a time, so it doesn't see either effect.
 
 ---
 

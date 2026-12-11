@@ -61,6 +61,7 @@ const FINGERPRINTS: Record<number, string> = {
   13: '97c5e14c3dc9b94b8c388bf910c0a49762034d115f8d7024f48d5811615638c0',
   14: 'eb0c6d04ea83d52b4da9c8aa9d00acdf3392e95d34cab404ef912d2d1abd88d0',
   15: '7ab3e8561df7dfcd08aec1805f2c1b102f6da83073c740a3d0858684900f270b',
+  16: '212cae4cf022e5db6495d92157429c0680784f838a437a29c986c3050fca1392',
 };
 
 /**
@@ -112,15 +113,15 @@ describe('generateMine', () => {
     for (const d of buried) expect(d.level).toBe(5);
   });
 
-  it('puts the Entry in any column fork() leaves free, never under fork()', () => {
-    const seen = { left: new Set<number>(), right: new Set<number>() };
+  it("reserves fork()'s spot beside the Entry: the Entry is the bottom-Wall column next to fork()", () => {
+    const sides = new Set<string>();
     for (const mine of MINES) {
       const fork = mine.devices.find((d) => d.model === FORGE_ID)!;
-      expect(mine.entry < fork.x || mine.entry >= fork.x + fork.w).toBe(true);
-      seen[fork.x === 0 ? 'left' : 'right'].add(mine.entry);
+      expect(fork.y + fork.h).toBe(mine.height);
+      expect(mine.entry).toBe(fork.x === 0 ? fork.w : fork.x - 1);
+      sides.add(fork.x === 0 ? 'left' : 'right');
     }
-    expect([...seen.left].sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6, 7]);
-    expect([...seen.right].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect([...sides].sort()).toEqual(['left', 'right']);
   });
 
   it(`generates exactly what generator version ${GENERATOR_VERSION} generated`, () => {

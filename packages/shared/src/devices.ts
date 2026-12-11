@@ -4,7 +4,8 @@ import { tunable } from './tunables.ts';
 
 /**
  * The Device models in use. Every device model has a chip of the same id; chips work like cards:
- * spend enough of them and that model's level goes up, so it produces more bytes.
+ * spend enough of them on one Device of that model and that Device's Level goes up, so it produces
+ * more bytes.
  *
  * Each producing kind has a Device ladder of models by tier, read from its ladder file in
  * `config/devices/` (deviceLadders.ts, gameConfig.ts). Which tier a Mine shows is decided per

@@ -36,16 +36,19 @@ import {
   arrivalCell,
   bytes,
   deviceDef,
-  deviceLevels,
+  deviceLevel,
   dwarfAt,
   dwarves,
   dwarvesBought,
   EXIT,
+  footprint,
+  forkDepth,
+  forkId,
+  forkLevel,
   inventory,
   isMinable,
   isWalkable,
   levelAt,
-  levelOf,
   levels,
   lifetimeBytes,
   loading,
@@ -150,6 +153,65 @@ function nearestFree(lvl: LevelState, from: number): number | null {
   return null;
 }
 
+/**
+ * Free walkable cell nearest Device `id`'s Footprint in `lvl` (by walking distance from any of its
+ * cells; ties go to the lowest cell index), or null.
+ */
+function nearestFreeBeside(lvl: LevelState, id: number): number | null {
+  const { width, height, depth } = lvl.def;
+  const blocks = lvl.blocks.value;
+  let layer = footprint(lvl.def, id);
+  const seen = new Set(layer);
+  while (layer.length) {
+    const next: number[] = [];
+    for (const c of layer) {
+      for (const dir of DIRS) {
+        const n = neighbor(c, dir, width, height);
+        if (n === null || seen.has(n) || !isWalkable(blocks[n])) continue;
+        seen.add(n);
+        next.push(n);
+      }
+    }
+    const free = next.filter((c) => !dwarfAt(depth, c)).sort((a, b) => a - b);
+    if (free.length) return free[0]!;
+    layer = next;
+  }
+  return null;
+}
+
+/**
+ * Lay fork()'s Footprint in Mine `lvl` as its MineDef has it (`present`), or turn those cells into
+ * open floor that dwarves and Bugs can walk on. fork() is only in the deepest Mine a dwarf has
+ * reached (ADR 0008); every Mine reserves its spot.
+ */
+function setForkPresent(lvl: LevelState, present: boolean) {
+  const id = forkId(lvl.def);
+  if (id === undefined) return;
+  const next = lvl.blocks.value.slice();
+  for (const c of footprint(lvl.def, id)) next[c] = present ? lvl.def.blocks[c]! : { kind: 'empty' };
+  lvl.blocks.value = next;
+}
+
+/**
+ * fork() follows the dwarves into Mine `to`, the deepest any has reached: its cells in the Mine it
+ * left become open floor, and it appears in `to`'s reserved spot. A dialog open on the old fork()
+ * closes. Laying fork() over its spot is safe because the arriving dwarf is the first in `to`: it
+ * stands on the Entry cell, no rock has broken there yet, so no Item or revealed Bug can be on the
+ * spot (the generator keeps it and the cells around it as holes).
+ */
+function moveFork(to: LevelState) {
+  const from = levelAt(forkDepth.value);
+  batch(() => {
+    if (from) {
+      setForkPresent(from, false);
+      const open = dialogSubject.value;
+      if (open?.kind === 'device' && open.depth === from.def.depth && open.device === forkId(from.def)) dialogSubject.value = null;
+    }
+    setForkPresent(to, true);
+    forkDepth.value = to.def.depth;
+  });
+}
+
 // ── Mines ─────────────────────────────────────────────────────────────────────
 /** Tell the player a Mine fetch failed: why, if it was a Mine identity mismatch, else `fallback`. */
 function sayMineFetchFailed(err: unknown, fallback: string) {
@@ -171,7 +233,10 @@ export async function loadLevel(depth: number, saved?: SavedLevel): Promise<bool
     const def = saved?.def ?? (await simulationAdapters().fetchMine(depth));
     const last = levels.value.at(-1)?.def.depth;
     if (!levelAt(depth) && (last === undefined || last === depth - 1)) {
-      levels.value = [...levels.value, makeLevelState(def, saved)];
+      const lvl = makeLevelState(def, saved);
+      // A new Mine's fork() spot stays open floor until fork() follows the first dwarf in.
+      if (!saved && depth !== forkDepth.value) setForkPresent(lvl, false);
+      levels.value = [...levels.value, lvl];
     }
     return true;
   } catch (err) {
@@ -462,6 +527,8 @@ function travelDown(id: number): boolean {
   batch(() => {
     updateDwarf(id, { depth: next.def.depth, pos: arrive, target: null, ...STOP });
     lvl.port.value = { ...port, passed: port.passed + 1 };
+    // The first dwarf into a new Mine brings fork() with it.
+    if (next.def.depth > forkDepth.value) moveFork(next);
   });
   say(`Connected to Mine ${next.def.depth}! (${port.passed + 1}/${capacity} through)`);
   return true;
@@ -607,7 +674,7 @@ export function tapCell(depth: number, i: number) {
       return;
     }
     if (b.role === 'collect') useDevice(depth, b.device);
-    else if (b.role === 'upgrade') upgradeDevice(deviceDef(lvl, b.device).model);
+    else if (b.role === 'upgrade') upgradeDevice(depth, b.device);
     else dialogSubject.value = { kind: 'device', depth, device: b.device };
     return;
   }
@@ -650,7 +717,7 @@ export function collect(depth: number, id: number) {
   const amount = lvl.buffers.value[id]!;
   batch(() => {
     earn(amount);
-    startDrain(depth, id, fillFraction(lvl, id, deviceLevels.value));
+    startDrain(depth, id, fillFraction(lvl, id));
     const next = lvl.buffers.value.slice();
     next[id] = 0;
     lvl.buffers.value = next;
@@ -658,12 +725,24 @@ export function collect(depth: number, id: number) {
   say(`Collected ${formatBytes(amount)}.`);
 }
 
-/** Spend chips to raise a Device model's Level (affects every Device of that model). */
-export function upgradeDevice(model: string) {
-  const level = levelOf(model);
-  if (!spendChips(model, chipsToUpgrade(level))) return;
-  deviceLevels.value = { ...deviceLevels.value, [model]: level + 1 };
-  say(`${getDeviceModel(model).name} is now Level ${level + 1}.`);
+/**
+ * Spend chips of its model to raise Device `id` in the Mine at `depth` one Level. Only that Device
+ * goes up: another Device of the same model keeps its own Level (ADR 0008). fork()'s Level is
+ * game-wide.
+ */
+export function upgradeDevice(depth: number, id: number) {
+  const lvl = levelAt(depth);
+  const def = lvl?.def.devices[id];
+  if (!lvl || !def) return;
+  const level = deviceLevel(lvl, id);
+  if (!spendChips(def.model, chipsToUpgrade(level))) return;
+  if (def.model === FORGE_ID) forkLevel.value = level + 1;
+  else {
+    const next = lvl.deviceLevels.value.slice();
+    next[id] = level + 1;
+    lvl.deviceLevels.value = next;
+  }
+  say(`${getDeviceModel(def.model).name} is now Level ${level + 1}.`);
 }
 
 /** Use a cron job chip: the Device collects its own bytes from now on. */
@@ -678,21 +757,25 @@ export function automate(depth: number, id: number) {
   say('Scheduled a cron job. This Device collects its own bytes now.');
 }
 
-/** fork(): buy a dwarf at fork()'s Level. It appears on the free cell nearest the Entry. */
+/**
+ * fork(): buy a dwarf at fork()'s Level. It appears on the free cell nearest fork(), which is in
+ * the Mine at forkDepth.
+ */
 export function buyDwarf(depth: number) {
   const lvl = levelAt(depth);
-  if (!lvl) return;
+  const fork = lvl && forkId(lvl.def);
+  if (!lvl || fork === undefined || depth !== forkDepth.value) return;
   const price = dwarfPrice(dwarvesBought.value);
   if (bytes.value < price) {
     say(`A new dwarf costs ${formatBytes(price)}. Keep digging!`);
     return;
   }
-  const spot = nearestFree(lvl, arrivalCell(lvl.def));
+  const spot = nearestFreeBeside(lvl, fork);
   if (spot === null) {
-    say('No room near the Entry for a new dwarf. Move someone out of the way.');
+    say('No room next to fork() for a new dwarf. Move someone out of the way.');
     return;
   }
-  const level = levelOf(FORGE_ID);
+  const level = forkLevel.value;
   const id = Math.max(0, ...dwarves.value.map((d) => d.id)) + 1;
   batch(() => {
     bytes.value -= price;
@@ -746,8 +829,9 @@ export function ensureStartingDwarf() {
 }
 
 /**
- * A brand-new game on Mine `def` alone: one L1 dwarf at its Entry, no bytes, chips or Device
- * Levels. For headless runs (scripts/pace-sim.ts); the game itself starts from a save or loadLevel.
+ * A brand-new game on Mine `def` alone: one L1 dwarf at its Entry, fork() there at Level 1, no
+ * bytes or chips, every Device at its starting Level. For headless runs (scripts/pace-sim.ts); the
+ * game itself starts from a save or loadLevel.
  */
 export function startFresh(def: MineDef) {
   batch(() => {
@@ -755,7 +839,8 @@ export function startFresh(def: MineDef) {
     dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
     dwarvesBought.value = 0;
     inventory.value = {};
-    deviceLevels.value = {};
+    forkLevel.value = 1;
+    forkDepth.value = def.depth;
     bytes.value = 0;
     lifetimeBytes.value = 0;
     selectedDwarf.value = 1;
@@ -786,8 +871,10 @@ export function canSneakernet(depth: number): boolean {
 
 /**
  * Sneakernet: a dwarf standing under the open USB port carries the data to the next LAN.
- * The old LAN is gone for good. You keep bytes, chips and Device Levels, and start over with
- * a single L1 dwarf.
+ * The old LAN is gone for good, and every Device Level with it (and the chips spent on them). You
+ * keep bytes and unspent chips, and start over with a single L1 dwarf. fork() comes along to the
+ * new LAN's first Mine and drops to Level 1, so it makes dwarves that merge with that one; its
+ * price does not reset (ADR 0008).
  */
 export async function sneakernet(depth: number) {
   const lvl = levelAt(depth);
@@ -802,7 +889,8 @@ export async function sneakernet(depth: number) {
     batch(() => {
       levels.value = [makeLevelState(def)];
       dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
-      dwarvesBought.value = 0;
+      forkLevel.value = 1;
+      forkDepth.value = def.depth;
       selectedDwarf.value = 1;
       dialogSubject.value = null;
     });

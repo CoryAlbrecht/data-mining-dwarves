@@ -4,7 +4,7 @@ import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, commPortTech
 import { collect } from '../state/actions.ts';
 import { endDrain, tick } from '../state/simulation.ts';
 import {
-  bytes, deviceLevels, drainKey, drains, dwarves, dwarvesBought, EXIT, floaters, levels, makeLevelState,
+  bytes, drainKey, drains, dwarves, dwarvesBought, EXIT, floaters, levels, makeLevelState,
   type Dwarf, type Floater, type LevelState,
 } from '../state/world.ts';
 import { mineView } from './mineView.ts';
@@ -62,7 +62,6 @@ const portBar = (lvl: LevelState) => mineView(lvl).portBar.value;
 /** The game state outside the Mine that its look depends on. */
 interface World {
   dwarves?: Dwarf[];
-  deviceLevels?: Record<string, number>;
   dwarvesBought?: number;
   bytes?: number;
   drains?: ReadonlyMap<string, number>;
@@ -73,7 +72,6 @@ interface World {
 function world(w: World): void {
   batch(() => {
     if (w.dwarves) dwarves.value = w.dwarves;
-    if (w.deviceLevels) deviceLevels.value = w.deviceLevels;
     if (w.dwarvesBought !== undefined) dwarvesBought.value = w.dwarvesBought;
     if (w.bytes !== undefined) bytes.value = w.bytes;
     if (w.drains) drains.value = w.drains;
@@ -81,7 +79,7 @@ function world(w: World): void {
   });
 }
 
-beforeEach(() => world({ dwarves: [], deviceLevels: {}, dwarvesBought: 0, bytes: 1e9, drains: new Map(), floaters: [] }));
+beforeEach(() => world({ dwarves: [], dwarvesBought: 0, bytes: 1e9, drains: new Map(), floaters: [] }));
 
 function dwarf(id: number, pos: number, target: number | null = null): Dwarf {
   return { id, level: 1, depth: 1, pos, target, path: [], goal: null };
@@ -174,12 +172,10 @@ describe('cellView: Devices', () => {
   it('draws an uncovered Device: Collect button, upgrade cell with Level, label cells', () => {
     const lvl = uncovered();
     lvl.buffers.value = [12];
-    const levels = { 'cpu:4004-cpu': 3 };
-    world({ deviceLevels: levels });
+    lvl.deviceLevels.value = [3];
     expect(cellView(lvl, 6)).toMatchObject({
       glyph: '⇩', tiny: null, title: 'Collect 12 B', classes: ['cell', 'cell-device', 'cell-lit', 'cell-hardware'],
     });
-    world({ deviceLevels: levels });
     expect(cellView(lvl, 7)).toMatchObject({
       glyph: '⇧', tiny: 3, title: 'Upgrade 4004 CPU (Level 3)', classes: ['cell', 'cell-device', 'cell-lit', 'cell-hardware'],
     });
@@ -274,11 +270,11 @@ describe('deviceView: Device fill', () => {
     expect(fill(lvl)).toBe(1);
   });
 
-  it('reads the cap at the model\'s Level', () => {
+  it("reads the cap at the Device's own Level", () => {
     const lvl = uncovered();
     lvl.buffers.value = [cap];
     const cap2 = bufferCap(getDeviceModel('cpu:4004-cpu'), 2);
-    world({ deviceLevels: { 'cpu:4004-cpu': 2 } });
+    lvl.deviceLevels.value = [2];
     expect(fill(lvl)).toBeCloseTo(cap / cap2);
   });
 
@@ -293,7 +289,6 @@ describe('deviceView: Device fill', () => {
     const lvl = uncovered();
     lvl.automated.value = [0];
     levels.value = [lvl];
-    deviceLevels.value = {};
     tick(100); // a third of the 300 s Buffer
     expect(fill(lvl)).toBeCloseTo(1 / 3);
     levels.value = [];
@@ -362,7 +357,6 @@ describe('drains', () => {
   it('drains a Device from full when its cron job empties a full Buffer, and not before', () => {
     const lvl = uncovered();
     levels.value = [lvl];
-    deviceLevels.value = {};
     lvl.automated.value = [0];
     lvl.buffers.value = [cap / 2];
     tick(1);
