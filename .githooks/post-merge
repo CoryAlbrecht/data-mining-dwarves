@@ -1,0 +1,10 @@
+#!/bin/sh
+# Reinstalls dependencies when a merge or pull changed package-lock.json, so a checkout never runs
+# with node_modules older than its lockfile (#219). Wired up by `npm install` (the prepare script).
+git rev-parse -q --verify ORIG_HEAD >/dev/null || exit 0
+git diff --quiet ORIG_HEAD HEAD -- package-lock.json && exit 0
+echo "post-merge: package-lock.json changed, running npm ci."
+if ! npm ci; then
+  echo "post-merge: npm ci failed. The merge itself is done; run npm ci again once the cause is fixed." >&2
+  exit 1
+fi
