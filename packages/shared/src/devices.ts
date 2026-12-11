@@ -1,5 +1,5 @@
 import { pickOnTier, type DeviceLadder } from './deviceLadders.ts';
-import { perConfig, type GameConfig } from './gameConfig.ts';
+import { perConfig, PRODUCING_KINDS, type GameConfig } from './gameConfig.ts';
 import { tunable } from './tunables.ts';
 
 /**
@@ -10,7 +10,7 @@ import { tunable } from './tunables.ts';
  * `config/devices/` (deviceLadders.ts, gameConfig.ts). Which tier a Mine shows is decided per
  * kind in lans.ts (CPUs change only between LANs; RAM and storage creep up Mine by Mine).
  */
-export type DeviceKind = 'cpu' | 'dram' | 'storage' | 'vram' | 'forge';
+export type DeviceKind = ProducingKind | 'forge';
 
 export interface DeviceModel {
   /** Also the id of the chips that upgrade it. */
@@ -28,10 +28,8 @@ export interface DeviceModel {
   buffer: number;
 }
 
-export type ProducingKind = Exclude<DeviceKind, 'forge'>;
-
-/** The producing kinds, in the order the game lists them. */
-export const PRODUCING_KINDS = ['cpu', 'dram', 'storage', 'vram'] as const satisfies readonly ProducingKind[];
+/** A kind of Device that produces bytes: one of PRODUCING_KINDS (gameConfig.ts). */
+export type ProducingKind = (typeof PRODUCING_KINDS)[number];
 
 export const FORGE_ID = 'fork';
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MineDef } from '@dmd/shared';
+import { commPortTechAt, type MineDef } from '@dmd/shared';
 import { fakeStorage } from './fakeStorage.ts';
 import { empty, fixture, rock } from './testMine.ts';
 
@@ -43,7 +43,7 @@ function playedMine(depth: number, withDef: boolean) {
     exit: { buried: true, remaining: 200 },
     buffers: [0],
     automated: [],
-    port: { tech: 'comm:serial-300', level: 1, duplex: false, passed: 0 },
+    port: { tech: commPortTechAt(0), level: 1, duplex: false, passed: 0 },
   };
 }
 

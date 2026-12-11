@@ -1,7 +1,7 @@
 import { rockSize } from './digging.ts';
 import { commPortTechAt, type CommPortTechId } from './commPort.ts';
 import { currentConfig, type GameConfig } from './gameConfig.ts';
-import { mulberry32 } from './rng.ts';
+import { rollFor } from './rng.ts';
 import { currentEnv, overridesHash, shortHash, tunable, type Env } from './tunables.ts';
 
 /**
@@ -133,7 +133,7 @@ export function portWidth(lan: number): number {
  * that tier, a roll fixed per LAN picks one by weight.
  */
 export function startTech(lan: number): CommPortTechId {
-  return commPortTechAt(lan, mulberry32(lan * 15485863 + 1)());
+  return commPortTechAt(lan, rollFor(`start-tech:${lan}`));
 }
 
 /** Device footprint grows by LAN: 2×2, then 2×3, then 3×3. */

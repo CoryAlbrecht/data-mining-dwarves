@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { CommPortState } from '@dmd/shared';
+import { commPortTechAt, type CommPortState } from '@dmd/shared';
 import { bigLabel, deviceLabels, portLabels, smallLabel } from './labels.ts';
 
-const port = (p: Partial<CommPortState> = {}): CommPortState => ({ tech: 'comm:serial-300', level: 1, duplex: false, passed: 0, ...p });
+const port = (p: Partial<CommPortState> = {}): CommPortState => ({ tech: commPortTechAt(0), level: 1, duplex: false, passed: 0, ...p });
 
 describe('deviceLabels', () => {
   const texts = (...args: Parameters<typeof deviceLabels>) => deviceLabels(...args).map((l) => l.text);

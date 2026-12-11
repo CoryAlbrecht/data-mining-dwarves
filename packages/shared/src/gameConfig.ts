@@ -8,8 +8,11 @@
  */
 import type { DeviceLadder, LadderType } from './deviceLadders.ts';
 
-/** The Device types the game draws a ladder for today (coprocessors join in #211). */
-export const LADDERS_IN_USE = ['cpu', 'dram', 'storage', 'vram', 'comm'] as const satisfies readonly LadderType[];
+/** The producing Device types the game draws a ladder for today (coprocessors join in #211). */
+export const PRODUCING_KINDS = ['cpu', 'dram', 'storage', 'vram'] as const satisfies readonly LadderType[];
+
+/** Every Device type the game draws a ladder for today: the producing ones and Comm. */
+export const LADDERS_IN_USE = [...PRODUCING_KINDS, 'comm'] as const satisfies readonly LadderType[];
 
 export type LadderInUse = (typeof LADDERS_IN_USE)[number];
 

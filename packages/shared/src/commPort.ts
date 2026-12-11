@@ -1,30 +1,17 @@
-import { pickOnTier } from './deviceLadders.ts';
+import { pickOnTier, type LadderDevice } from './deviceLadders.ts';
 import { perConfig } from './gameConfig.ts';
-import { shortHash, tunable } from './tunables.ts';
+import { rollFor } from './rng.ts';
+import { tunable } from './tunables.ts';
 
 /**
  * The Comm port connects a Mine to the next one down. Its Comm Port Technology and its Level
  * (raised with that technology's chips) set its Comm port capacity and its Bandwidth. Rewiring to
  * the next technology drops the port back to Level 1.
  */
-export interface CommPortTech {
-  /** Also the id of the chips that upgrade it. */
-  id: string;
-  name: string;
-  pun: string;
-  /** The technology's speed, e.g. `1200 bps`. Cosmetic. */
+export type CommPortTech = LadderDevice & {
+  /** The technology's speed, e.g. `1200 bps`. Cosmetic. Required on a Comm ladder. */
   speed: string;
-  /** Rung on the Comm ladder in use (0 = oldest). */
-  tier: number;
-  /** Odds of being picked among the technologies on the same tier. */
-  weight: number;
-  /** Comm port capacity at Level 1, in place of the tier's (commPortCapacityFor). */
-  capacity?: number;
-  /** Bandwidth at Level 1, in place of the tier's (commPortBandwidthFor). */
-  bandwidth?: number;
-  /** Short name on the port's label cell. */
-  label?: string;
-}
+};
 
 /** The id of a Comm Port Technology: a device id of the Comm ladder in use. */
 export type CommPortTechId = string;
@@ -62,7 +49,7 @@ export function commPortTechAt(tier: number, roll = 0): CommPortTechId {
 export function nextCommPortTech(id: CommPortTechId): CommPortTech | undefined {
   const tier = commPortTier(id) + 1;
   if (!commPortTechs().some((t) => t.tier === tier)) return undefined;
-  return pickOnTier(commPortTechs(), tier, parseInt(shortHash(id), 36) / 2 ** 32);
+  return pickOnTier(commPortTechs(), tier, rollFor(`rewire:${id}`));
 }
 
 /** Chip that lets dwarves travel back up through a Comm port. */

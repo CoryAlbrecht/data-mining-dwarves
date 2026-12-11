@@ -64,14 +64,21 @@ function onlyFields(obj: Record<string, unknown>, allowed: readonly string[], wh
   if (extra.length) throw new Error(`${where}: unknown field${extra.length > 1 ? 's' : ''} ${extra.map((k) => `"${k}"`).join(', ')}`);
 }
 
+/**
+ * `obj[key]`, or undefined when the field is absent and not `required`. Refuses an absent required
+ * field, naming it after `where`.
+ */
+function field(obj: Record<string, unknown>, key: string, where: string, required: boolean): unknown {
+  const v = obj[key];
+  if ((v === undefined || v === null) && required) throw new Error(`${where}: missing required field "${key}"`);
+  return v ?? undefined;
+}
+
 function text(obj: Record<string, unknown>, key: string, where: string, required: true): string;
 function text(obj: Record<string, unknown>, key: string, where: string, required: false): string | undefined;
 function text(obj: Record<string, unknown>, key: string, where: string, required: boolean): string | undefined {
-  const v = obj[key];
-  if (v === undefined || v === null) {
-    if (required) throw new Error(`${where}: missing required field "${key}"`);
-    return undefined;
-  }
+  const v = field(obj, key, where, required);
+  if (v === undefined) return undefined;
   if (typeof v !== 'string' || v.trim() === '') throw new Error(`${where}: "${key}" must be non-empty text`);
   return v;
 }
@@ -83,11 +90,8 @@ function num(
   where: string,
   { required, min = 0, above = false, integer = false }: { required: boolean; min?: number; above?: boolean; integer?: boolean },
 ): number | undefined {
-  const v = obj[key];
-  if (v === undefined || v === null) {
-    if (required) throw new Error(`${where}: missing required field "${key}"`);
-    return undefined;
-  }
+  const v = field(obj, key, where, required);
+  if (v === undefined) return undefined;
   const ok = typeof v === 'number' && Number.isFinite(v) && (above ? v > min : v >= min) && (!integer || Number.isInteger(v));
   if (!ok) {
     const kind = integer ? 'a whole number' : 'a number';

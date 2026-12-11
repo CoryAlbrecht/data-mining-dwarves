@@ -123,6 +123,25 @@ describe('loadConfig', () => {
       expect(load).toThrow(`${path}: device "a": unknown field "speed"`);
     });
 
+    /** A Comm ladder file with one technology carrying `more` (YAML lines under the device). */
+    const commFile = (more: string) => `type: comm\ndevices:\n  - id: c\n    name: C\n    pun: p\n    tier: 0\n    speed: 9 bps\n${more}`;
+
+    it.each([
+      ['fillRate: -1', 'CPU-x', ladderFile(cpu('a', 0, '    fillRate: -1\n')), 'device "a": "fillRate" must be a number above 0'],
+      ['fillRate: 0', 'CPU-x', ladderFile(cpu('a', 0, '    fillRate: 0\n')), 'device "a": "fillRate" must be a number above 0'],
+      ['buffer: 0', 'CPU-x', ladderFile(cpu('a', 0, '    buffer: 0\n')), 'device "a": "buffer" must be a number above 0'],
+      ['buffer: lots', 'CPU-x', ladderFile(cpu('a', 0, '    buffer: lots\n')), 'device "a": "buffer" must be a number above 0'],
+      ['baseFillRate: -1', 'CPU-x', ladderFile(cpu('a', 0), 'type: cpu\nbaseFillRate: -1\nbaseBuffer: 300'), '"baseFillRate" must be a number of at least 0'],
+      ['capacity: 0', 'Comm-x', commFile('    capacity: 0\n'), 'device "c": "capacity" must be a whole number of at least 1'],
+      ['capacity: 1.5', 'Comm-x', commFile('    capacity: 1.5\n'), 'device "c": "capacity" must be a whole number of at least 1'],
+      ['bandwidth: 0', 'Comm-x', commFile('    bandwidth: 0\n'), 'device "c": "bandwidth" must be a number above 0'],
+      ['label: ""', 'Comm-x', commFile('    label: ""\n'), 'device "c": "label" must be non-empty text'],
+      ['speed: ""', 'Comm-x', commFile('').replace('speed: 9 bps', 'speed: ""'), 'device "c": "speed" must be non-empty text'],
+    ])('a bad value: %s', (_, name, text, message) => {
+      const path = put(name, text);
+      expect(load).toThrow(`${path}: ${message}`);
+    });
+
     it('a file that is not YAML', () => {
       const path = put('CPU-x', 'type: cpu\n  devices: [\n');
       expect(load).toThrow(`${path}: not valid YAML`);

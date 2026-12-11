@@ -1,5 +1,5 @@
-import { mulberry32 } from './rng.ts';
-import { modelAt, PRODUCING_KINDS, type DeviceModel, type ProducingKind } from './devices.ts';
+import { modelAt, type DeviceModel, type ProducingKind } from './devices.ts';
+import { mulberry32, rollFor } from './rng.ts';
 import { tunable } from './tunables.ts';
 
 /**
@@ -90,7 +90,7 @@ export function partTier(kind: Exclude<ProducingKind, 'cpu'>, lan: number, index
  * model per tier generates exactly as before.
  */
 function tierRoll(depth: number, kind: ProducingKind): number {
-  return mulberry32(depth * 104729 + PRODUCING_KINDS.indexOf(kind))();
+  return rollFor(`tier:${depth}:${kind}`);
 }
 
 /**
