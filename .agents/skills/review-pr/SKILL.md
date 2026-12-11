@@ -82,7 +82,9 @@ then relabel, leave the worktree and stop, as in **Changes requested** below. Do
 3. Leave the worktree (**Leaving a worktree** in `docs/agents/workflow.md`), its merged-branch
    case: one `ExitWorktree` call with `discard_changes: true`, then `git branch -D <headRefName>`.
 4. In the main checkout (the first path in `git worktree list`), run `git pull --ff-only`: the
-   only git write a session makes there. Then delete the PR's `attachments/<issue>/` folder as **Attachments** says.
+   only git write a session makes there. If the pull changed `package-lock.json`, make sure
+   `npm ci` ran there, as the **Approved** step of the PR lifecycle in `docs/agents/workflow.md`
+   says. Then delete the PR's `attachments/<issue>/` folder as **Attachments** says.
 
 **Changes requested** (a failed check, a rebase conflict or review findings): hand the PR to the
 human, leave the worktree (**Leaving a worktree** in `docs/agents/workflow.md`), and stop.

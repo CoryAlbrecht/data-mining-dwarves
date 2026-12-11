@@ -89,8 +89,10 @@ relabelling it also drops its claim (`--remove-assignee @me`), so the next sessi
    account.
 3. **Approved**: `gh pr merge --squash` (the commit title is the PR title), delete the branch,
    leave your worktree (**Leaving a worktree**), and run `git pull --ff-only` in the main
-   checkout. The merge needs no human step, unless the approval rests on the reviewer's own
-   attachment (**Attachments**).
+   checkout. If the pull changed `package-lock.json`, make sure `npm ci` ran in the main checkout:
+   the `post-merge` hook runs it and says so in the pull's output. If it did not run, or reports
+   that `npm ci` failed, run `npm ci` there yourself. The merge needs no human step, unless the
+   approval rests on the reviewer's own attachment (**Attachments**).
 4. **Changes requested**: set the label to `ready-for-human` and stop. A rebase conflict counts as
    changes requested: the reviewer reports it and leaves it unresolved. The human
    answers in a PR comment or a conversation, then relabels `ready-for-agent`.
