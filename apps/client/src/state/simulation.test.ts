@@ -8,7 +8,7 @@ vi.mock('../api/client.ts', async () => {
 
 const { loadLevel } = await import('./actions.ts');
 const { resetTimers, speedFromQuery, tick } = await import('./simulation.ts');
-const { bytes, deviceLevels, dwarves, levelAt, levels } = await import('./world.ts');
+const { bytes, dwarves, levelAt, levels } = await import('./world.ts');
 
 beforeEach(async () => {
   resetTimers();
@@ -41,7 +41,6 @@ describe('a cron job empties a full Buffer', () => {
   const cap = rate * 300;
 
   beforeEach(() => {
-    deviceLevels.value = {};
     const lvl = levelAt(1)!;
     lvl.devices.value = [{ buried: false, remaining: 0 }];
     lvl.buffers.value = [0];

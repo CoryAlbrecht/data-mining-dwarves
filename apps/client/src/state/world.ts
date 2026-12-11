@@ -14,6 +14,7 @@ import { computed, signal, type ReadonlySignal, type Signal } from '@preact/sign
 import {
   bufferCap,
   deviceRate,
+  FORGE_ID,
   getDeviceModel,
   startTech,
   type Block,
@@ -61,6 +62,11 @@ export interface LevelState {
   buffers: Signal<number[]>;
   /** Device ids with a cron job (they collect their own bytes). */
   automated: Signal<number[]>;
+  /**
+   * Each Device's Level, indexed by Device id: it belongs to that Device in this Mine, not to its
+   * model (ADR 0008). fork()'s entry is unused: its Level is game-wide (forkLevel).
+   */
+  deviceLevels: Signal<number[]>;
   port: Signal<CommPortState>;
   /** Cells next to a hole or item: the ones a dwarf could be standing beside. */
   exposed: ReadonlySignal<Set<number>>;
@@ -79,6 +85,7 @@ export interface SavedLevel {
   exit: DigState;
   buffers: number[];
   automated: number[];
+  deviceLevels: number[];
   port: CommPortState;
 }
 
@@ -91,12 +98,17 @@ export const lifetimeBytes = signal(0);
 /** The current LAN's Chain, oldest Mine first. Look Mines up with levelAt(depth). */
 export const levels = signal<LevelState[]>([]);
 export const dwarves = signal<Dwarf[]>([]);
-/** How many dwarves have been bought from fork(); each costs more than the last. */
+/** How many dwarves have been bought from fork(), the whole game; each costs more than the last. */
 export const dwarvesBought = signal(0);
-/** Chip counts by chip id. */
+/** Chip counts by chip id: chips stay pooled by model, whichever Device they are spent on. */
 export const inventory = signal<Record<string, number>>({});
-/** Level of each Device model (shared by every Device of that model). */
-export const deviceLevels = signal<Record<string, number>>({});
+/** fork()'s Level: game-wide, since there is only one fork(). Sneakernet drops it to 1. */
+export const forkLevel = signal(1);
+/**
+ * Depth of the Mine fork() is in: the deepest Mine a dwarf has reached. Every other Mine's fork()
+ * spot is open floor (ADR 0008).
+ */
+export const forkDepth = signal(1);
 /** The dwarf keyboard moves apply to (follows focus / tap). */
 export const selectedDwarf = signal<number | null>(null);
 /** What a dialog over the page is showing: one Device's, one port's or one Bug's details. */
@@ -182,20 +194,47 @@ export function isMinable(lvl: LevelState, i: number): boolean {
   return b?.kind === 'device' && (lvl.devices.value[b.device]?.buried ?? false);
 }
 
-/** A Device model's Level in `levels` (a model not listed there is Level 1). */
-export function levelIn(levels: Readonly<Record<string, number>>, model: string): number {
-  return levels[model] ?? 1;
+/** The Level Device `def` starts at: what its Mine says, else 1. */
+export function startLevel(def: DeviceDef): number {
+  return def.startLevel ?? 1;
 }
 
-export function levelOf(model: string): number {
-  return levelIn(deviceLevels.value, model);
+/** Device `id`'s Level in `lvl`: its own Level, or for fork() the game-wide forkLevel. */
+export function deviceLevel(lvl: LevelState, id: number): number {
+  const def = lvl.def.devices[id]!;
+  if (def.model === FORGE_ID) return forkLevel.value;
+  return lvl.deviceLevels.value[id]!;
 }
 
-/** How full Device `id`'s Buffer is, as a fraction 0..1: its Buffer over its cap at the model Levels `levels`. */
-export function fillFraction(lvl: LevelState, id: number, levels: Readonly<Record<string, number>>): number {
-  const model = lvl.def.devices[id]!.model;
-  const cap = bufferCap(getDeviceModel(model), levelIn(levels, model));
+/** Set Device `id`'s Level in `lvl` to `level`: its own Level, or for fork() the game-wide forkLevel. */
+export function setDeviceLevel(lvl: LevelState, id: number, level: number) {
+  if (lvl.def.devices[id]!.model === FORGE_ID) {
+    forkLevel.value = level;
+    return;
+  }
+  const next = lvl.deviceLevels.value.slice();
+  next[id] = level;
+  lvl.deviceLevels.value = next;
+}
+
+/** How full Device `id`'s Buffer is, as a fraction 0..1: its Buffer over its cap at its Level. */
+export function fillFraction(lvl: LevelState, id: number): number {
+  const cap = bufferCap(getDeviceModel(lvl.def.devices[id]!.model), deviceLevel(lvl, id));
   return Math.min(1, Math.max(0, (lvl.buffers.value[id] ?? 0) / cap));
+}
+
+/** fork()'s Device id in Mine `def`, if the Mine has a fork() spot. */
+export function forkId(def: MineDef): number | undefined {
+  const i = def.devices.findIndex((d) => d.model === FORGE_ID);
+  return i < 0 ? undefined : i;
+}
+
+/** The cells of Device `id`'s Footprint in `def`, in cell-index order. */
+export function footprint(def: MineDef, id: number): number[] {
+  const { x, y, w, h } = def.devices[id]!;
+  const cells: number[] = [];
+  for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) cells.push(r * def.width + c);
+  return cells;
 }
 
 /** Cell just inside the Entry, where dwarves arrive. */
@@ -241,6 +280,7 @@ export function makeLevelState(def: MineDef, saved?: MineProgress): LevelState {
     exit: signal(saved?.exit ?? { buried: true, remaining: def.exit.size }),
     buffers: signal(fits(saved?.buffers, nd) ? saved.buffers : Array<number>(nd).fill(0)),
     automated: signal(saved?.automated ?? []),
+    deviceLevels: signal(fits(saved?.deviceLevels, nd) ? saved.deviceLevels : def.devices.map(startLevel)),
     port: signal(saved?.port ?? { tech: startTech(def.lan), level: 1, duplex: false, passed: 0 }),
     exposed,
   };
@@ -252,7 +292,7 @@ export const totalRate = computed(() => {
   let sum = 0;
   for (const lvl of levels.value) {
     lvl.def.devices.forEach((d, id) => {
-      if (!lvl.devices.value[id]?.buried) sum += deviceRate(getDeviceModel(d.model), levelOf(d.model));
+      if (!lvl.devices.value[id]?.buried) sum += deviceRate(getDeviceModel(d.model), deviceLevel(lvl, id));
     });
   }
   return sum;

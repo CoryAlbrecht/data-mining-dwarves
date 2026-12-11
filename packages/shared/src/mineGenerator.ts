@@ -236,9 +236,11 @@ export function generateMine(depth: number): MineDef {
   };
   devices.push(fork);
 
-  // 2. The Entry: any column of the bottom Wall that fork() leaves free, evenly. Draw from the
-  //    W − fork.w free columns, then step past fork() when it holds the left corner.
-  const entry = Math.floor(rand() * (W - fork.w)) + (forkLeft ? fork.w : 0);
+  // 2. The Entry: the column of the bottom Wall beside fork(), so every Mine's reserved fork() spot
+  //    sits next to where dwarves arrive (ADR 0008). The draw that used to pick its column is kept,
+  //    so the rest of the Mine's stream is unchanged.
+  rand();
+  const entry = forkLeft ? fork.w : W - fork.w - 1;
 
   // 3. Producing Devices against the sides, alternating, spread out vertically
   //    between the top clear row and the bottom clear rows.

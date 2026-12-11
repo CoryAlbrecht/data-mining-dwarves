@@ -46,7 +46,7 @@ import { walkHeldKey } from './keyboard.ts';
 import {
   bytes,
   deviceDef,
-  deviceLevels,
+  deviceLevel,
   drainKey,
   drains,
   dwarves,
@@ -55,7 +55,6 @@ import {
   isMinable,
   lastSimulatedAt,
   levelAt,
-  levelOf,
   levels,
   underExit,
   welcomeBack,
@@ -502,7 +501,6 @@ function dig(lvl: LevelState, target: number, amount: number): number {
     const blocks = lvl.blocks.value;
     freeDiggers(lvl, (t) => t !== EXIT && blocks[t]?.kind === 'device' && (blocks[t] as { device: number }).device === id);
     const { model, level, w, h } = deviceDef(lvl, id);
-    if (!deviceLevels.value[model]) deviceLevels.value = { ...deviceLevels.value, [model]: 1 };
     const m = getDeviceModel(model);
     const reward = payMultiRock(lvl, level, w * h, upgradeCell(lvl, id));
     say(`Uncovered: ${m.name}! +${formatBytes(reward)} ${m.pun}`);
@@ -544,7 +542,7 @@ function produceFor(seconds: number) {
         if (lvl.devices.value[id]?.buried) return;
         const model = getDeviceModel(d.model);
         if (model.fillRate === 0) return;
-        const level = levelOf(d.model);
+        const level = deviceLevel(lvl, id);
         const cap = bufferCap(model, level);
         let v = (buf[id] ?? 0) + deviceRate(model, level) * seconds;
         if (lvl.automated.value.includes(id)) {

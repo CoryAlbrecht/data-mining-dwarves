@@ -1,7 +1,7 @@
 import { computed, type ReadonlySignal } from '@preact/signals-react';
 import { bufferCap, getBug, getDeviceModel, portLevelColumn, secondsToDig, type Block } from '@dmd/shared';
 import {
-  bytes, deviceLevels, drainKey, drains, dwarves, dwarvesBought, EXIT, fillFraction, floaters, levelIn,
+  bytes, deviceLevel, drainKey, drains, dwarves, dwarvesBought, EXIT, fillFraction, floaters,
   type Dwarf, type Floater, type FloaterCell, type LevelState,
 } from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
@@ -207,7 +207,7 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, v: C
   }
   v.classes.push('cell-hardware');
   const model = getDeviceModel(def.model);
-  const level = levelIn(deviceLevels.value, def.model);
+  const level = deviceLevel(lvl, b.device);
   const buffer = lvl.buffers.value[b.device] ?? 0;
   const cap = bufferCap(model, level);
   if (b.role === 'collect') {
@@ -257,7 +257,7 @@ function deviceView(lvl: LevelState, id: number): DeviceView {
     v.fill = from;
     v.draining = true;
   } else {
-    v.fill = fillFraction(lvl, id, deviceLevels.value);
+    v.fill = fillFraction(lvl, id);
   }
   return v;
 }

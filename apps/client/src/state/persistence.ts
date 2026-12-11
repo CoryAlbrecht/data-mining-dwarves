@@ -3,9 +3,10 @@ import { ensureStartingDwarf, loadLevel, say } from './actions.ts';
 import { advanceTo } from './simulation.ts';
 import {
   bytes,
-  deviceLevels,
   dwarves,
   dwarvesBought,
+  forkDepth,
+  forkLevel,
   inventory,
   lastSimulatedAt,
   levels,
@@ -22,7 +23,7 @@ const KEY = 'dmd-save-v5'; // v5: walls, multi-cell Devices, holes
  * Saves are not converted between formats. A save with no format comes from before formats existed,
  * and counts as another format.
  */
-export const SAVE_FORMAT = 1;
+export const SAVE_FORMAT = 2; // 2: Levels per Device, fork() travels (#207)
 
 /** The line a player sees when their save was in another format and the game started afresh. */
 export const FRESH_START_NOTICE = 'Your save was from an older version of the game, so this is a fresh start.';
@@ -34,7 +35,9 @@ interface SaveFile {
   dwarves: Dwarf[];
   dwarvesBought: number;
   inventory: Record<string, number>;
-  deviceLevels: Record<string, number>;
+  forkLevel: number;
+  /** Depth of the Mine fork() is in. */
+  forkDepth: number;
   levels: SavedLevel[];
   /** Wall-clock time (ms) the saved game was simulated up to. */
   lastSimulatedAt: number;
@@ -54,7 +57,8 @@ function write() {
     dwarves: dwarves.peek(),
     dwarvesBought: dwarvesBought.peek(),
     inventory: inventory.peek(),
-    deviceLevels: deviceLevels.peek(),
+    forkLevel: forkLevel.peek(),
+    forkDepth: forkDepth.peek(),
     levels: levels.peek().map((l) => ({
       depth: l.def.depth,
       def: l.def,
@@ -63,6 +67,7 @@ function write() {
       exit: l.exit.peek(),
       buffers: l.buffers.peek(),
       automated: l.automated.peek(),
+      deviceLevels: l.deviceLevels.peek(),
       port: l.port.peek(),
     })),
     lastSimulatedAt: lastSimulatedAt.peek(),
@@ -98,7 +103,8 @@ export async function initPersistence(): Promise<void> {
       dwarves.value = save.dwarves.map((d) => ({ ...d, path: [], goal: null }));
       dwarvesBought.value = save.dwarvesBought;
       inventory.value = save.inventory;
-      deviceLevels.value = save.deviceLevels;
+      forkLevel.value = save.forkLevel;
+      forkDepth.value = save.forkDepth;
     });
     // A played Mine is rebuilt from its saved MineDef; only one saved without it is refetched.
     for (const saved of [...save.levels].sort((a, b) => a.depth - b.depth)) {
@@ -115,8 +121,10 @@ export async function initPersistence(): Promise<void> {
   // Throttle: something changes every tick, so save at most once a second (a debounce would never fire).
   let pending: ReturnType<typeof setTimeout> | undefined;
   effect(() => {
-    void [bytes.value, dwarves.value, inventory.value, deviceLevels.value, dwarvesBought.value];
-    for (const l of levels.value) void [l.blocks.value, l.devices.value, l.exit.value, l.buffers.value, l.automated.value, l.port.value];
+    void [bytes.value, dwarves.value, inventory.value, forkLevel.value, forkDepth.value, dwarvesBought.value];
+    for (const l of levels.value) {
+      void [l.blocks.value, l.devices.value, l.exit.value, l.buffers.value, l.automated.value, l.deviceLevels.value, l.port.value];
+    }
     pending ??= setTimeout(() => {
       pending = undefined;
       write();

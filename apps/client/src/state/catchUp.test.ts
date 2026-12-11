@@ -33,7 +33,6 @@ beforeEach(async () => {
   levels.value = [];
   dwarves.value = [];
   W.bytes.value = 0;
-  W.deviceLevels.value = {};
   W.welcomeBack.value = null;
   await A.loadLevel(1);
 });
