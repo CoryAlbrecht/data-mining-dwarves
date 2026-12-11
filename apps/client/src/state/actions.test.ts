@@ -659,6 +659,7 @@ describe('fork() travels with the dwarves (ADR 0008)', () => {
     A.buyDwarf(1);
     expect(dwarves.value).toHaveLength(before);
     expect(W.bytes.value).toBe(1000);
+    expect(message.value).toBe('fork() has moved on to Mine 2. Buy dwarves there.');
   });
 
   it('upgrading fork() raises its game-wide Level with fork() chips, and it keeps it as it travels', () => {

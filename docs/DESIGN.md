@@ -45,7 +45,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
     go through. With duplex installed, a dwarf walks down into the Entry to go back up the Chain.
 - The **Chain grows upward**: the newest Mine is at the top of the page, and you scroll down to
   older Mines.
-- **Generation order:** fork() and the Entry, then the producing Devices, then holes, then the
+- **Generation order:** fork()'s reserved spot, then the Entry beside it, then the producing Devices, then holes, then the
   encrypted bit-rocks, then the ordinary bit-rocks (the Rock curve over the cells left, then the
   placement swap), then fork() chips, then Bugs.
 - **Holes:** the bottom row and the cells around fork() start empty. From row 2 up, 60% of cells

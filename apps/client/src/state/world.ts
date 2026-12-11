@@ -203,7 +203,18 @@ export function startLevel(def: DeviceDef): number {
 export function deviceLevel(lvl: LevelState, id: number): number {
   const def = lvl.def.devices[id]!;
   if (def.model === FORGE_ID) return forkLevel.value;
-  return lvl.deviceLevels.value[id] ?? startLevel(def);
+  return lvl.deviceLevels.value[id]!;
+}
+
+/** Set Device `id`'s Level in `lvl` to `level`: its own Level, or for fork() the game-wide forkLevel. */
+export function setDeviceLevel(lvl: LevelState, id: number, level: number) {
+  if (lvl.def.devices[id]!.model === FORGE_ID) {
+    forkLevel.value = level;
+    return;
+  }
+  const next = lvl.deviceLevels.value.slice();
+  next[id] = level;
+  lvl.deviceLevels.value = next;
 }
 
 /** How full Device `id`'s Buffer is, as a fraction 0..1: its Buffer over its cap at its Level. */

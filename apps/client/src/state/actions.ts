@@ -55,6 +55,7 @@ import {
   makeLevelState,
   message,
   selectedDwarf,
+  setDeviceLevel,
   dialogSubject,
   fillFraction,
   floaters,
@@ -135,34 +136,20 @@ function grantLoot(loot: Loot, lead = 'Picked up') {
   }
 }
 
-/** Free walkable cell nearest `from` (by walking distance), or null. */
-function nearestFree(lvl: LevelState, from: number): number | null {
-  const { width, height, depth } = lvl.def;
-  const seen = new Set([from]);
-  const queue = [from];
-  while (queue.length) {
-    const c = queue.shift()!;
-    if (isWalkable(lvl.blocks.value[c]) && !dwarfAt(depth, c)) return c;
-    for (const dir of DIRS) {
-      const n = neighbor(c, dir, width, height);
-      if (n === null || seen.has(n) || !isWalkable(lvl.blocks.value[n])) continue;
-      seen.add(n);
-      queue.push(n);
-    }
-  }
-  return null;
-}
-
 /**
- * Free walkable cell nearest Device `id`'s Footprint in `lvl` (by walking distance from any of its
- * cells; ties go to the lowest cell index), or null.
+ * Free walkable cell nearest the cells `from` (by walking distance from any of them; ties go to the
+ * lowest cell index), or null. A start cell counts when it is itself free: pass a Device's
+ * Footprint to find the cell beside it.
  */
-function nearestFreeBeside(lvl: LevelState, id: number): number | null {
+function nearestFree(lvl: LevelState, from: number[]): number | null {
   const { width, height, depth } = lvl.def;
   const blocks = lvl.blocks.value;
-  let layer = footprint(lvl.def, id);
+  const isFree = (c: number) => isWalkable(blocks[c]) && !dwarfAt(depth, c);
+  let layer = from;
   const seen = new Set(layer);
   while (layer.length) {
+    const free = layer.filter(isFree).sort((a, b) => a - b);
+    if (free.length) return free[0]!;
     const next: number[] = [];
     for (const c of layer) {
       for (const dir of DIRS) {
@@ -172,8 +159,6 @@ function nearestFreeBeside(lvl: LevelState, id: number): number | null {
         next.push(n);
       }
     }
-    const free = next.filter((c) => !dwarfAt(depth, c)).sort((a, b) => a - b);
-    if (free.length) return free[0]!;
     layer = next;
   }
   return null;
@@ -607,7 +592,7 @@ function loseLevel(id: number): string {
   if (above) above.port.value = { ...above.port.value, passed: Math.max(0, above.port.value.passed - 1) };
   const first = levels.value[0];
   if (dwarves.value.length > 0 || !first) return ' It crashed! (Core dumped.)';
-  const pos = nearestFree(first, arrivalCell(first.def)) ?? arrivalCell(first.def);
+  const pos = nearestFree(first, [arrivalCell(first.def)]) ?? arrivalCell(first.def);
   dwarves.value = [{ id: d.id + 1, level: 1, depth: first.def.depth, pos, target: null, ...STOP }];
   selectedDwarf.value = d.id + 1;
   return ` It crashed! A fresh L1 dwarf reboots at Mine ${first.def.depth}'s Entry.`;
@@ -736,12 +721,7 @@ export function upgradeDevice(depth: number, id: number) {
   if (!lvl || !def) return;
   const level = deviceLevel(lvl, id);
   if (!spendChips(def.model, chipsToUpgrade(level))) return;
-  if (def.model === FORGE_ID) forkLevel.value = level + 1;
-  else {
-    const next = lvl.deviceLevels.value.slice();
-    next[id] = level + 1;
-    lvl.deviceLevels.value = next;
-  }
+  setDeviceLevel(lvl, id, level + 1);
   say(`${getDeviceModel(def.model).name} is now Level ${level + 1}.`);
 }
 
@@ -764,13 +744,17 @@ export function automate(depth: number, id: number) {
 export function buyDwarf(depth: number) {
   const lvl = levelAt(depth);
   const fork = lvl && forkId(lvl.def);
-  if (!lvl || fork === undefined || depth !== forkDepth.value) return;
+  if (!lvl || fork === undefined) return;
+  if (depth !== forkDepth.value) {
+    say(`fork() has moved on to Mine ${forkDepth.value}. Buy dwarves there.`);
+    return;
+  }
   const price = dwarfPrice(dwarvesBought.value);
   if (bytes.value < price) {
     say(`A new dwarf costs ${formatBytes(price)}. Keep digging!`);
     return;
   }
-  const spot = nearestFreeBeside(lvl, fork);
+  const spot = nearestFree(lvl, footprint(lvl.def, fork));
   if (spot === null) {
     say('No room next to fork() for a new dwarf. Move someone out of the way.');
     return;
@@ -829,22 +813,30 @@ export function ensureStartingDwarf() {
 }
 
 /**
+ * Start a LAN on Mine `def` alone: one L1 dwarf at its Entry, selected, and fork() there at Level 1.
+ * Every Device starts at its starting Level. Call inside a batch.
+ */
+function beginLan(def: MineDef) {
+  levels.value = [makeLevelState(def)];
+  dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
+  forkLevel.value = 1;
+  forkDepth.value = def.depth;
+  selectedDwarf.value = 1;
+  dialogSubject.value = null;
+}
+
+/**
  * A brand-new game on Mine `def` alone: one L1 dwarf at its Entry, fork() there at Level 1, no
  * bytes or chips, every Device at its starting Level. For headless runs (scripts/pace-sim.ts); the
  * game itself starts from a save or loadLevel.
  */
 export function startFresh(def: MineDef) {
   batch(() => {
-    levels.value = [makeLevelState(def)];
-    dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
+    beginLan(def);
     dwarvesBought.value = 0;
     inventory.value = {};
-    forkLevel.value = 1;
-    forkDepth.value = def.depth;
     bytes.value = 0;
     lifetimeBytes.value = 0;
-    selectedDwarf.value = 1;
-    dialogSubject.value = null;
     message.value = null;
     loading.value = false;
   });
@@ -887,12 +879,7 @@ export async function sneakernet(depth: number) {
   try {
     const def = await simulationAdapters().fetchMine(depth + 1);
     batch(() => {
-      levels.value = [makeLevelState(def)];
-      dwarves.value = [{ id: 1, level: 1, depth: def.depth, pos: arrivalCell(def), target: null, ...STOP }];
-      forkLevel.value = 1;
-      forkDepth.value = def.depth;
-      selectedDwarf.value = 1;
-      dialogSubject.value = null;
+      beginLan(def);
     });
     say(`Sneakernet complete! Welcome to LAN ${def.lan + 1}: ${def.theme.name}.`);
   } catch (err) {
