@@ -6,8 +6,8 @@
  * saved state. A change to what any depth generates bumps GENERATOR_VERSION (layout.ts).
  */
 import { BUG_SPAWN, bugLevelFor, bugSpecies } from './bugs.ts';
-import { encryptedMedian, hardwareFor, placeOf, rockMedian } from './computers.ts';
-import { DEVICE_MODELS, FORGE_ID } from './devices.ts';
+import { encryptedMedian, hardwareFor, placeOf, rockMedian } from './lans.ts';
+import { deviceModels, FORGE_ID } from './devices.ts';
 import { rockSize } from './digging.ts';
 import {
   buriedDeviceSize,
@@ -56,7 +56,7 @@ const CRT_GLYPHS: LevelGlyphs = {
   upgrade: '⇧',
 };
 
-/** Placeholder skin for later Computers until the CGA theme exists. */
+/** Placeholder skin for later LANs until the CGA theme exists. */
 const TILE_GLYPHS: LevelGlyphs = {
   ...CRT_GLYPHS,
   rock: ['█', '▓', '▒'],
@@ -76,9 +76,9 @@ const CLASSIC_THEMES: Omit<LevelTheme, 'style' | 'glyphs'>[] = [
   { name: 'The Deep Web', palette: { rock: '#4b4566', rockDark: '#2c2840', accent: '#c58bff' } },
 ];
 
-/** The first computer is a green-phosphor terminal. TODO(cga): CGA 8-color text for computer 2. */
-function themeFor(computer: number, index: number): LevelTheme {
-  if (computer === 0) return { ...CRT_THEMES[index % CRT_THEMES.length]!, style: 'crt', glyphs: CRT_GLYPHS };
+/** The first LAN is a green-phosphor terminal. TODO(cga): CGA 8-color text for LAN 2. */
+function themeFor(lan: number, index: number): LevelTheme {
+  if (lan === 0) return { ...CRT_THEMES[index % CRT_THEMES.length]!, style: 'crt', glyphs: CRT_GLYPHS };
   return { ...CLASSIC_THEMES[index % CLASSIC_THEMES.length]!, style: 'classic', glyphs: TILE_GLYPHS };
 }
 
@@ -242,7 +242,7 @@ export function generateMine(depth: number): MineDef {
 
   // 3. Producing Devices against the sides, alternating, spread out vertically
   //    between the top clear row and the bottom clear rows.
-  const { w: dw, h: dh } = deviceFootprint(place.computer);
+  const { w: dw, h: dh } = deviceFootprint(place.lan);
   const top = LAYOUT.clearTop;
   const span = H - LAYOUT.clearTop - LAYOUT.clearBottom;
   const firstSide = rand() < LAYOUT.firstSideLeftChance ? 0 : 1;
@@ -323,7 +323,7 @@ export function generateMine(depth: number): MineDef {
   const second = distinct[1] ?? hardest;
 
   const here = new Set(deviceIds);
-  const otherChips = DEVICE_MODELS.filter((m) => {
+  const otherChips = deviceModels().filter((m) => {
     const local = hardware.find((d) => d.kind === m.kind);
     return m.kind !== 'forge' && !here.has(m.id) && (!local || m.tier <= local.tier + LOOT.otherTierWindow);
   }).map((m) => m.id);
@@ -367,7 +367,7 @@ export function generateMine(depth: number): MineDef {
     d.level = second;
     d.size = buriedDeviceSize(second, d.w, d.h);
   }
-  const pw = portWidth(place.computer);
+  const pw = portWidth(place.lan);
   const exit = {
     kind: place.last ? ('usb' as const) : ('port' as const),
     x: portX(seed, pw),
@@ -378,8 +378,8 @@ export function generateMine(depth: number): MineDef {
 
   return {
     depth,
-    computer: place.computer,
-    computerIndex: place.index,
+    lan: place.lan,
+    lanIndex: place.index,
     seed,
     width: W,
     height: H,
@@ -387,6 +387,6 @@ export function generateMine(depth: number): MineDef {
     blocks: blocks as Block[],
     devices,
     exit,
-    theme: themeFor(place.computer, place.index),
+    theme: themeFor(place.lan, place.index),
   };
 }

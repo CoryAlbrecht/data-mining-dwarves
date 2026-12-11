@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { serve } from '@hono/node-server';
-import { assertKnownOverrides } from '@dmd/shared';
+import { assertKnownOverrides, installConfig } from '@dmd/shared';
+import { loadConfig } from '@dmd/shared/node';
 import { createApp } from './app.ts';
 import { listenPort } from './listenPort.ts';
 import { logger } from './logger.ts';
@@ -10,6 +11,9 @@ import { clientDistDir, servesClient, withClient } from './withClient.ts';
 
 // A DMD_* variable that names no tunable is a typo: stop rather than play the defaults silently.
 assertKnownOverrides();
+// The config files (Device ladders), read once: the stock ones and CONFIG_DIR's. An invalid file
+// stops startup, naming it (docs/adr/0007-themes-ladders-and-campaigns-are-install-config.md).
+installConfig(loadConfig(process.env));
 
 const port = listenPort(process.env);
 const tls = tlsFiles(process.env);

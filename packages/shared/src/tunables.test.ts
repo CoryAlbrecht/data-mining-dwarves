@@ -5,11 +5,13 @@ import {
   currentEnv,
   DIG_CURVE,
   envKeyPart,
-  LEVELS_CACHE,
+  currentConfig,
+  identityHash,
+  levelsCache,
   levelsCacheName,
   GENERATOR_VERSION,
   knownOverrideNames,
-  MINE_ID,
+  mineIdentity,
   mineId,
   minePath,
   overridesHash,
@@ -96,23 +98,15 @@ describe('assertKnownOverrides', () => {
     expect(() => assertKnownOverrides({ DMD_LAYOUT__ENTRY_COLUMNS: '[3]' })).toThrow('names no tunable');
   });
 
-  it('accepts each Device ladder rate and the walk time (#79)', () => {
-    expect(() =>
-      assertKnownOverrides({
-        DMD_LADDERS__CPU__RATE: '2',
-        DMD_LADDERS__DRAM__RATE: '0.5',
-        DMD_LADDERS__STORAGE__RATE: '0.5',
-        DMD_LADDERS__VRAM__RATE: '0.5',
-        DMD_DIG_CURVE__WALK_SECONDS: '0.2',
-      }),
-    ).not.toThrow();
+  it('accepts the walk time (#79)', () => {
+    expect(() => assertKnownOverrides({ DMD_DIG_CURVE__WALK_SECONDS: '0.2' })).not.toThrow();
     // A tap never damages a Bug, so tap damage is no longer a tunable.
     expect(() => assertKnownOverrides({ DMD_TAP__DAMAGE: '2' })).toThrow('names no tunable');
-    // A ladder's model names are not tunable.
-    expect(() => assertKnownOverrides({ DMD_LADDERS__CPU__MODELS: '[]' })).toThrow('names no tunable');
   });
 
-  it('leaves the Comm Port Technologies and the fork() footprint fixed', () => {
+  it('leaves the Device ladders to their files (config/devices/), and fork() footprint fixed', () => {
+    expect(() => assertKnownOverrides({ DMD_LADDERS__CPU__RATE: '2' })).toThrow('names no tunable');
+    expect(() => assertKnownOverrides({ DMD_ECONOMY__BUFFER_SECONDS: '300' })).toThrow('names no tunable');
     expect(() => assertKnownOverrides({ DMD_COMM_PORT_TECHS__SPEED: '9' })).toThrow('names no tunable');
     expect(() => assertKnownOverrides({ DMD_FORK_FOOTPRINT__W: '3' })).toThrow('names no tunable');
   });
@@ -146,9 +140,14 @@ describe('the Mine cache name', () => {
 });
 
 describe('the Mine request URL', () => {
-  it('carries the generator version and overrides hash', () => {
-    expect(minePath(3)).toBe(`/levels/3?g=${GENERATOR_VERSION}`);
-    expect(minePath(3, MINE_ID)).toBe(minePath(3));
+  it('carries the generator version and the identity hash of the overrides and config files', () => {
+    expect(minePath(3)).toBe(`/levels/3?g=${GENERATOR_VERSION}-${identityHash()}`);
+    expect(minePath(3, mineIdentity())).toBe(minePath(3));
+  });
+
+  it('changes when a config file in use changes', () => {
+    const config = currentConfig();
+    expect(identityHash({}, { ...config, hash: `${config.hash}x` })).not.toBe(identityHash({}, config));
   });
 
   it('changes when the generator version changes', () => {
@@ -182,7 +181,7 @@ describe('currentEnv', () => {
 describe('tests run on the code defaults', () => {
   it('whatever the env files hold', () => {
     expect(DIG_CURVE.rockGrowth).toBe(2.4);
-    expect(LEVELS_CACHE).toBe(`dmd-levels-v${GENERATOR_VERSION}`);
+    expect(levelsCache()).toBe(`dmd-levels-v${GENERATOR_VERSION}-${identityHash({}, currentConfig())}`);
   });
 });
 

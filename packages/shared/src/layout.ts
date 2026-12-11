@@ -1,49 +1,72 @@
 import { rockSize } from './digging.ts';
 import { commPortTechAt, type CommPortTechId } from './commPort.ts';
-import { overridesHash, tunable } from './tunables.ts';
+import { currentConfig, type GameConfig } from './gameConfig.ts';
+import { rollFor } from './rng.ts';
+import { currentEnv, overridesHash, shortHash, tunable, type Env } from './tunables.ts';
 
 /**
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 14;
+export const GENERATOR_VERSION = 15;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
 
 /**
- * Identity of the Mines that generator `version` makes under overrides that hash to `hash`: the
- * version alone with no overrides, else `<version>-<hash>`. Any change to either changes it.
+ * Identity of the Mines that generator `version` makes under tunables and config files that hash
+ * to `hash` (identityHash): the version alone with no hash, else `<version>-<hash>`. Any change
+ * to either changes it.
  */
 export function mineId(hash: string, version: number = GENERATOR_VERSION): string {
   return `${version}${hash ? `-${hash}` : ''}`;
 }
 
+/** The identity hash of an overrides hash and a config hash. */
+const combinedHash = (overrides: string, config: string) => shortHash(`${overrides}\n${config}`);
+
 /**
- * Identity of the Mines this build generates or expects. Env overrides (tunables.ts) can change
- * what a depth generates, so their hash is part of it. Client and server each work it out from
- * their own overrides; the levels route refuses a request whose identity differs from its own.
+ * The hash in the Mine identity: of `env`'s tunable overrides (overridesHash) and of the config
+ * files in use (`config.hash`, gameConfig.ts). A change to either can change what a depth
+ * generates.
  */
-export const MINE_ID = mineId(overridesHash());
+export function identityHash(env: Env = currentEnv(), config: GameConfig = currentConfig()): string {
+  return combinedHash(overridesHash(env), config.hash);
+}
+
+/** The overrides hash of the env the tunables loaded with: the one this game plays. */
+const LOADED_OVERRIDES = overridesHash();
+
+/**
+ * Identity of the Mines this game generates or expects: of the overrides the tunables loaded with
+ * and the config files in use. Client and server each work it out for themselves; the levels route
+ * refuses a request whose identity differs from its own.
+ */
+export function mineIdentity(): string {
+  return mineId(combinedHash(LOADED_OVERRIDES, currentConfig().hash));
+}
 
 /** Query parameter that carries the Mine identity on every Mine request. */
 export const MINE_ID_PARAM = 'g';
 
 /**
  * Path of the Mine at `depth` under `/api`. It carries the identity, so neither the browser's HTTP
- * cache nor the service worker can answer with a Mine from another generator or tunable set.
+ * cache nor the service worker can answer with a Mine from another generator, tunable set or
+ * config.
  */
-export function minePath(depth: number, id: string = MINE_ID): string {
+export function minePath(depth: number, id: string = mineIdentity()): string {
   return `/levels/${depth}?${MINE_ID_PARAM}=${encodeURIComponent(id)}`;
 }
 
-/** Name of the cache for this generator's Mines whose overrides hash to `hash`. */
+/** Name of the cache for this generator's Mines whose identity hash is `hash`. */
 export function levelsCacheName(hash: string): string {
   return `${LEVELS_CACHE_PREFIX}-v${mineId(hash)}`;
 }
 
-/** Service-worker cache holding this build's Mines: named after their identity (`MINE_ID`). */
-export const LEVELS_CACHE = `${LEVELS_CACHE_PREFIX}-v${MINE_ID}`;
+/** Service-worker cache holding this game's Mines: named after their identity (`mineIdentity`). */
+export function levelsCache(): string {
+  return `${LEVELS_CACHE_PREFIX}-v${mineIdentity()}`;
+}
 
 /** Every Mine is this size. Width stays fixed for thumb-sized cells in portrait. */
 export const MINE_WIDTH = 8;
@@ -100,20 +123,23 @@ export function portSize(level: number, width: number): number {
   return multiRockShare(rockSize(level), width);
 }
 
-/** Width of the Comm/USB port's stretch of top Wall: 2 on computer 1, 3 on 2, then 4. */
-export function portWidth(computer: number): number {
-  return Math.min(4, 2 + computer);
+/** Width of the Comm/USB port's stretch of top Wall: 2 on LAN 1, 3 on 2, then 4. */
+export function portWidth(lan: number): number {
+  return Math.min(4, 2 + lan);
 }
 
-/** Technology a new Mine's port starts at: one further along per Computer. */
-export function startTech(computer: number): CommPortTechId {
-  return commPortTechAt(computer);
+/**
+ * Technology a new Mine's port starts at: one tier further along per LAN. When several share
+ * that tier, a roll fixed per LAN picks one by weight.
+ */
+export function startTech(lan: number): CommPortTechId {
+  return commPortTechAt(lan, rollFor(`start-tech:${lan}`));
 }
 
-/** Device footprint grows by Computer: 2×2, then 2×3, then 3×3. */
-export function deviceFootprint(computer: number): { w: number; h: number } {
-  if (computer === 0) return { w: 2, h: 2 };
-  if (computer === 1) return { w: 2, h: 3 };
+/** Device footprint grows by LAN: 2×2, then 2×3, then 3×3. */
+export function deviceFootprint(lan: number): { w: number; h: number } {
+  if (lan === 0) return { w: 2, h: 2 };
+  if (lan === 1) return { w: 2, h: 3 };
   return { w: 3, h: 3 };
 }
 

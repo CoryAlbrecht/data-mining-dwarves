@@ -59,9 +59,9 @@ import {
   type Dwarf,
   type FloaterCell,
   type LevelState,
+  type SavedLevel,
   welcomeBack,
 } from './world.ts';
-import type { RestoredMine } from './saveMigrations.ts';
 
 const DIRS: Direction[] = ['up', 'left', 'down', 'right'];
 
@@ -161,10 +161,10 @@ function sayMineFetchFailed(err: unknown, fallback: string) {
 }
 
 /**
- * Fetch and append a Mine to the Chain, or restore one from a save. A saved Mine that carries its
- * MineDef is built from it with no request; one saved without it is fetched, with the save laid on top.
+ * Fetch and append a Mine to the Chain, or restore one from a save: a saved Mine is built from its
+ * saved MineDef with no request.
  */
-export async function loadLevel(depth: number, saved?: RestoredMine): Promise<boolean> {
+export async function loadLevel(depth: number, saved?: SavedLevel): Promise<boolean> {
   if (levelAt(depth)) return true;
   loading.value = true;
   try {
@@ -298,7 +298,7 @@ export function stepIntoExit(id: number): StepOutcome {
   if (lvl.def.exit.kind === 'port') return travelDown(id) ? 'moved' : 'blocked';
   updateDwarf(id, STOP);
   dialogSubject.value = { kind: 'port', depth: d.depth };
-  say('This dwarf is at the USB port. Ready to sneakernet to the next computer?');
+  say('This dwarf is at the USB port. Ready to sneakernet to the next LAN?');
   return 'blocked';
 }
 
@@ -526,7 +526,7 @@ function defeatBug(lvl: LevelState, cell: number, level: number): { chips: numbe
 /**
  * Dwarf `id` loses a Level. At Level 1 it crashes instead: it is removed, its Comm-port place
  * is freed and it is no longer selected. If it was the last dwarf anywhere, a free L1 dwarf boots
- * up at the Entry of the Computer's first Mine. Returns what to add to the status message.
+ * up at the Entry of the LAN's first Mine. Returns what to add to the status message.
  */
 function loseLevel(id: number): string {
   const d = getDwarf(id)!;
@@ -785,8 +785,8 @@ export function canSneakernet(depth: number): boolean {
 }
 
 /**
- * Sneakernet: a dwarf standing under the open USB port carries the data to the next Computer.
- * The old Computer is gone for good. You keep bytes, chips and Device Levels, and start over with
+ * Sneakernet: a dwarf standing under the open USB port carries the data to the next LAN.
+ * The old LAN is gone for good. You keep bytes, chips and Device Levels, and start over with
  * a single L1 dwarf.
  */
 export async function sneakernet(depth: number) {
@@ -806,7 +806,7 @@ export async function sneakernet(depth: number) {
       selectedDwarf.value = 1;
       dialogSubject.value = null;
     });
-    say(`Sneakernet complete! Welcome to computer ${def.computer + 1}: ${def.theme.name}.`);
+    say(`Sneakernet complete! Welcome to LAN ${def.lan + 1}: ${def.theme.name}.`);
   } catch (err) {
     sayMineFetchFailed(err, 'The USB stick is corrupted. (Network error. Try again.)');
   } finally {

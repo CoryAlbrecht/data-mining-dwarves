@@ -1,13 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chipName } from './chips.ts';
 import {
-  COMM_PORT_TECHS,
   commPortBandwidth,
+  commPortBandwidthOf,
   commPortCapacity,
+  commPortCapacityOf,
   commPortTechAt,
+  commPortTechs,
   commPortTier,
   nextCommPortTech,
 } from './commPort.ts';
+import type { LadderDevice } from './deviceLadders.ts';
+import { currentConfig, installConfig, type GameConfig } from './gameConfig.ts';
 import { startTech } from './layout.ts';
 
 describe('Comm port formulas', () => {
@@ -45,21 +49,73 @@ describe('Comm port formulas', () => {
 
 describe('Comm Port Technologies', () => {
   it('are 13, each with its own chip', () => {
-    expect(COMM_PORT_TECHS).toHaveLength(13);
-    expect(new Set(COMM_PORT_TECHS.map((t) => t.id)).size).toBe(13);
+    expect(commPortTechs()).toHaveLength(13);
+    expect(new Set(commPortTechs().map((t) => t.id)).size).toBe(13);
     expect(chipName('comm:serial-1200')).toBe('1200 bps Serial Port chip');
     expect(chipName('comm:gigabit')).toBe('Gigabit Ethernet chip');
   });
 
   it('rewire through every technology in order, then stop', () => {
-    const walked = [COMM_PORT_TECHS[0].id as string];
-    for (let t = nextCommPortTech(COMM_PORT_TECHS[0].id); t; t = nextCommPortTech(t.id)) walked.push(t.id);
-    expect(walked).toEqual(COMM_PORT_TECHS.map((t) => t.id));
+    const walked = [commPortTechs()[0]!.id];
+    for (let t = nextCommPortTech(walked[0]!); t; t = nextCommPortTech(t.id)) walked.push(t.id);
+    expect(walked).toEqual(commPortTechs().map((t) => t.id));
     expect(commPortTier('comm:gigabit')).toBe(12);
     expect(commPortTechAt(99)).toBe('comm:gigabit');
   });
 
-  it('start one technology further along per Computer: C1 at 300 bps, C2 at 1200 bps, C3 at 2400 bps', () => {
+  it('start one technology further along per LAN: LAN 1 at 300 bps, LAN 2 at 1200 bps, LAN 3 at 2400 bps', () => {
     expect([0, 1, 2].map((c) => startTech(c))).toEqual(['comm:serial-300', 'comm:serial-1200', 'comm:serial-2400']);
+  });
+});
+
+describe('a Comm ladder with overrides and shared tiers', () => {
+  let stock: GameConfig;
+  beforeEach(() => {
+    stock = currentConfig();
+  });
+  afterEach(() => installConfig(stock));
+
+  /** Installs the stock config with its Comm ladder's devices replaced by `devices`. */
+  const useComm = (devices: LadderDevice[]) =>
+    installConfig({ ...stock, ladders: { ...stock.ladders, comm: { ...stock.ladders.comm, devices } } });
+  const tech = (id: string, tier: number, more: Partial<LadderDevice> = {}): LadderDevice => ({
+    id,
+    name: id,
+    pun: 'p',
+    tier,
+    weight: 1,
+    speed: '1 bps',
+    ...more,
+  });
+
+  it("takes a technology's own Level 1 capacity and Bandwidth over its tier's, and grows them per Level", () => {
+    useComm([tech('a', 0), tech('b', 1, { capacity: 4, bandwidth: 10 })]);
+    const port = (id: string, level: number) => ({ tech: id, level, duplex: false, passed: 0 });
+    // Without overrides, the tier's formula.
+    expect(commPortCapacityOf(port('a', 3))).toBe(commPortCapacity(3, 0));
+    expect(commPortBandwidthOf(port('a', 3))).toBe(commPortBandwidth(3, 0));
+    // capacity 4 at L1, growing as tier 1's does (2, 2, 3, 4 at L1, 2, 3, 5); Bandwidth 10 · 1.25^(L−1).
+    expect([1, 2, 3, 5].map((l) => commPortCapacityOf(port('b', l)))).toEqual([4, 4, 5, 6]);
+    expect([1, 2, 3].map((l) => commPortBandwidthOf(port('b', l)))).toEqual([10, 12, 15]);
+    // An override equal to its tier's own Level 1 value changes nothing at any Level.
+    useComm([tech('a', 0, { capacity: commPortCapacity(1, 0) })]);
+    for (const l of [1, 2, 3, 4, 7]) expect(commPortCapacityOf(port('a', l))).toBe(commPortCapacity(l, 0));
+  });
+
+  it('picks among technologies sharing a tier by weight, and always rewires the same way', () => {
+    useComm([tech('a', 0), tech('b', 1, { weight: 1 }), tech('c', 1, { weight: 3 })]);
+    expect(commPortTechAt(1, 0.2)).toBe('b');
+    expect(commPortTechAt(1, 0.3)).toBe('c');
+    expect(commPortTechAt(5, 0.9)).toBe('c');
+    const next = nextCommPortTech('a')!.id;
+    expect(['b', 'c']).toContain(next);
+    expect(nextCommPortTech('a')!.id).toBe(next);
+    expect(nextCommPortTech('b')).toBeUndefined();
+  });
+
+  it('can start above tier 0, clamping lower tiers to its lowest', () => {
+    useComm([tech('x', 2), tech('y', 3)]);
+    expect(commPortTechAt(0)).toBe('x');
+    expect(commPortTier('y')).toBe(3);
   });
 });

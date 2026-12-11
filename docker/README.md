@@ -92,7 +92,7 @@ sets it wins:
 1. the container's own environment (`docker run -e`, Compose `environment:`)
 2. `/config/*.local.env`, in name order (`a.local.env` before `b.local.env`)
 3. `/config/.env`
-4. `/app/.env`, the image's defaults: `NODE_ENV=production`, `PORT=8787`
+4. `/app/.env`, the image's defaults: `NODE_ENV=production`, `PORT=8787`, `CONFIG_DIR=/config`
 
 A missing file is skipped. `*.local.env` files are handy for keeping your changes apart from the
 template, e.g. `tls.local.env` for the TLS settings below.
@@ -105,6 +105,16 @@ hands them to the game, and players who already have the game open get an Update
 that is not a tunable stops the server at startup, naming it.
 
 `PORT` changes the port inside the container: change the port mapping to match.
+
+### Your own Device ladders
+
+The image carries the game's stock Device ladders, one YAML file per ladder, from the repo's
+`config/devices/`. To change one, put a file of the same name in `/config/devices/` (e.g.
+`/config/devices/CPUs.yaml`, starting from a copy of the stock file), then restart. A file there
+replaces the stock file of that name; a new name adds a ladder, which the server checks but the
+game does not use yet. An invalid file stops the server at startup, naming the file and the
+device. A changed ladder in use is a new Mine identity: players get the new Mines as an Update.
+What the files hold: `docs/FORMULAS.md` §7 and §8.
 
 ### Dev mode, for testing the image
 

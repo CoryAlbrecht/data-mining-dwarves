@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { MINE_ID } from '@dmd/shared';
+import { mineIdentity } from '@dmd/shared';
 import { secureHeaders } from 'hono/secure-headers';
 import { logger } from './logger.ts';
 import { requestLog } from './requestLog.ts';
@@ -83,7 +83,7 @@ export function createApp({ tls = false }: { tls?: boolean } = {}) {
     .use(requestLog())
     .basePath('/api')
     // Docker's HEALTHCHECK calls this; `mineId` shows an operator which Mine identity this Install serves.
-    .get('/health', (c) => c.json({ ok: true, mineId: MINE_ID, status: 'All systems mining.' }))
+    .get('/health', (c) => c.json({ ok: true, mineId: mineIdentity(), status: 'All systems mining.' }))
     .route('/levels', levels)
     .route('/leaderboard', leaderboard)
     .route('/store', store)

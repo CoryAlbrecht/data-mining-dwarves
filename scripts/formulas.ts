@@ -7,13 +7,14 @@
  * retuning, run this and paste the changed tables into the doc.
  */
 import { pathToFileURL } from 'node:url';
+import { loadConfig } from '@dmd/shared/node';
 import {
   bufferCap,
   chipCount,
   chipsToUpgrade,
   combatOdds,
   CLOCK,
-  computerLength,
+  lanLength,
   deviceRate,
   DIG_CURVE,
   digSeconds,
@@ -23,7 +24,7 @@ import {
   FLOATER,
   BELL_HALF,
   encryptedChipCount,
-  firstDepthOf,
+  firstDepthOfLan,
   bugChipCount,
   bugsAtLevel,
   hardwareFor,
@@ -40,7 +41,12 @@ import {
   LOOT,
   MINE_HEIGHT,
   PACE_SIM,
-  COMM_PORT_TECHS,
+  commPortTechs,
+  installConfig,
+  currentConfig,
+  modelAt,
+  topTier,
+  PRODUCING_KINDS,
   PART_PACE,
   placeOf,
   COMM_PORT,
@@ -76,11 +82,11 @@ function wide<T>(label: string, xs: T[], head: (x: T) => string | number, rows: 
   return table([label, ...xs.map(head)], rows.map(([name, f]) => [name, ...xs.map(f)]));
 }
 
-/** Each Computer whose Device Footprint differs (C1, C2, then C3 on), with its label and Footprint. */
-const footprintComputers = () =>
-  range(0, 2).map((c) => ({ c, label: c === 2 ? 'C3 on' : `C${c + 1}`, ...deviceFootprint(c) }));
+/** Each LAN whose Device Footprint differs (LAN 1, LAN 2, then LAN 3 on), with its label and Footprint. */
+const footprintLans = () =>
+  range(0, 2).map((c) => ({ c, label: c === 2 ? 'LAN 3 on' : `LAN ${c + 1}`, ...deviceFootprint(c) }));
 
-const KINDS: ProducingKind[] = ['cpu', 'dram', 'storage', 'vram'];
+const KINDS = PRODUCING_KINDS;
 const KIND_NAME: Record<ProducingKind, string> = { cpu: 'CPU', dram: 'DRAM', storage: 'Storage', vram: 'VRAM' };
 
 export function tables(): Table[] {
@@ -144,12 +150,12 @@ export function tables(): Table[] {
     ]),
   );
 
-  // ── 3. Computers ──
+  // ── 3. LANs ──
   add(
-    'computer-length',
-    wide('Computer', range(0, 4), (c) => `C${c + 1}`, [
-      ['Mines', (c) => computerLength(c)],
-      ['Depths', (c) => `${firstDepthOf(c)}–${firstDepthOf(c) + computerLength(c) - 1}`],
+    'lan-length',
+    wide('LAN', range(0, 4), (c) => `LAN ${c + 1}`, [
+      ['Mines', (c) => lanLength(c)],
+      ['Depths', (c) => `${firstDepthOfLan(c)}–${firstDepthOfLan(c) + lanLength(c) - 1}`],
     ]),
   );
 
@@ -160,21 +166,21 @@ export function tables(): Table[] {
       ['Constant', 'Value', 'Meaning'],
       [
         ['`firstMedian`', ROCK_CURVE.firstMedian, 'Median of the very first Mine'],
-        ['`perMine`', ROCK_CURVE.perMine, 'Rise per Mine within a Computer'],
-        ['`handover`', ROCK_CURVE.handover, "A new Computer starts this far up the last one's first-to-last rise"],
+        ['`perMine`', ROCK_CURVE.perMine, 'Rise per Mine within a LAN'],
+        ['`handover`', ROCK_CURVE.handover, "A new LAN starts this far up the last one's first-to-last rise"],
         ['`encryptedMedianAbove`', ROCK_CURVE.encryptedMedianAbove, "Encrypted curve's first median sits this far above `firstMedian`"],
         ['`encryptedPerMineAbove`', ROCK_CURVE.encryptedPerMineAbove, "Encrypted curve's rise per Mine is this much more than `perMine`"],
       ],
     ),
   );
-  const lastDepth = (c: number) => firstDepthOf(c) + computerLength(c) - 1;
+  const lastDepth = (c: number) => firstDepthOfLan(c) + lanLength(c) - 1;
   add(
     'medians',
     table(
-      ['Computer', 'First Mine median', 'Last Mine median'],
+      ['LAN', 'First Mine median', 'Last Mine median'],
       range(0, 3).map((c) => [
-        `C${c + 1} (depths ${firstDepthOf(c)}–${lastDepth(c)})`,
-        fmt3(rockMedian(firstDepthOf(c))),
+        `LAN ${c + 1} (depths ${firstDepthOfLan(c)}–${lastDepth(c)})`,
+        fmt3(rockMedian(firstDepthOfLan(c))),
         fmt3(rockMedian(lastDepth(c))),
       ]),
     ),
@@ -182,18 +188,18 @@ export function tables(): Table[] {
   add(
     'encrypted-medians',
     table(
-      ['Computer', 'First Mine encrypted median', 'Last Mine encrypted median'],
+      ['LAN', 'First Mine encrypted median', 'Last Mine encrypted median'],
       range(0, 3).map((c) => [
-        `C${c + 1} (depths ${firstDepthOf(c)}–${lastDepth(c)})`,
-        fmt3(encryptedMedian(firstDepthOf(c))),
+        `LAN ${c + 1} (depths ${firstDepthOfLan(c)}–${lastDepth(c)})`,
+        fmt3(encryptedMedian(firstDepthOfLan(c))),
         fmt3(encryptedMedian(lastDepth(c))),
       ]),
     ),
   );
   const spreads: [string, number][] = [
-    [`${fmt3(rockMedian(1))} (C1 first)`, rockMedian(1)],
-    [`${fmt3(rockMedian(2))} (C1 second)`, rockMedian(2)],
-    ...range(0, 2).map((c): [string, number] => [`${fmt3(rockMedian(lastDepth(c)))} (C${c + 1} last)`, rockMedian(lastDepth(c))]),
+    [`${fmt3(rockMedian(1))} (LAN 1 first)`, rockMedian(1)],
+    [`${fmt3(rockMedian(2))} (LAN 1 second)`, rockMedian(2)],
+    ...range(0, 2).map((c): [string, number] => [`${fmt3(rockMedian(lastDepth(c)))} (LAN ${c + 1} last)`, rockMedian(lastDepth(c))]),
   ];
   add(
     'spreads',
@@ -215,8 +221,8 @@ export function tables(): Table[] {
   add(
     'multi-rock-sizes',
     table(
-      ['Computer', 'Device Footprint', "Device rocks' worth", 'Port width', "Port rocks' worth"],
-      footprintComputers().map(({ c, label, w, h }) => [
+      ['LAN', 'Device Footprint', "Device rocks' worth", 'Port width', "Port rocks' worth"],
+      footprintLans().map(({ c, label, w, h }) => [
         label,
         `${w}×${h}`,
         worth(buriedDeviceSize(20, w, h)),
@@ -288,8 +294,8 @@ export function tables(): Table[] {
   add(
     'uncover-reward',
     table(
-      ['Footprint', 'Computer', "Bytes rocks' worth", ...rewardAt.map(([r, d]) => `L${r}, depth ${d}`)],
-      footprintComputers().map(({ label, w, h }) => [
+      ['Footprint', 'LAN', "Bytes rocks' worth", ...rewardAt.map(([r, d]) => `L${r}, depth ${d}`)],
+      footprintLans().map(({ label, w, h }) => [
         `${w}×${h}`,
         label,
         lootWorth(w * h),
@@ -319,8 +325,11 @@ export function tables(): Table[] {
   add(
     'kind-rates',
     table(
-      ['Kind', '`kindRate` (B/s at tier 0, L1)', 'Ladder length'],
-      [...KINDS.map((k) => [KIND_NAME[k], fmt(ladder(k)[0]!.baseRate), ladder(k).length]), ['fork()', "0 (doesn't produce)", 'n/a']],
+      ['Kind', '`baseFillRate` (B/s at tier 0, L1)', 'Ladder length'],
+      [
+        ...KINDS.map((k) => [KIND_NAME[k], fmt(currentConfig().ladders[k].baseFillRate), ladder(k).length]),
+        ['fork()', "0 (doesn't produce)", 'n/a'],
+      ],
     ),
   );
   add(
@@ -329,7 +338,7 @@ export function tables(): Table[] {
       ['Model', 'Tier', 'L1 B/s', 'L5 B/s', 'L10 B/s', 'Buffer at L1'],
       KINDS.flatMap((k) =>
         [0, 3, 6].map((tier) => {
-          const m = ladder(k)[tier]!;
+          const m = modelAt(k, tier);
           return [m.name, tier, ...[1, 5, 10].map((l) => fmt(deviceRate(m, l))), `${fmt(bufferCap(m, 1))} B`];
         }),
       ),
@@ -352,9 +361,9 @@ export function tables(): Table[] {
     table(
       ['Constant (`HARDWARE_PACE`)', 'Value', 'Meaning'],
       [
-        ['`cpuJump.min`', HARDWARE_PACE.cpuJump.min, 'Fewest models the CPU jumps on a new Computer'],
-        ['`cpuJump.max`', HARDWARE_PACE.cpuJump.max, 'Most models the CPU jumps on a new Computer'],
-        ['`vramFirstIndex`', HARDWARE_PACE.vramFirstIndex, "0-based index of C1's first Mine with VRAM"],
+        ['`cpuJump.min`', HARDWARE_PACE.cpuJump.min, 'Fewest models the CPU jumps on a new LAN'],
+        ['`cpuJump.max`', HARDWARE_PACE.cpuJump.max, 'Most models the CPU jumps on a new LAN'],
+        ['`vramFirstIndex`', HARDWARE_PACE.vramFirstIndex, "0-based index of LAN 1's first Mine with VRAM"],
       ],
     ),
   );
@@ -374,11 +383,11 @@ export function tables(): Table[] {
         const models = hardwareFor(depth);
         return [
           depth,
-          `C${p.computer + 1} #${p.index + 1}`,
+          `LAN ${p.lan + 1} #${p.index + 1}`,
           ...KINDS.map((k) => {
             const m = models.find((x) => x.kind === k);
             if (!m) return 'n/a';
-            return m.tier === ladder(k).length - 1 ? `${m.name} (ladder end)` : m.name;
+            return m.tier === topTier(k) ? `${m.name} (ladder end)` : m.name;
           }),
         ];
       }),
@@ -391,7 +400,7 @@ export function tables(): Table[] {
   const byTier = (f: (level: number, tier: number) => number) =>
     table(
       ['Tier', 'Technology', ...commLevels.map((l) => `L${l}`)],
-      COMM_PORT_TECHS.map((tech, tier) => [tier, tech.name, ...commLevels.map((l) => f(l, tier))]),
+      commPortTechs().map((tech) => [tech.tier, tech.name, ...commLevels.map((l) => f(l, tech.tier))]),
     );
   add(
     'comm-port',
@@ -405,7 +414,7 @@ export function tables(): Table[] {
   );
   add('comm-port-capacity', byTier(commPortCapacity));
   add('comm-port-bandwidth', byTier(commPortBandwidth));
-  add('comm-port-techs', table(['Tier', 'Technology', 'Speed', 'Chip id'], COMM_PORT_TECHS.map((t, tier) => [tier, t.name, t.speed, `\`${t.id}\``])));
+  add('comm-port-techs', table(['Tier', 'Technology', 'Speed', 'Chip id'], commPortTechs().map((t) => [t.tier, t.name, t.speed, `\`${t.id}\``])));
 
   // ── 10. Time ──
   add(
@@ -476,5 +485,6 @@ export function tables(): Table[] {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  installConfig(loadConfig(process.env));
   for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
 }

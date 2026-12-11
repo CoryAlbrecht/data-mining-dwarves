@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { dirname, join, resolve } from 'node:path';
 import type { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CLEAR_SITE_DATA_PATH, GENERATOR_VERSION, MINE_ID, minePath, overridesHash } from '@dmd/shared';
+import { CLEAR_SITE_DATA_PATH, currentConfig, GENERATOR_VERSION, identityHash, installConfig, mineIdentity, minePath } from '@dmd/shared';
 import { app } from './app.ts';
 import { captureLogs } from './captureLogs.ts';
 import { clientDistDir, DEFAULT_CLIENT_DIST, servesClient, withClient } from './withClient.ts';
@@ -136,14 +136,29 @@ describe('withClient', () => {
   describe('sw.js', () => {
     const swFor = async (env: Record<string, string>) => (await withClient(app, dist, env).request('/sw.js')).text();
 
-    it('is the built worker as is with no overrides', async () => {
-      expect(await swFor({ HOME: '/home/dwarf' })).toBe(FILES['sw.js']);
+    it('with no overrides, names the Mines cache after the config files alone', async () => {
+      const sw = await swFor({ HOME: '/home/dwarf' });
+      expect(sw).toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}-${identityHash({})}"`);
+      expect(sw).toContain(`revision:"dmd-env-${identityHash({})}"`);
+    });
+
+    it('changes when a config file in use does, so a restart with new ladders is an Update', async () => {
+      const stock = currentConfig();
+      try {
+        const before = await swFor({});
+        installConfig({ ...stock, hash: `${stock.hash}x` });
+        const after = await swFor({});
+        expect(after).not.toBe(before);
+        expect(await (await withClient(app, dist, {}).request('/dmd-env.js')).text()).toContain(`"hash":"${stock.hash}x"`);
+      } finally {
+        installConfig(stock);
+      }
     });
 
     it('names the Mines cache after the overrides, as the client does, and re-precaches /dmd-env.js', async () => {
       const env = { DMD_LOOT__BYTES__BASE: '10' };
       const sw = await swFor(env);
-      expect(sw).toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}-${overridesHash(env)}"`);
+      expect(sw).toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}-${identityHash(env)}"`);
       expect(sw).not.toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}"`);
       expect(sw).toContain('url:"dmd-env.js"');
       expect(sw).not.toContain('revision:"dmd-env-default"');
@@ -179,7 +194,7 @@ describe('withClient', () => {
   it('still serves the API, its own cache headers intact', async () => {
     const health = await server.request('/api/health');
     expect(health.status).toBe(200);
-    expect(await health.json()).toMatchObject({ ok: true, mineId: MINE_ID });
+    expect(await health.json()).toMatchObject({ ok: true, mineId: mineIdentity() });
     expectHardened(health);
     expect(health.headers.get('cache-control')).toBeNull();
     const mine = await server.request(`/api${minePath(1)}`);

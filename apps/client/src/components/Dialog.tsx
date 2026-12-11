@@ -114,8 +114,8 @@ function PortDetails({ lvl }: { lvl: LevelState }) {
       <>
         <h3>USB port: sneakernet</h3>
         <p className="muted">
-          Copy everything onto a USB stick and walk it over to computer {lvl.def.computer + 2}. You keep your bytes,
-          chips and Device Levels. <strong>This computer and all its dwarves are left behind for good</strong>, and you
+          Copy everything onto a USB stick and walk it over to LAN {lvl.def.lan + 2}. You keep your bytes,
+          chips and Device Levels. <strong>This LAN and all its dwarves are left behind for good</strong>, and you
           start over with one L1 dwarf.
         </p>
         <div className="panel-actions">
@@ -123,7 +123,7 @@ function PortDetails({ lvl }: { lvl: LevelState }) {
             {!open
               ? 'Dig through to the USB port first'
               : ready
-                ? `Sneakernet to computer ${lvl.def.computer + 2}`
+                ? `Sneakernet to LAN ${lvl.def.lan + 2}`
                 : 'Walk a dwarf under the USB port first'}
           </button>
         </div>

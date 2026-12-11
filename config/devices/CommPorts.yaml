@@ -1,0 +1,74 @@
+# The stock Comm Port Technology ladder, oldest first. What each field means: docs/FORMULAS.md §8.
+# `label` is the short name on the port's label cell; without one the cell shows RS-232 over the speed.
+type: comm
+devices:
+  - id: comm:serial-300
+    name: "300 bps Serial Port"
+    pun: "Dial it in. Go make tea."
+    tier: 0
+    speed: "300 bps"
+  - id: comm:serial-1200
+    name: "1200 bps Serial Port"
+    pun: "Four times faster. Still time for biscuits."
+    tier: 1
+    speed: "1200 bps"
+  - id: comm:serial-2400
+    name: "2400 bps Serial Port"
+    pun: "Handshakes all round."
+    tier: 2
+    speed: "2400 bps"
+  - id: comm:serial-9600
+    name: "9600 bps Serial Port"
+    pun: "Baud to the bone."
+    tier: 3
+    speed: "9600 bps"
+  - id: comm:serial-19200
+    name: "19.2 kbps Serial Port"
+    pun: "Parity? Never heard of her."
+    tier: 4
+    speed: "19.2 kbps"
+  - id: comm:serial-38400
+    name: "38.4 kbps Serial Port"
+    pun: "One stop bit, no stopping us."
+    tier: 5
+    speed: "38.4 kbps"
+  - id: comm:serial-57600
+    name: "57.6 kbps Serial Port"
+    pun: "Screech, bong, connected."
+    tier: 6
+    speed: "57.6 kbps"
+  - id: comm:serial-115200
+    name: "115.2 kbps Serial Port"
+    pun: "The fastest cable that still has pins you can bend."
+    tier: 7
+    speed: "115.2 kbps"
+  - id: comm:ethernet-1m
+    name: "1 Mb Ethernet"
+    pun: "Thick cable, thicker skin."
+    tier: 8
+    speed: "1 Mbps"
+    label: "1Mb ETH"
+  - id: comm:token-ring-2m
+    name: "2 Mb Token Ring"
+    pun: "Wait your turn. Then wait some more."
+    tier: 9
+    speed: "2 Mbps"
+    label: "TOKEN"
+  - id: comm:ethernet-10m
+    name: "10BASE-T Ethernet"
+    pun: "Twisted pair, straight talk."
+    tier: 10
+    speed: "10 Mbps"
+    label: "10BASE-T"
+  - id: comm:fast-ethernet
+    name: "Fast Ethernet"
+    pun: "Fast by name, collision-free by switch."
+    tier: 11
+    speed: "100 Mbps"
+    label: "FAST ETH"
+  - id: comm:gigabit
+    name: "Gigabit Ethernet"
+    pun: "A gig a second. The band can't keep up."
+    tier: 12
+    speed: "1 Gbps"
+    label: "GbE"

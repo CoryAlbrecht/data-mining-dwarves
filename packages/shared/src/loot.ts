@@ -1,4 +1,4 @@
-import { hardwareFor, placeOf } from './computers.ts';
+import { hardwareFor, placeOf } from './lans.ts';
 import { FORGE_ID } from './devices.ts';
 import { BELL_HALF, multiRockShare, startTech } from './layout.ts';
 import { nextCommPortTech } from './commPort.ts';
@@ -104,12 +104,12 @@ function localChipPool(deviceChips: readonly string[], forkChip: string, commPor
 }
 
 /**
- * The Comm Port Technology chips worth finding in the Mine at `depth`: its Computer's starting
+ * The Comm Port Technology chips worth finding in the Mine at `depth`: its LAN's starting
  * technology, and the next one too from LOOT.nextTechFromDepth.
  * Order matters: the generator picks from it with its seeded stream.
  */
 export function commPortTechChipsFor(depth: number): string[] {
-  const tech = startTech(placeOf(depth).computer);
+  const tech = startTech(placeOf(depth).lan);
   const next = nextCommPortTech(tech);
   return [tech, ...(next && depth >= LOOT.nextTechFromDepth ? [next.id] : [])];
 }

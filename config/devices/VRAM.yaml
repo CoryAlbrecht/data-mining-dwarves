@@ -1,0 +1,45 @@
+# The stock VRAM ladder, oldest first. What each field means: docs/FORMULAS.md §7.
+type: vram
+baseFillRate: 0.8 # B/s at tier 0, Level 1
+baseBuffer: 240 # B at tier 0, Level 1: 300 s of output
+devices:
+  - id: vram:2-kb-vram
+    name: "2 kB VRAM"
+    pun: "Text mode, but make it shiny."
+    tier: 0
+  - id: vram:4-kb-mda-vram
+    name: "4 kB MDA VRAM"
+    pun: "Monochrome and moody."
+    tier: 1
+  - id: vram:16-kb-cga-vram
+    name: "16 kB CGA VRAM"
+    pun: "Four colors. All of them loud."
+    tier: 2
+  - id: vram:64-kb-vram
+    name: "64 kB VRAM"
+    pun: "Sees things more clearly now."
+    tier: 3
+  - id: vram:256-kb-ega-vram
+    name: "256 kB EGA VRAM"
+    pun: "Sixteen colors! Pick one."
+    tier: 4
+  - id: vram:256-kb-vga-vram
+    name: "256 kB VGA VRAM"
+    pun: "Mode 13h, baby."
+    tier: 5
+  - id: vram:1-mb-svga-vram
+    name: "1 MB SVGA VRAM"
+    pun: "Super. Very. Good. Actually."
+    tier: 6
+  - id: vram:2-mb-vram
+    name: "2 MB VRAM"
+    pun: "Double-buffered, double-dared."
+    tier: 7
+  - id: vram:4-mb-vram
+    name: "4 MB VRAM"
+    pun: "Can render a whole dwarf."
+    tier: 8
+  - id: vram:1-gb-vram
+    name: "1 GB VRAM"
+    pun: "From the far future. How did this get here?"
+    tier: 9

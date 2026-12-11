@@ -1,9 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // The tests run in Node (the generator fingerprint hashes with node:crypto); the code they
+    // The tests and src/node (the config loader) run in Node; the shared code the tests
     // import is checked without Node types under tsconfig.json.
     "types": ["node"]
   },
-  "include": ["src/**/*.test.ts"]
+  "include": ["src/**/*.test.ts", "src/node"]
 }

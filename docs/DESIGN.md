@@ -19,7 +19,7 @@ percentages are neither. Keep that wording exact: the tests depend on it (`CODIN
    a specific device model, such as a "4004 CPU chip" or an "8 kB DRAM chip". Chips can be for
    devices that aren't in the current Mine, like an 80286 chip in an early Mine.
 3. **Devices are buried in each Mine:** a CPU socket, a DRAM slot, a storage drive, VRAM, the
-   Comm port (or a USB port on a computer's last Mine), and peripherals. You have to dig them
+   Comm port (or a USB port on a LAN's last Mine), and peripherals. You have to dig them
    out first.
 4. **Uncovered devices produce bytes** into a buffer. The player has to **tap to collect** them,
    and the buffer has a cap **(assumption)**, so ignoring a device wastes output.
@@ -38,8 +38,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - The frame around the grid is the **Wall**.
   - The **Entry** is a 1-cell stretch of the **bottom Wall**, in any column fork() doesn't cover,
     so fork() never blocks it. Dwarves arrive on the cell just inside it.
-  - The **Comm port** (or the **USB port** on a Computer's last Mine) is a stretch of the
-    **top Wall**, 2 cells wide on computer 1, 3 on computer 2 and 4 after that. It's visible
+  - The **Comm port** (or the **USB port** on a LAN's last Mine) is a stretch of the
+    **top Wall**, 2 cells wide on LAN 1, 3 on LAN 2 and 4 after that. It's visible
     from the start.
   - Dwarves in the top row dig into the port as one mass. Once it's open, they walk up into it to
     go through. With duplex installed, a dwarf walks down into the Entry to go back up the Chain.
@@ -54,21 +54,23 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   the Mine's median Level. Holes, Devices and the encrypted bit-rocks come first, and the curve
   shares Levels out among the ordinary rocks that remain.
 - **The median climbs a quarter Level every Mine**, smoothly: a fractional median blends the
-  curves either side, so each Mine is a little harder than the last. After Sneakernet the next Computer
-  starts **a quarter of the way up** the previous Computer's first-to-last range, since the player
-  is rebuilding from one dwarf. With 4, 8, 16… Mines per Computer the medians run 3 → 3.75, then
+  curves either side, so each Mine is a little harder than the last. After Sneakernet the next LAN
+  starts **a quarter of the way up** the previous LAN's first-to-last range, since the player
+  is rebuilding from one dwarf. With 4, 8, 16… Mines per LAN the medians run 3 → 3.75, then
   3.2 → 4.9, then 3.6 → 7.4. The very first Mine already spreads over rock Levels 1–6, so its
   port and buried Devices take a long while for a lone L1 dwarf.
 - **Generator version:** Mines are cached forever on the player's device, under a URL and cache
-  name that include the generator's version and any tunable overrides. Any change to what a depth
-  generates bumps the version. The port's position has its own random stream, so retuning never
+  name that include the generator's version and a hash of any tunable overrides and of the
+  config files in use (the Device ladders). Any change to what a depth generates bumps the version. The port's position has its own random stream, so retuning never
   moves it under a saved Mine.
 - **Played Mines keep what they were generated with.** The save holds each played Mine as it was
   generated, alongside what has happened in it since, and restoring rebuilds it from the save
   with no request to the server (so played Mines restore offline too). A change to the generator
   or a tunable applies only to Mines not yet opened (a Mine opens when the port above the one
-  before it is broken through). A Mine saved before this rule is fetched
-  once more and the save laid on top, as before, and saved whole from then on.
+  before it is broken through).
+- **Save format:** a save records its format. A save in any other format, older or newer, starts
+  a fresh game, with a one-line notice saying so. Saves are never converted between formats: the
+  format changes only when a change leaves old saves unreadable, mostly during development.
 - **Placement:** ordinary rocks are sorted easiest at the bottom to hardest at the top, then each
   one has a 50% chance to swap with another ordinary rock in the same row or the next one up or
   down, so the layers aren't perfectly stratified. Encrypted bit-rocks never swap.
@@ -82,7 +84,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   at once, so a Mine holds about 9 of them on average.
 - **Chip stacks:** a model chip comes as a stack that grows with the rock's Level, sometimes with
   one extra. In an ordinary bit-rock, fork(), duplex and cron chips come one at a time. With the
-  encrypted bit-rocks and Bugs below, the first two Computers hold about 13 chips per
+  encrypted bit-rocks and Bugs below, the first two LANs hold about 13 chips per
   producing Device per Mine.
 - **Encrypted bit-rocks** (the treasure chests): **8 in every Mine**, with Levels from the
   **Encrypted curve**: the Rock curve's bell around its own median, which starts a Level above the
@@ -115,14 +117,12 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 - **A Bug's rock still drops its loot.** The Item lies under the Bug, out of reach: no tap or
   dwarf can pick it up while the Bug stands on it. It stays on the cell when the Bug moves off
   or is defeated, and is picked up as usual from then on.
-- **Old saves:** a Mine saved before Bugs gets each of its old foes turned into a revealed,
-  stunned Bug at the Mine's rock median Level, rounded and capped at 9, of a random species.
 
 ## Devices in the Mine
 
 - Devices are mounted **flush against the left and right sides**, alternating, and stay out of the
   top row and the bottom 2 rows.
-- **Footprint** grows by Computer: 2×2, then 2×3, then 3×3.
+- **Footprint** grows by LAN: 2×2, then 2×3, then 3×3.
 - **fork()** is a 2×2 in a bottom corner. It's **uncovered and usable from the start**. *Changing
   (#207, ADR 0008): there will be one fork(), in the deepest Mine a dwarf has reached.* New dwarves
   appear on the free cell nearest the Entry; if there's none, the purchase is refused before you
@@ -284,7 +284,7 @@ advantage are the `COMBAT` tunables, and the odds for each Level difference are 
 
 **Crash.** A Level 1 dwarf that loses a Level **crashes** and is removed. Its place through the
 Comm port above its Mine is freed, and it is no longer selected. If that was the player's last
-dwarf anywhere, a free Level 1 dwarf boots up at the Entry of the current Computer's first Mine
+dwarf anywhere, a free Level 1 dwarf boots up at the Entry of the current LAN's first Mine
 (on the free cell nearest it, if the Entry cell is taken), and is selected.
 
 **On screen.** Every dwarf in an attack stops its drag or held-key walk. A Floater rises over the
@@ -294,18 +294,24 @@ status message tells the story.
 
 ## Devices and hardware progression
 
-Each kind of device has a ladder of models, oldest first: 4004 → 8008 → 8080 → Z80 → … for CPUs,
-8″ 80 kB floppies before hard drives, kilobytes of DRAM before megabytes. **Parts advance at
-different rates**, the way real hardware did (`packages/shared/src/computers.ts`):
+Each kind of device has a **Device ladder** of models by tier, oldest first: 4004 → 8008 → 8080 →
+Z80 → … for CPUs, 8″ 80 kB floppies before hard drives, kilobytes of DRAM before megabytes. The
+ladders are data, not code: one YAML file per ladder in `config/devices/`, which an Install can
+replace with its own (fields and checks: [`FORMULAS.md` §7](FORMULAS.md#device-ladder-files)).
+A file gives each model its name, pun and tier, and its output and Buffer, from the ladder's base
+doubling per tier unless the model sets its own. Several models may share a tier; a Mine then
+gets one of them, by weight. A model is the same model, with one pool of chips, in every ladder
+that lists it. The Comm Port Technologies are a ladder file too. **Parts advance at different
+rates**, the way real hardware did (`packages/shared/src/lans.ts`):
 
-- **CPU:** fixed for a whole computer. Each new computer jumps it 2 or 3 models, so computer 2 has
+- **CPU:** fixed for a whole LAN. Each new LAN jumps it 2 or 3 models, so LAN 2 has
   an 8080 or a Z80.
   *Changing (#208): every part, CPU included, will rise through its Theme's tier range Mine by
   Mine; each Mine is its own computer.*
 - **DRAM:** one model bigger every Mine.
 - **Storage:** a bit slower, about 3 models every 4 Mines.
 - **VRAM:** first appears in the 3rd Mine, then grows at half a model per Mine.
-- **On a new computer,** DRAM, storage and VRAM restart lower than where the last computer ended,
+- **On a new LAN,** DRAM, storage and VRAM restart lower than where the last LAN ended,
   but not back at the very start. Each part keeps a share of its progress (`PART_PACE`). *Changing (#208):
   each part will rise through its Theme's tier range instead.*
 
@@ -425,13 +431,13 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
 - **Upgrading** raises the port's Level with chips of its technology. **Rewiring** moves it to the
   next technology for 2 of that technology's chips and drops it back to Level 1.
 - A Comm port's Level belongs to that port: Levels don't carry over to other Comm ports, and it leaves
-  with its Computer at Sneakernet.
+  with its LAN at Sneakernet.
 - The first Comm port is tight on purpose: a 300 bps port at Level 1 passes only L1 dwarves, one at a
   time, and passes L2 from Level 5.
 - The player **walks dwarves through** by moving them up into the open port from the top row.
   They arrive just inside the next Mine's Entry, and that cell has to be free.
-- A new Computer's ports **start one technology further along**: computer 1 starts at 300 bps,
-  computer 2 at 1200 bps, computer 3 at 2400 bps, and so on. *Changing (#208): the Theme will
+- A new LAN's ports **start one technology further along**: LAN 1 starts at 300 bps,
+  LAN 2 at 1200 bps, LAN 3 at 2400 bps, and so on. *Changing (#208): the Theme will
   pick the Comm Port Technology's tier range.*
 - **Duplex chips** let dwarves come back up. With duplex installed, moving a dwarf onto the entry
   cell takes it back up, and it arrives in the top row under the port above. This recovers a low-Level dwarf
@@ -449,7 +455,7 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   **Floater** with the amount rises from the port's Level cell in the top Wall, where its tiny
   Level was, and the break-through ticker line carries it: `Broke through to the Comm port!
   +<bytes> …`. A USB port pays as it opens, before any Sneakernet, so the bytes carry into the next
-  Computer. It pays in Mines cached before this rule too.
+  LAN. It pays in Mines cached before this rule too.
 - **Port labels:** a buried port shows rock with no labels. Once dug out, its cells show small
   label text (like a Device's label cells) instead of the open-port glyph. Tapping it and walking
   dwarves up into it work as before. By the port's width:
@@ -470,29 +476,29 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   `USB` in its first cell, with no count, Level or duplex mark. The labels update as soon as
   anything they show changes.
 
-## Computers and sneakernet
+## LANs and sneakernet
 
-- The game is a series of **computers**, each a run of Mines. Depth numbers keep counting across
-  computers.
-- **Computer length is variable but always a power of two. The exact rule is still to be decided.**
-  The placeholder in `computerLength()` is 4, 8, 16, 32… Mines.
-- The **last Mine of each computer has a USB port** instead of a Comm port. Once it's dug out
+- The game is a series of **LANs**, each a run of Mines. Depth numbers keep counting across
+  LANs.
+- **LAN length is variable but always a power of two. The exact rule is still to be decided.**
+  The placeholder in `lanLength()` is 4, 8, 16, 32… Mines.
+- The **last Mine of each LAN has a USB port** instead of a Comm port. Once it's dug out
   and a dwarf is standing on it, the player confirms the **sneakernet**:
-  - **The old computer is gone for good:** its Mines, devices and dwarves.
+  - **The old LAN is gone for good:** its Mines, devices and dwarves.
   - **You start over with a single L1 dwarf**, and the fork() price resets
     **(assumption: it resets because the dwarves it counted are gone)**.
     *Changing (#207, ADR 0008): fork() will drop to Level 1 and its price will not reset.*
   - **You keep** bytes, chips and device Levels. *Changing (#207, ADR 0008): Device Levels will
     be lost with the old LAN; only unspent chips are kept.*
-  - The new computer's **Rock curve starts a quarter of the way up** the last computer's
+  - The new LAN's **Rock curve starts a quarter of the way up** the last LAN's
     first-to-last range (see Mine layout), so its rocks start a little harder than the last
-    computer's first Mine. Its hardware follows the progression rules above.
-- **Looks, per computer:**
+    LAN's first Mine. Its hardware follows the progression rules above.
+- **Looks, per LAN:**
   1. Green-phosphor CRT with ASCII/Unicode glyphs (built).
   2. CGA 8-color text mode. Foreground and background colors make bit-rocks harder or easier to
-     mine, or hint at what's inside. **Not built yet:** computer 2 uses the plain tile look for now.
+     mine, or hint at what's inside. **Not built yet:** LAN 2 uses the plain tile look for now.
   3. … more themes.
-- **Known tuning issue:** on long computers (16+ Mines) DRAM and storage reach the end of their
+- **Known tuning issue:** on long LANs (16+ Mines) DRAM and storage reach the end of their
   12-model ladders. The ladders need more models, or the pacing needs to slow down.
 
 ## Currency

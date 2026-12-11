@@ -1,13 +1,14 @@
 /**
  * Measures generated Mines, so a tuning change (holes, Rock curve, loot) is judged on numbers.
  *
- *   npm run mine-stats                 depths 1–12 (the first two Computers)
+ *   npm run mine-stats                 depths 1–12 (the first two LANs)
  *   npm run mine-stats -- 1 40         any depth range
  *
  * One row per depth, then the average.
  */
 import { pathToFileURL } from 'node:url';
-import { FORGE_ID, generateMine, rockMedian, type MineDef } from '@dmd/shared';
+import { loadConfig } from '@dmd/shared/node';
+import { FORGE_ID, generateMine, installConfig, rockMedian, type MineDef } from '@dmd/shared';
 import { byteLootOf, countChips, producingModels } from '../packages/shared/src/mineCounts.ts';
 
 export interface MineStats {
@@ -73,6 +74,7 @@ const COLUMNS: [keyof MineStats, string, number, number][] = [
 ];
 
 function main() {
+  installConfig(loadConfig(process.env));
   const [from = 1, to = 12] = process.argv.slice(2).map(Number);
   const rows = Array.from({ length: to - from + 1 }, (_, k) => mineStats(generateMine(from + k)));
   const avg = (k: keyof MineStats) => rows.reduce((a, r) => a + r[k], 0) / rows.length;

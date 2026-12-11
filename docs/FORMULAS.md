@@ -23,8 +23,8 @@ Every formula and tunable number in the game, as the code has it today. Terms ar
   the dwarves on hand then. See [Pace simulator](#pace-simulator).
 
 Notation: `^` is a power, `·` is multiplication, `U(a–b)` is a uniform random draw between a and b,
-and `ceil`, `floor`, `round` round as usual. "Depth" is a Mine's global number, counted from 1. "C1"
-is the first Computer.
+and `ceil`, `floor`, `round` round as usual. "Depth" is a Mine's global number, counted from 1. "LAN 1"
+is the first LAN. `c` in a formula is a 0-based LAN number, so LAN 1 is `c = 0`.
 
 ---
 
@@ -42,21 +42,18 @@ it loads from, as `/dmd-env.js`.
   `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
   The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `COMM_PORT`, `DIG_CURVE`, `ECONOMY`,
-  `FLOATER`, `HARDWARE_PACE`, `LADDERS`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE`
-  and `UPDATES`. Only each kind's `rate` in `LADDERS` is a number: `DMD_LADDERS__CPU__RATE=2`. A new
-  one is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
+  `FLOATER`, `HARDWARE_PACE`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and
+  `UPDATES`. A new one is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
   `tunables.test.ts` fails when they differ.
 - **List**: `config/.env` lists every name above with its code default, all commented out. The
   list is generated: after adding, renaming or retuning a tunable, run `npm run tunables:env`,
   which rewrites the whole block between its markers (`env-files.test.ts` fails while it is
   stale). Never uncomment a line there to playtest: use `config/dev.local.env`.
-- **Fixed**: two constants cannot be overridden. `COMM_PORT_TECHS` (in
-  [`commPort.ts`](../packages/shared/src/commPort.ts)) holds only each Comm Port Technology's id,
-  name and speed, none of them balance: what a technology carries comes from its tier through the
-  `COMM_PORT` tunables (§8).
-  `FORK_FOOTPRINT` (in [`layout.ts`](../packages/shared/src/layout.ts)) is Mine geometry, not
-  balance: it matches `deviceFootprint(0)`, which is not tunable either.
+- **Not here**: the Device ladders, Comm Port Technologies included, are config files, not
+  tunables: see [Device ladder files](#device-ladder-files) (§7). `FORK_FOOTPRINT` (in
+  [`layout.ts`](../packages/shared/src/layout.ts)) cannot be overridden: it is Mine geometry, not
+  balance, and matches `deviceFootprint(0)`, which is not tunable either.
 - **Where**: `npm run dev`, `npm run mine-stats` and `npm run pace-sim` load these files; for each
   name the first source that sets it wins, in the order shell > `config/dev.local.env` >
   `config/.env.development` > `config/.env`.
@@ -82,9 +79,9 @@ it loads from, as `/dmd-env.js`.
   `config/.env.development`, `config/presets/*.env`) the same way, so renaming or removing a
   tunable fails the tests until those files follow.
 - **Saves**: an override reaches the server, the client and Mine generation alike. Every Mine
-  request URL carries the Mine identity, the generator version and a hash of the overrides
-  (`/api/levels/<depth>?g=<version>-<hash>`, `minePath` in `layout.ts`), and so does the service
-  worker's Mine cache name. New values therefore get freshly generated Mines: no browser HTTP cache
+  request URL carries the Mine identity, the generator version and a hash of the overrides and
+  the config files in use (`/api/levels/<depth>?g=<version>-<hash>`, `minePath` and
+  `identityHash` in `layout.ts`), and so does the service worker's Mine cache name. New values therefore get freshly generated Mines: no browser HTTP cache
   or service worker can answer with one made under other values. The server refuses (409, naming
   both identities) a request whose identity is missing or differs from its own, e.g. from a page
   still open from before the server restarted with new values; in production that page then
@@ -240,7 +237,7 @@ Source: `ECONOMY.dwarfBase`, `ECONOMY.dwarfGrowth`, `dwarfPrice` in
 [`devices.ts`](../packages/shared/src/devices.ts).
 
 ```
-dwarfPrice(n) = round(50 · 1.25^n) bytes       n = dwarves already bought on this Computer
+dwarfPrice(n) = round(50 · 1.25^n) bytes       n = dwarves already bought on this LAN
 ```
 
 - `n` goes back to **0 on Sneakernet**. The starting dwarf and dwarves made by merging don't
@@ -258,39 +255,39 @@ dwarfPrice(n) = round(50 · 1.25^n) bytes       n = dwarves already bought on th
 
 ---
 
-## 3. Computers and Depth
+## 3. LANs and Depth
 
-Source: [`computers.ts`](../packages/shared/src/computers.ts).
+Source: [`lans.ts`](../packages/shared/src/lans.ts).
 
-### Computer length
+### LAN length
 
 ```
-computerLength(c) = 2^(c+2) Mines        c = 0-based Computer number
+lanLength(c) = 2^(c+2) Mines        c = 0-based LAN number
 ```
 
 This is a placeholder: the real rule is still to be decided, apart from always being a power of
 two.
 
-<!-- computer-length -->
-| Computer | C1 | C2 | C3 | C4 | C5 |
+<!-- lan-length -->
+| LAN | LAN 1 | LAN 2 | LAN 3 | LAN 4 | LAN 5 |
 | --- | --- | --- | --- | --- | --- |
 | Mines | 4 | 8 | 16 | 32 | 64 |
 | Depths | 1–4 | 5–12 | 13–28 | 29–60 | 61–124 |
 
 ```
-firstDepth(c) = 1 + Σ_{k<c} computerLength(k)
-index         = depth − firstDepth(c)              (0-based place in the Computer)
-last          = index = computerLength(c) − 1      (the Mine with the USB port)
+firstDepth(c) = 1 + Σ_{k<c} lanLength(k)
+index         = depth − firstDepth(c)         (0-based place in the LAN)
+last          = index = lanLength(c) − 1      (the Mine with the USB port)
 ```
 
-### Per-Computer layout values
+### Per-LAN layout values
 
 Source: [`layout.ts`](../packages/shared/src/layout.ts).
 
 ```
 portWidth(c)       = min(4, 2 + c) cells
-startTech(c)       = technology # min(12, c)       (tier c on the Comm Port Technology table, §8)
-deviceFootprint(c) = 2×2 (C1), 2×3 (C2), 3×3 (C3 on)     w × h
+startTech(c)       = the Comm Port Technology on tier c, clamped to the Comm ladder (§8)
+deviceFootprint(c) = 2×2 (LAN 1), 2×3 (LAN 2), 3×3 (LAN 3 on)     w × h
 fork() footprint   = 2×2 always
 Mine size          = 8 wide × 12 tall
 ```
@@ -299,7 +296,7 @@ Mine size          = 8 wide × 12 tall
 
 ## 4. The Rock curve
 
-Source: `ROCK_CURVE`, `rockMedian` and `encryptedMedian` in [`computers.ts`](../packages/shared/src/computers.ts),
+Source: `ROCK_CURVE`, `rockMedian` and `encryptedMedian` in [`lans.ts`](../packages/shared/src/lans.ts),
 and `rockLevelCounts` in [`layout.ts`](../packages/shared/src/layout.ts).
 
 ### Median Level per Mine
@@ -308,27 +305,27 @@ and `rockLevelCounts` in [`layout.ts`](../packages/shared/src/layout.ts).
 | Constant | Value | Meaning |
 | --- | --- | --- |
 | `firstMedian` | 3 | Median of the very first Mine |
-| `perMine` | 0.25 | Rise per Mine within a Computer |
-| `handover` | 0.25 | A new Computer starts this far up the last one's first-to-last rise |
+| `perMine` | 0.25 | Rise per Mine within a LAN |
+| `handover` | 0.25 | A new LAN starts this far up the last one's first-to-last rise |
 | `encryptedMedianAbove` | 1 | Encrypted curve's first median sits this far above `firstMedian` |
 | `encryptedPerMineAbove` | 0.1 | Encrypted curve's rise per Mine is this much more than `perMine` |
 
 ```
 start(0)    = 3
-start(c+1)  = start(c) + (computerLength(c) − 1) · 0.25 · 0.25
+start(c+1)  = start(c) + (lanLength(c) − 1) · 0.25 · 0.25
 rockMedian  = start(c) + index · 0.25
 ```
 
-The handover adds up: each Computer's start = the previous start + a quarter of the previous
-Computer's rise.
+The handover adds up: each LAN's start = the previous start + a quarter of the previous
+LAN's rise.
 
 <!-- medians -->
-| Computer | First Mine median | Last Mine median |
+| LAN | First Mine median | Last Mine median |
 | --- | --- | --- |
-| C1 (depths 1–4) | 3 | 3.75 |
-| C2 (depths 5–12) | 3.188 | 4.938 |
-| C3 (depths 13–28) | 3.625 | 7.375 |
-| C4 (depths 29–60) | 4.563 | 12.313 |
+| LAN 1 (depths 1–4) | 3 | 3.75 |
+| LAN 2 (depths 5–12) | 3.188 | 4.938 |
+| LAN 3 (depths 13–28) | 3.625 | 7.375 |
+| LAN 4 (depths 29–60) | 4.563 | 12.313 |
 
 ### Encrypted curve median
 
@@ -340,17 +337,17 @@ the handover is shared.
 eFirst          = firstMedian + encryptedMedianAbove  = 3 + 1      = 4
 ePer            = perMine + encryptedPerMineAbove     = 0.25 + 0.1 = 0.35
 start(0)        = eFirst
-start(c+1)      = start(c) + (computerLength(c) − 1) · ePer · 0.25
+start(c+1)      = start(c) + (lanLength(c) − 1) · ePer · 0.25
 encryptedMedian = start(c) + index · ePer
 ```
 
 <!-- encrypted-medians -->
-| Computer | First Mine encrypted median | Last Mine encrypted median |
+| LAN | First Mine encrypted median | Last Mine encrypted median |
 | --- | --- | --- |
-| C1 (depths 1–4) | 4 | 5.05 |
-| C2 (depths 5–12) | 4.263 | 6.713 |
-| C3 (depths 13–28) | 4.875 | 10.125 |
-| C4 (depths 29–60) | 6.188 | 17.038 |
+| LAN 1 (depths 1–4) | 4 | 5.05 |
+| LAN 2 (depths 5–12) | 4.263 | 6.713 |
+| LAN 3 (depths 13–28) | 4.875 | 10.125 |
+| LAN 4 (depths 29–60) | 6.188 | 17.038 |
 
 ### Level spread
 
@@ -382,11 +379,11 @@ Example spreads for a Mine of 60 rocks (Level: count):
 <!-- spreads -->
 | Median | Spread |
 | --- | --- |
-| 3 (C1 first) | 1: 6, 2: 14, 3: 19, 4: 14, 5: 6, 6: 1 |
-| 3.25 (C1 second) | 1: 5, 2: 12, 3: 18, 4: 15, 5: 8, 6: 2 |
-| 3.75 (C1 last) | 1: 2, 2: 8, 3: 15, 4: 18, 5: 12, 6: 4, 7: 1 |
-| 4.938 (C2 last) | 2: 1, 3: 6, 4: 14, 5: 19, 6: 14, 7: 5, 8: 1 |
-| 7.375 (C3 last) | 5: 4, 6: 11, 7: 17, 8: 16, 9: 9, 10: 3 |
+| 3 (LAN 1 first) | 1: 6, 2: 14, 3: 19, 4: 14, 5: 6, 6: 1 |
+| 3.25 (LAN 1 second) | 1: 5, 2: 12, 3: 18, 4: 15, 5: 8, 6: 2 |
+| 3.75 (LAN 1 last) | 1: 2, 2: 8, 3: 15, 4: 18, 5: 12, 6: 4, 7: 1 |
+| 4.938 (LAN 2 last) | 2: 1, 3: 6, 4: 14, 5: 19, 6: 14, 7: 5, 8: 1 |
+| 7.375 (LAN 3 last) | 5: 4, 6: 11, 7: 17, 8: 16, 9: 9, 10: 3 |
 
 ### Placement
 
@@ -432,15 +429,15 @@ Source: `buriedDeviceSize`, `portSize` and `LAYOUT.multiRock` in
 | --- | --- | --- |
 | `multiRock` | 0.75 | Share of its cells' rock Sizes a buried Device or port holds |
 
-Bigger masses hold more bytes because more dwarves can dig them at once. For example, a C1 Device
-(2×2) is 3 rocks' worth, a C3 Device (3×3) is 6.75, and a C3 port is 3:
+Bigger masses hold more bytes because more dwarves can dig them at once. For example, a LAN 1 Device
+(2×2) is 3 rocks' worth, a LAN 3 Device (3×3) is 6.75, and a LAN 3 port is 3:
 
 <!-- multi-rock-sizes -->
-| Computer | Device Footprint | Device rocks' worth | Port width | Port rocks' worth |
+| LAN | Device Footprint | Device rocks' worth | Port width | Port rocks' worth |
 | --- | --- | --- | --- | --- |
-| C1 | 2×2 | 3 | 2 | 1.5 |
-| C2 | 2×3 | 4.5 | 3 | 2.25 |
-| C3 on | 3×3 | 6.75 | 4 | 3 |
+| LAN 1 | 2×2 | 3 | 2 | 1.5 |
+| LAN 2 | 2×3 | 4.5 | 3 | 2.25 |
+| LAN 3 on | 3×3 | 6.75 | 4 | 3 |
 
 ---
 
@@ -631,11 +628,11 @@ row of `portWidth(c)` cells (§4). By Footprint, at the default
 `multiRock` (0.75):
 
 <!-- uncover-reward -->
-| Footprint | Computer | Bytes rocks' worth | L5, depth 5 | L9, depth 13 | L12, depth 28 |
+| Footprint | LAN | Bytes rocks' worth | L5, depth 5 | L9, depth 13 | L12, depth 28 |
 | --- | --- | --- | --- | --- | --- |
-| 2×2 | C1 | 3 | 2,667 | 28,956 | 408,234 |
-| 2×3 | C2 | 4.5 | 4,001 | 43,434 | 612,351 |
-| 3×3 | C3 on | 6.75 | 6,001 | 65,151 | 918,527 |
+| 2×2 | LAN 1 | 3 | 2,667 | 28,956 | 408,234 |
+| 2×3 | LAN 2 | 4.5 | 4,001 | 43,434 | 612,351 |
+| 3×3 | LAN 3 on | 6.75 | 6,001 | 65,151 | 918,527 |
 
 ### Chip stacks
 
@@ -683,19 +680,70 @@ likely as any one other chip. Bugs draw their chips from the same pool.
 
 ## 7. Devices
 
-Source: `LADDERS`, `ECONOMY`, `deviceRate`, `bufferCap`, `chipsToUpgrade` in
-[`devices.ts`](../packages/shared/src/devices.ts).
+Source: the Device ladder files in [`config/devices/`](../config/devices) (below), and `ECONOMY`,
+`deviceRate`, `bufferCap`, `chipsToUpgrade` in [`devices.ts`](../packages/shared/src/devices.ts).
+
+### Device ladder files
+
+Each Device ladder is one YAML file in `config/devices/`, read by
+[`loadConfig`](../packages/shared/src/node/loadConfig.ts) and checked by
+[`deviceLadders.ts`](../packages/shared/src/deviceLadders.ts) (decision:
+[ADR 0007](adr/0007-themes-ladders-and-campaigns-are-install-config.md)). One file holds one Device type:
+`cpu`, `dram`, `storage`, `vram`, `coprocessor` or `comm`. A type may have many ladder files, but
+the game uses one per type, named in `LADDER_FILE_IN_USE`
+([`gameConfig.ts`](../packages/shared/src/gameConfig.ts)) until Themes pick their own: `CPUs`,
+`DRAM`, `Storage`, `VRAM` and `CommPorts`. No coprocessor ladder is in use yet. fork() is not in a
+file: it stays in code.
+
+```yaml
+type: cpu              # the Device type
+baseFillRate: 1        # B/s at tier 0, Level 1 (producing types only)
+baseBuffer: 300        # Buffer cap in B at tier 0, Level 1 (producing types only)
+devices:
+  - id: cpu:4004-cpu   # also the chip id; the same device in every file that lists it
+    name: "4004 CPU"
+    pun: "4 bits of pure ambition."
+    tier: 0            # its rung; several devices may share one
+    weight: 1          # optional, default 1: its odds among the devices on its tier
+    fillRate: 1        # optional: its own B/s at Level 1, in place of the tier's
+    buffer: 300        # optional: its own Buffer cap at Level 1, in place of the tier's
+```
+
+A Comm ladder (`type: comm`) has no `baseFillRate`, `baseBuffer`, `fillRate` or `buffer`. Each of
+its devices, a Comm Port Technology, adds a required `speed` (e.g. `1200 bps`, cosmetic) and may
+set `capacity` and `bandwidth` (its own Level 1 values, §8) and `label` (the short name on the
+port's label cell; without one the cell shows `RS-232` over the speed). Values are plain numbers in
+B and B/s: the game picks display units.
+
+- **Tiers** run from a file's lowest tier up with no gap. A tier asked for outside the ladder is
+  clamped to its lowest or highest. Where several devices share a tier, a roll picks one in
+  proportion to their weights.
+- **Ids are global.** An id is the same device in every file that lists it, and its chips are one
+  pool, so its `name`, `pun` and type must match everywhere. Its tier and overrides may differ per
+  file.
+- **Checks.** The server checks every file at startup, used or not, and refuses to start on a bad
+  one, naming the file and the device: a type it does not know, a missing required field, a field
+  it does not know or of the wrong kind, a duplicate id within a file, a tier gap, or an id whose
+  name, pun or type disagrees with another file.
+- **Overrides.** An Install sets `CONFIG_DIR` (the Docker image sets `/config`); a file in its
+  `devices/` folder replaces the stock file of the same name, or adds a new one. The files in use
+  are hashed into the Mine identity, so changing one is an Update and every Mine is generated
+  afresh. The client gets them from the server in `/dmd-env.js`.
 
 ### Output
 
 ```
-baseRate(model)       = round2(kindRate · 2^tier)              tier = the model's rung, 0 = oldest
-deviceRate(model, L)  = baseRate · 1.5^(L−1) bytes per second  L = the model's Level
-bufferCap(model, L)   = deviceRate(model, L) · 300 s
+fillRate(model)       = the device's fillRate ?? baseFillRate · 2^tier       B/s at Level 1
+buffer(model)         = the device's buffer ?? baseBuffer · 2^tier           B at Level 1
+deviceRate(model, L)  = fillRate · 1.5^(L−1) bytes per second                L = the model's Level
+bufferCap(model, L)   = buffer · 1.5^(L−1)
 ```
 
+Every stock file sets `baseBuffer = 300 · baseFillRate` and no device overrides, so a stock
+Buffer holds 300 s of its Device's output at every tier and Level.
+
 <!-- kind-rates -->
-| Kind | `kindRate` (B/s at tier 0, L1) | Ladder length |
+| Kind | `baseFillRate` (B/s at tier 0, L1) | Ladder length |
 | --- | --- | --- |
 | CPU | 1 | 12 |
 | DRAM | 0.6 | 12 |
@@ -745,20 +793,21 @@ chipsToUpgrade(L) = ceil(2 · 1.5^(L−1))       chips to go from Level L to L+1
 
 ```
 CPU tier      = cpuTier(c) = Σ_{k=1..c} (cpuJump.min to cpuJump.max)
-                (each count equally likely per Computer, from mulberry32(k · 7919))
+                (each count equally likely per LAN, from mulberry32(k · 7919))
 part tier     = start(kind, c) + floor(index · perLevel)
-start(kind,c) = Σ_{k<c} floor((computerLength(k) − 1) · perLevel · keep)
-VRAM          = only from C1's Mine #(vramFirstIndex + 1) on; on C1 its tier is lowered by the
+start(kind,c) = Σ_{k<c} floor((lanLength(k) − 1) · perLevel · keep)
+VRAM          = only from LAN 1's Mine #(vramFirstIndex + 1) on; on LAN 1 its tier is lowered by the
                 formula's tier at that Mine, so it starts at the first model
-tier is clamped to the ladder's last model
+tier is clamped to the ladder's tiers; where several models share it, a roll fixed per depth
+and kind picks one by weight
 ```
 
 <!-- hardware-pace -->
 | Constant (`HARDWARE_PACE`) | Value | Meaning |
 | --- | --- | --- |
-| `cpuJump.min` | 2 | Fewest models the CPU jumps on a new Computer |
-| `cpuJump.max` | 3 | Most models the CPU jumps on a new Computer |
-| `vramFirstIndex` | 2 | 0-based index of C1's first Mine with VRAM |
+| `cpuJump.min` | 2 | Fewest models the CPU jumps on a new LAN |
+| `cpuJump.max` | 3 | Most models the CPU jumps on a new LAN |
+| `vramFirstIndex` | 2 | 0-based index of LAN 1's first Mine with VRAM |
 
 <!-- part-pace -->
 | Part (`PART_PACE`) | `perLevel` | `keep` |
@@ -767,33 +816,43 @@ tier is clamped to the ladder's last model
 | Storage | 0.75 | 0.5 |
 | VRAM | 0.5 | 0.5 |
 
-The CPU rolls so far give the 4004 on C1, the Z80 on C2, the 80386 on C3 and the Pentium Pro on C4.
+The CPU rolls so far give the 4004 on LAN 1, the Z80 on LAN 2, the 80386 on LAN 3 and the Pentium Pro on LAN 4.
 
 <!-- hardware -->
 | Depth | Place | CPU | DRAM | Storage | VRAM |
 | --- | --- | --- | --- | --- | --- |
-| 1 | C1 #1 | 4004 CPU | 1 kB DRAM | 8″ 80 kB Floppy | n/a |
-| 3 | C1 #3 | 4004 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
-| 4 | C1 #4 | 4004 CPU | 16 kB DRAM | 5¼″ 160 kB Floppy | 2 kB VRAM |
-| 5 | C2 #1 | Z80 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
-| 12 | C2 #8 | Z80 CPU | 16 MB DRAM | 10 MB Hard Drive | 64 kB VRAM |
-| 13 | C3 #1 | 80386 CPU | 1 MB DRAM | 5¼″ 360 kB Floppy | 4 kB MDA VRAM |
-| 17 | C3 #5 | 80386 CPU | 256 MB DRAM (ladder end) | 10 MB Hard Drive | 64 kB VRAM |
-| 24 | C3 #12 | 80386 CPU | 256 MB DRAM (ladder end) | 1 GB Hard Drive (ladder end) | 1 MB SVGA VRAM |
-| 28 | C3 #16 | 80386 CPU | 256 MB DRAM (ladder end) | 1 GB Hard Drive (ladder end) | 4 MB VRAM |
+| 1 | LAN 1 #1 | 4004 CPU | 1 kB DRAM | 8″ 80 kB Floppy | n/a |
+| 3 | LAN 1 #3 | 4004 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
+| 4 | LAN 1 #4 | 4004 CPU | 16 kB DRAM | 5¼″ 160 kB Floppy | 2 kB VRAM |
+| 5 | LAN 2 #1 | Z80 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
+| 12 | LAN 2 #8 | Z80 CPU | 16 MB DRAM | 10 MB Hard Drive | 64 kB VRAM |
+| 13 | LAN 3 #1 | 80386 CPU | 1 MB DRAM | 5¼″ 360 kB Floppy | 4 kB MDA VRAM |
+| 17 | LAN 3 #5 | 80386 CPU | 256 MB DRAM (ladder end) | 10 MB Hard Drive | 64 kB VRAM |
+| 24 | LAN 3 #12 | 80386 CPU | 256 MB DRAM (ladder end) | 1 GB Hard Drive (ladder end) | 1 MB SVGA VRAM |
+| 28 | LAN 3 #16 | 80386 CPU | 256 MB DRAM (ladder end) | 1 GB Hard Drive (ladder end) | 4 MB VRAM |
 
 ---
 
 ## 8. Comm ports
 
-Source: [`commPort.ts`](../packages/shared/src/commPort.ts).
+Source: [`commPort.ts`](../packages/shared/src/commPort.ts), and the Comm ladder in use,
+[`config/devices/CommPorts.yaml`](../config/devices/CommPorts.yaml) (its fields: [Device ladder
+files](#device-ladder-files), §7).
 
-A Comm port has a Level and a Comm Port Technology, whose tier `T` is its 0-based place on the
-technology table below. The two set its Comm port capacity and its Bandwidth:
+A Comm port has a Level and a Comm Port Technology, whose tier `T` is its tier on the Comm ladder
+(the technology table below). The two set its Comm port capacity and its Bandwidth:
 
 ```
 commPortCapacity(L, T)  = floor((L + T + 2) / COMM_PORT.capacityDivisor)      dwarves through at once
 commPortBandwidth(L, T) = floor((T + 1) · COMM_PORT.bandwidthGrowth^(L − 1))   highest dwarf Level it passes
+```
+
+A technology whose ladder entry sets its own Level 1 `capacity` (c) or `bandwidth` (b) uses it
+in place of its tier's; no stock technology does:
+
+```
+capacity  = c + commPortCapacity(L, T) − commPortCapacity(1, T)  its tier's growth from Level 1
+Bandwidth = floor(b · COMM_PORT.bandwidthGrowth^(L − 1))
 ```
 
 A dwarf passes only if its Level ≤ the Bandwidth and fewer than the capacity are through. A dwarf
@@ -869,6 +928,8 @@ rewire           = chipsToUpgrade(1) = 2 chips of the next technology; the port 
 duplex           = 1 Duplex chip, once per port
 ```
 
+The next technology is one on the next tier; where several share it, the same one every time for a
+given technology (a roll hashed from its id, by weight). After the top tier there is none.
 The speed is cosmetic. "Tier" is for formulas and code only: the game never shows it.
 
 ---
@@ -877,11 +938,11 @@ The speed is cosmetic. "Tier" is for formulas and code only: the game never show
 
 ```
 kept:  bytes, chips, every Device model's Level (Devices, fork())
-reset: dwarves → one L1 dwarf;  fork() purchase count n → 0;  the old Computer's Mines are gone,
+reset: dwarves → one L1 dwarf;  fork() purchase count n → 0;  the old LAN's Mines are gone,
        and their Comm ports with them (a Comm port's Level belongs to that port)
 ```
 
-The next Computer's Rock curve starts at the handover median (§4), and its hardware follows §7.
+The next LAN's Rock curve starts at the handover median (§4), and its hardware follows §7.
 
 ---
 
@@ -981,7 +1042,7 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 1. **Hard rocks pay less per byte dug.** Byte loot grows ×1.5 per rock Level, while rock size
    grows ×2.4 and bends steeper. On depth 1 an L1 rock pays back its whole 120 B size, an L3 rock
    270 B of its 824 B, and an L7 rock 1,367 B of its 111,850 B. Depth adds only ×1.1 per Mine, and
-   it keeps going across a Sneakernet while the Rock curve drops back, so C2's first Mine (depth 5,
+   it keeps going across a Sneakernet while the Rock curve drops back, so LAN 2's first Mine (depth 5,
    median 3.1875) pays 395 B for an L3 rock, against 270 B on depth 1.
 2. **Early byte loot helps buy the first dwarves.** On depth 1 a bytes rock pays 180 B to 405 B
    for under a minute to 7 minutes of digging (an L2 to L4 rock for one L1 dwarf), so one rock
@@ -996,13 +1057,13 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 4. **Upgrades return the same on every Level.** Each Device Level costs ×1.5 more chips and gives
    ×1.5 more output. A newer model doubles base output for every tier it climbs. DRAM climbs a
    tier every Mine, so new models soon matter more than Levels.
-5. **DRAM and storage reach the end of their ladders on long Computers.** DRAM hits 256 MB at
-   depth 17 (C3 #5), and storage hits 1 GB at depth 24 (C3 #12). The ladders need more models,
+5. **DRAM and storage reach the end of their ladders on long LANs.** DRAM hits 256 MB at
+   depth 17 (LAN 3 #5), and storage hits 1 GB at depth 24 (LAN 3 #12). The ladders need more models,
    or the pace needs to slow down.
 6. **Bug chips scale with Level, up to Level 9.** A Bug pays `ceil(B/2 + 1)` chips, from 2 at
    Level 1 to 6 at Level 9, for that Mine's own Devices, fork() or Comm Port Technologies. Bugs stop at
    Level 9 while the Rock curve keeps climbing, so deep Mines' Bugs pay the same 6 chips.
-7. **The first Comm port is tight.** C1 starts on 300 bps Serial, whose Bandwidth at Level 1 is
+7. **The first Comm port is tight.** LAN 1 starts on 300 bps Serial, whose Bandwidth at Level 1 is
    L1, with room for 1 dwarf: it passes an L2 dwarf only from Level 5 (17 chips of upgrades), or
    after a rewire to 1200 bps (2 chips), which passes L2 at Level 1. Each tier adds 1 to the
    Bandwidth at Level 1 and half a dwarf of capacity, so rewiring soon beats upgrading early on,

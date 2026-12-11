@@ -9,7 +9,7 @@ import type { Block, MineDef } from '@dmd/shared';
  *   ║ 8 9 A B║  . . . .
  *   ╚══╡ ╞══╝  Entry under column 1 → dwarves arrive on cell 9
  *
- * Depth 4 is the last Mine of computer 1, so it has a USB port instead.
+ * Depth 4 is the last Mine of LAN 1, so it has a USB port instead.
  */
 export const rock = (): Block => ({ kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 50 } });
 export const empty = (): Block => ({ kind: 'empty' });
@@ -17,8 +17,8 @@ export const empty = (): Block => ({ kind: 'empty' });
 export function fixture(depth: number): MineDef {
   return {
     depth,
-    computer: 0,
-    computerIndex: depth - 1,
+    lan: 0,
+    lanIndex: depth - 1,
     seed: depth,
     width: 4,
     height: 3,

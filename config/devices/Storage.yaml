@@ -1,0 +1,53 @@
+# The stock storage ladder, oldest first. What each field means: docs/FORMULAS.md §7.
+type: storage
+baseFillRate: 0.4 # B/s at tier 0, Level 1
+baseBuffer: 120 # B at tier 0, Level 1: 300 s of output
+devices:
+  - id: storage:8-80-kb-floppy
+    name: "8″ 80 kB Floppy"
+    pun: "Floppy by name, frisbee by nature."
+    tier: 0
+  - id: storage:8-250-kb-floppy
+    name: "8″ 250 kB Floppy"
+    pun: "Bigger plate, same lunch."
+    tier: 1
+  - id: storage:5.25-160-kb-floppy
+    name: "5¼″ 160 kB Floppy"
+    pun: "Single-sided, double-hearted."
+    tier: 2
+  - id: storage:5.25-360-kb-floppy
+    name: "5¼″ 360 kB Floppy"
+    pun: "Flip it. Notch it. Love it."
+    tier: 3
+  - id: storage:3.5-720-kb-floppy
+    name: "3½″ 720 kB Floppy"
+    pun: "Hard case, still floppy."
+    tier: 4
+  - id: storage:3.5-1.44-mb-floppy
+    name: "3½″ 1.44 MB Floppy"
+    pun: "The save icon, in person."
+    tier: 5
+  - id: storage:10-mb-hard-drive
+    name: "10 MB Hard Drive"
+    pun: "Spins up. Calms down."
+    tier: 6
+  - id: storage:20-mb-hard-drive
+    name: "20 MB Hard Drive"
+    pun: "Head crash survivor."
+    tier: 7
+  - id: storage:40-mb-hard-drive
+    name: "40 MB Hard Drive"
+    pun: "Click. Click. Click. (Normal.)"
+    tier: 8
+  - id: storage:100-mb-zip-disk
+    name: "100 MB Zip Disk"
+    pun: "Zip it."
+    tier: 9
+  - id: storage:540-mb-hard-drive
+    name: "540 MB Hard Drive"
+    pun: "Spinning rust, polished."
+    tier: 10
+  - id: storage:1-gb-hard-drive
+    name: "1 GB Hard Drive"
+    pun: "A gig! The band is thrilled."
+    tier: 11

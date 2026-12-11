@@ -1,5 +1,5 @@
 import { batch, effect } from '@preact/signals-react';
-import { ensureStartingDwarf, loadLevel } from './actions.ts';
+import { ensureStartingDwarf, loadLevel, say } from './actions.ts';
 import { advanceTo } from './simulation.ts';
 import {
   bytes,
@@ -11,25 +11,34 @@ import {
   levels,
   lifetimeBytes,
   type Dwarf,
+  type SavedLevel,
 } from './world.ts';
-import { migrateInventory, migrateLastSimulatedAt, migrateSavedLevel, type StoredLevel } from './saveMigrations.ts';
 
 const KEY = 'dmd-save-v5'; // v5: walls, multi-cell Devices, holes
 
+/**
+ * The save format this game writes and reads. Bump it when a change leaves older saves unreadable
+ * (renamed fields, removed ids): a save in any other format starts a fresh game, with a notice.
+ * Saves are not converted between formats. A save with no format comes from before formats existed,
+ * and counts as another format.
+ */
+export const SAVE_FORMAT = 1;
+
+/** The line a player sees when their save was in another format and the game started afresh. */
+export const FRESH_START_NOTICE = 'Your save was from an older version of the game, so this is a fresh start.';
+
 interface SaveFile {
+  format: typeof SAVE_FORMAT;
   bytes: number;
   lifetimeBytes: number;
   dwarves: Dwarf[];
   dwarvesBought: number;
   inventory: Record<string, number>;
   deviceLevels: Record<string, number>;
-  levels: StoredLevel[];
+  levels: SavedLevel[];
   /** Wall-clock time (ms) the saved game was simulated up to. */
   lastSimulatedAt: number;
 }
-
-/** A save as it may be stored: saves from before lastSimulatedAt have only the time of saving. */
-type StoredSave = Omit<SaveFile, 'lastSimulatedAt'> & { lastSimulatedAt?: number; savedAt?: number };
 
 /** The save is loaded and this tab may write it. */
 let loaded = false;
@@ -39,6 +48,7 @@ let halted = false;
 function write() {
   if (!loaded || halted) return;
   const save: SaveFile = {
+    format: SAVE_FORMAT,
     bytes: bytes.peek(),
     lifetimeBytes: lifetimeBytes.peek(),
     dwarves: dwarves.peek(),
@@ -64,12 +74,18 @@ function write() {
   }
 }
 
-/** Restore the save (rebuilding the level chain and catching up the time away), then keep it saved. */
+/**
+ * Restore the save (rebuilding the level chain and catching up the time away), then keep it saved.
+ * A save in another format (SAVE_FORMAT) is dropped: the game starts fresh and says so.
+ */
 export async function initPersistence(): Promise<void> {
-  let save: StoredSave | null = null;
+  let save: SaveFile | null = null;
+  let incompatible = false;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) save = JSON.parse(raw) as StoredSave;
+    const stored = raw ? (JSON.parse(raw) as { format?: unknown } | null) : null;
+    if (stored?.format === SAVE_FORMAT) save = stored as SaveFile;
+    else incompatible = stored !== null;
   } catch {
     // Corrupt or unavailable storage: start fresh.
   }
@@ -81,18 +97,19 @@ export async function initPersistence(): Promise<void> {
       // Each dwarf keeps mining its target (if it still can), but a half-walked path is dropped.
       dwarves.value = save.dwarves.map((d) => ({ ...d, path: [], goal: null }));
       dwarvesBought.value = save.dwarvesBought;
-      inventory.value = migrateInventory(save.inventory);
+      inventory.value = save.inventory;
       deviceLevels.value = save.deviceLevels;
     });
     // A played Mine is rebuilt from its saved MineDef; only one saved without it is refetched.
     for (const saved of [...save.levels].sort((a, b) => a.depth - b.depth)) {
-      if (!(await loadLevel(saved.depth, migrateSavedLevel(saved)))) break;
+      if (!(await loadLevel(saved.depth, saved))) break;
     }
-    lastSimulatedAt.value = migrateLastSimulatedAt(save, Date.now());
+    lastSimulatedAt.value = save.lastSimulatedAt;
     advanceTo(Date.now());
   }
   if (levels.value.length === 0) await loadLevel(1);
   ensureStartingDwarf();
+  if (incompatible) say(FRESH_START_NOTICE);
   loaded = true;
 
   // Throttle: something changes every tick, so save at most once a second (a debounce would never fire).

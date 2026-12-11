@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MineDef } from '@dmd/shared';
+import { commPortTechAt, type MineDef } from '@dmd/shared';
 import { fakeStorage } from './fakeStorage.ts';
 import { empty, fixture, rock } from './testMine.ts';
 
@@ -43,12 +43,15 @@ function playedMine(depth: number, withDef: boolean) {
     exit: { buried: true, remaining: 200 },
     buffers: [0],
     automated: [],
-    port: { tech: 'copper-wire', level: 1, duplex: false, passed: 0 },
+    port: { tech: commPortTechAt(0), level: 1, duplex: false, passed: 0 },
   };
 }
 
-function saveWith(levels: ReturnType<typeof playedMine>[]) {
+function saveWith(levels: ReturnType<typeof playedMine>[], format: unknown = 1) {
+  // 'none' leaves the field out, as saves from before save formats did.
+  const formatField = format === 'none' ? {} : { format };
   return JSON.stringify({
+    ...formatField,
     bytes: 0,
     lifetimeBytes: 0,
     dwarves: [{ id: 1, level: 1, depth: 1, pos: 9, target: null, path: [], goal: null }],
@@ -110,22 +113,30 @@ describe('restoring played Mines', () => {
     expect(world.levelAt(2)!.def).toEqual(retuned(2));
   });
 
-  it('restores an old save without MineDefs as before, and saves them from then on', async () => {
-    const old = playedMine(1, false);
-    const store = new Map([[KEY, saveWith([old])]]);
-    const { persistence, world } = await pageLoad(store);
-    expect(server.asked).toEqual([1]);
-    const lvl = world.levelAt(1)!;
-    expect(lvl.def).toEqual(retuned(1));
-    expect(lvl.blocks.value).toEqual(old.blocks);
-    // The retuned Mine has two devices, so the saved dig state of one no longer fits.
-    expect(lvl.devices.value).toEqual([
-      { buried: true, remaining: 999 },
-      { buried: true, remaining: 120 },
-    ]);
+});
 
-    persistence.stopSaving(true);
-    const written = JSON.parse(store.get(KEY)!) as { levels: { def?: MineDef }[] };
-    expect(written.levels[0]!.def).toEqual(retuned(1));
+describe('a save in another format', () => {
+  it.each([['no format (from before save formats)', 'none'], ['an older format', 0], ['a newer format', 2]])(
+    'with %s starts a fresh game with a one-line notice, and is overwritten in the current format',
+    async (_, format) => {
+      const store = new Map([[KEY, saveWith([playedMine(1, true), playedMine(2, true)], format)]]);
+      const { persistence, world } = await pageLoad(store);
+      // Fresh: only the first Mine, fetched from the server, and the starting dwarf.
+      expect(server.asked).toEqual([1]);
+      expect(world.levels.value.map((l) => l.def.depth)).toEqual([1]);
+      expect(world.levelAt(1)!.def).toEqual(retuned(1));
+      expect(world.dwarves.value).toHaveLength(1);
+      expect(world.message.value).toBe(persistence.FRESH_START_NOTICE);
+
+      persistence.stopSaving(true);
+      const written = JSON.parse(store.get(KEY)!) as { format: number; levels: { def: MineDef }[] };
+      expect(written.format).toBe(persistence.SAVE_FORMAT);
+      expect(written.levels.map((l) => l.def.depth)).toEqual([1]);
+    },
+  );
+
+  it('says nothing when there was no save at all', async () => {
+    const { persistence, world } = await pageLoad(new Map());
+    expect(world.message.value).not.toBe(persistence.FRESH_START_NOTICE);
   });
 });

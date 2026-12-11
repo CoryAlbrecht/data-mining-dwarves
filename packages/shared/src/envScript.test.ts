@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { envScript, levelsCacheName, overridesHash, serviceWorkerFor, SW_BUILD_VALUES } from './index.ts';
+import { currentConfig, envScript, identityHash, levelsCacheName, overridesHash, serviceWorkerFor, SW_BUILD_VALUES } from './index.ts';
 
 /** The globals a page that ran `script` would find. */
-function pageAfterRunning(script: string): { __DMD_ENV__?: unknown; __DMD_DEV__?: unknown } {
+function pageAfterRunning(script: string): { __DMD_ENV__?: unknown; __DMD_DEV__?: unknown; __DMD_CONFIG__?: unknown } {
   const page = {};
   // The script's own `globalThis` is the page here.
   new Function('globalThis', script)(page);
@@ -33,6 +33,10 @@ describe('envScript', () => {
     expect(page.__DMD_ENV__).toEqual({ DMD_LOOT__BYTES__BASE: '10' });
   });
 
+  it('hands the page the config files in use, for currentConfig()', () => {
+    expect(pageAfterRunning(envScript({})).__DMD_CONFIG__).toEqual(currentConfig());
+  });
+
   it.each([{ NODE_ENV: 'production' }, { NODE_ENV: 'test' }, { NODE_ENV: 'Development' }, {}])(
     'tells the page it is not Dev mode under %j',
     (env) => {
@@ -47,7 +51,6 @@ describe('serviceWorkerFor and Dev mode', () => {
   it('re-precaches /dmd-env.js in Dev mode, so switching modes is an Update', () => {
     const prod = serviceWorkerFor(built, { NODE_ENV: 'production' });
     const dev = serviceWorkerFor(built, { NODE_ENV: 'development' });
-    expect(prod).toBe(built);
     expect(dev).not.toBe(prod);
   });
 
@@ -55,6 +58,19 @@ describe('serviceWorkerFor and Dev mode', () => {
     const env = { DMD_LOOT__BYTES__BASE: '10' };
     const dev = { ...env, NODE_ENV: 'development' };
     expect(overridesHash(dev)).toBe(overridesHash(env));
-    expect(serviceWorkerFor(built, dev)).toContain(`cacheName:${JSON.stringify(levelsCacheName(overridesHash(env)))}`);
+    expect(serviceWorkerFor(built, dev)).toContain(`cacheName:${JSON.stringify(levelsCacheName(identityHash(env)))}`);
+  });
+});
+
+describe('serviceWorkerFor and the config files', () => {
+  const built = `precache([{url:"dmd-env.js",revision:${JSON.stringify(SW_BUILD_VALUES.envScriptRevision)}}]);cacheName:${JSON.stringify(SW_BUILD_VALUES.levelsCache)};`;
+
+  it('makes a new worker, Mines cache name included, when a config file in use changes', () => {
+    const stock = currentConfig();
+    const other = { ...stock, hash: `${stock.hash}x` };
+    const a = serviceWorkerFor(built, {}, stock);
+    const b = serviceWorkerFor(built, {}, other);
+    expect(b).not.toBe(a);
+    expect(b).toContain(`cacheName:${JSON.stringify(levelsCacheName(identityHash({}, other)))}`);
   });
 });

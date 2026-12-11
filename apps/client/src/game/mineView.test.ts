@@ -1,6 +1,6 @@
 import { batch, effect } from '@preact/signals-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, COMM_PORT_TECHS, type Block, type MineDef, type RockBlock } from '@dmd/shared';
+import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, commPortTechs, type Block, type MineDef, type RockBlock } from '@dmd/shared';
 import { collect } from '../state/actions.ts';
 import { endDrain, tick } from '../state/simulation.ts';
 import {
@@ -19,7 +19,7 @@ import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
  *   ║ 8 9 A B║  . . . .
  *   ╚══╡ ╞══╝  Entry under column 1
  *
- * Depth 4 is the last Mine of computer 1, so it has a USB port instead.
+ * Depth 4 is the last Mine of LAN 1, so it has a USB port instead.
  */
 const rock = (over: Partial<RockBlock> = {}): RockBlock => ({ kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 50 }, ...over });
 const empty = (): Block => ({ kind: 'empty' });
@@ -27,8 +27,8 @@ const empty = (): Block => ({ kind: 'empty' });
 function fixture(depth = 1): MineDef {
   return {
     depth,
-    computer: 0,
-    computerIndex: depth - 1,
+    lan: 0,
+    lanIndex: depth - 1,
     seed: depth,
     width: 4,
     height: 3,
@@ -420,7 +420,7 @@ describe('portView', () => {
 
   it('gives every Comm Port Technology its short name and, at Level 1, a Bandwidth of its tier + 1', () => {
     const lvl = openPort(3);
-    const seen = COMM_PORT_TECHS.map(({ id }) => {
+    const seen = commPortTechs().map(({ id }) => {
       lvl.port.value = { ...lvl.port.value, tech: id };
       const [name, , max] = labels(lvl);
       return `${name} ${max}`;
