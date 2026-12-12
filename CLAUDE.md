@@ -13,8 +13,9 @@ Puns are encouraged everywhere: chip names, Bugs, level themes, UI copy.
 - In-game currency only. Never add a real-money purchase path.
 - Verify with: `npm run typecheck && npm test && npm run build`. The pre-commit hook runs all
   three.
-- CRT levels use the font stack retro face → `DMD Unifont` (chunked, `scripts/build-unifont.py`) →
-  Noto Emoji. Any Unicode character is fine in glyph levels.
+- Text-mode Themes (VT-100, …) use the font stack retro face → `DMD Unifont` (chunked,
+  `scripts/build-unifont.py`) → Noto Emoji, set in each Theme's YAML. Any Unicode character is
+  fine in their glyphs.
 - Playtest with `?speed=N` in dev, or headless: `google-chrome --headless=new --virtual-time-budget=…`.
 
 ## Agent skills

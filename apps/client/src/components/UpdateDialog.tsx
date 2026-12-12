@@ -1,6 +1,6 @@
 import { retryUpdate, updateNotice } from '../state/update.ts';
 import { levels } from '../state/world.ts';
-import { themeVars } from './theme.ts';
+import { themeClass, themeVars } from './theme.ts';
 
 /**
  * The Update pop-up: the new build is being fetched and applied, after ♽ was tapped or the Mines
@@ -16,7 +16,7 @@ export function UpdateDialog() {
       ref={(el) => {
         if (el && !el.open) el.showModal();
       }}
-      className={`game-dialog update-dialog${theme ? ` theme-${theme.style}` : ''}`}
+      className={`game-dialog update-dialog${theme ? ` ${themeClass(theme)}` : ''}`}
       style={theme ? themeVars(theme) : undefined}
       aria-label="Update"
       onCancel={(e) => e.preventDefault()}

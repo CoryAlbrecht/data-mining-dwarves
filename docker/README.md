@@ -111,10 +111,22 @@ that is not a tunable stops the server at startup, naming it.
 The image carries the game's stock Device ladders, one YAML file per ladder, from the repo's
 `config/devices/`. To change one, put a file of the same name in `/config/devices/` (e.g.
 `/config/devices/CPUs.yaml`, starting from a copy of the stock file), then restart. A file there
-replaces the stock file of that name; a new name adds a ladder, which the server checks but the
-game does not use yet. An invalid file stops the server at startup, naming the file and the
+replaces the stock file of that name; a new name adds a ladder, which the server checks and a
+Theme may then use. An invalid file stops the server at startup, naming the file and the
 device. A changed ladder in use is a new Mine identity: players get the new Mines as an Update.
 What the files hold: `docs/FORMULAS.md` §7 and §8.
+
+### Your own Themes and LANs
+
+A Theme is a look for a run of Mines: `config/themes/<id>.yaml` (its glyphs, inks, Mine names and
+the Device ladders and tiers its Mines use) and `<id>.css` (its look), with its fonts in
+`config/themes/fonts/`. `config/procedural.yaml` lists the LANs in order, each with its Theme and
+number of Mines. Override any of these the same way: a file of the same name in `/config/themes/`,
+`/config/themes/fonts/` or `/config/procedural.yaml`, then restart. A Theme's CSS and fonts load
+in every player's page, so they are trusted like the rest of `/config`; ship only fonts whose
+licence lets you share them, and record it in the Theme's `fonts:` list. An invalid file stops the
+server at startup, naming it. A change to a Theme in use, or to the LAN list, is a new Mine
+identity. What the files hold: "Themes" in `docs/DESIGN.md`.
 
 ### Dev mode, for testing the image
 

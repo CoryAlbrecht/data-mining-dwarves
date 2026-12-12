@@ -1,4 +1,5 @@
 import { tunable } from './tunables.ts';
+import type { Glyph, LevelTheme } from './types.ts';
 
 /**
  * Where Bugs appear and what they pay. Each Mine has perMine Bugs, never in the bottom clearBottom
@@ -97,4 +98,9 @@ export function bugLevelFor(level: number): number {
 /** Chips a Bug of `level` pays when defeated: ceil(level/2 + 1). */
 export function bugChipCount(level: number): number {
   return Math.ceil(level * BUG_SPAWN.chipsPerLevel + BUG_SPAWN.chipsBase);
+}
+
+/** The glyph `theme` draws a Bug of `species` with: the Theme's own for it, else the Bug's. */
+export function bugGlyph(theme: LevelTheme, species: BugId): Glyph {
+  return theme.glyphs.bugs?.[species] ?? getBug(species).glyph;
 }

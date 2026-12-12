@@ -9,8 +9,11 @@ import {
   ENV_SCRIPT_PATH,
   envScript,
   serviceWorkerFor,
+  THEME_FONTS_PATH,
+  THEMES_CSS_PATH,
   type Env,
 } from '@dmd/shared';
+import { loadInstall, themeFile, type ThemeAssets } from '@dmd/shared/node';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { API_NOT_FOUND, type AppType } from './app.ts';
 
@@ -40,7 +43,7 @@ const NO_CACHE = 'no-cache';
  */
 export function clientCacheControl(path: string): string {
   if (path.startsWith('/assets/')) return IMMUTABLE;
-  if (path.startsWith('/fonts/') || path.startsWith('/icons/')) return ONE_DAY;
+  if (path.startsWith('/fonts/') || path.startsWith('/icons/') || path.startsWith(THEME_FONTS_PATH)) return ONE_DAY;
   return NO_CACHE;
 }
 
@@ -65,7 +68,9 @@ const clientFiles = (distDir: string): MiddlewareHandler => {
  * request log cover the client's responses too.
  *
  * `/dmd-env.js` is generated, not a file: it hands the client the `DMD_*` overrides in `env`, the
- * ones the server itself started with (docs/adr/0006-tunables-served-at-runtime.md). `/sw.js` is
+ * ones the server itself started with (docs/adr/0006-tunables-served-at-runtime.md). So is
+ * THEMES_CSS_PATH, the CSS of the Themes in use, and under THEME_FONTS_PATH their fonts, both from
+ * `themes` (default: read from `env`'s config directories, as loadInstall reads them). `/sw.js` is
  * the built worker patched once, here, for those overrides (`serviceWorkerFor`), so a restart with
  * new ones reaches installed players as an Update.
  *
@@ -76,7 +81,12 @@ const clientFiles = (distDir: string): MiddlewareHandler => {
  * Throws if `distDir` holds no index.html, so a server started before `npm run build` stops
  * instead of serving 404s, or if its sw.js cannot be patched.
  */
-export function withClient(api: AppType, distDir: string, env: Env = currentEnv()): Hono {
+export function withClient(
+  api: AppType,
+  distDir: string,
+  env: Env = currentEnv(),
+  themes: ThemeAssets = loadInstall(env as { CONFIG_DIR?: string }).themes,
+): Hono {
   const index = join(distDir, 'index.html');
   if (!existsSync(index)) {
     throw new Error(`No built client at ${index}. Run \`npm run build\` first, or point CLIENT_DIST at a build.`);
@@ -89,6 +99,15 @@ export function withClient(api: AppType, distDir: string, env: Env = currentEnv(
       return c.body(body);
     });
   serveScript(ENV_SCRIPT_PATH, envScript(env));
+  generated.get(`${THEME_FONTS_PATH}*`, (c, next) => serveTheme(c.req.path, c, next));
+  generated.get(THEMES_CSS_PATH, (c, next) => serveTheme(c.req.path, c, next));
+  function serveTheme(path: string, c: import('hono').Context, next: () => Promise<void>) {
+    const file = themeFile(themes, path);
+    if (!file) return next();
+    c.header('Content-Type', file.type);
+    c.header('Cache-Control', clientCacheControl(path));
+    return c.body(typeof file.body === 'string' ? file.body : new Uint8Array(file.body));
+  }
   if (devMode(env)) {
     generated.get(CLEAR_SITE_DATA_PATH, (c) => {
       for (const [name, value] of Object.entries(CLEAR_SITE_DATA_HEADERS)) c.header(name, value);

@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals-react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
-import { CLOCK } from '@dmd/shared';
+import { CLOCK, type Glyph as GlyphDef } from '@dmd/shared';
 import { floaterStyle } from '../game/floater.ts';
 import type { PortLabel } from '../game/labels.ts';
 import { mineView, type BarView, type CellView, type DeviceView, type Footprint } from '../game/mineView.ts';
@@ -12,7 +12,7 @@ import { DwarfToken } from './DwarfToken.tsx';
 import { useFrozenTitle } from './frozenTitle.ts';
 import { Glyph } from './Glyph.tsx';
 
-function Wall({ glyph, className = '', ...rest }: { glyph: string } & HTMLAttributes<HTMLDivElement>) {
+function Wall({ glyph, className = '', ...rest }: { glyph: GlyphDef } & HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={`wall ${className}`} {...rest}>
       <Glyph glyph={glyph} />
@@ -154,7 +154,7 @@ function footprintStyle({ x, y, w, h }: Footprint, width: number, height: number
  * One Mine cell: draws what its view says, or the dwarf standing on it. Only a cell with a dwarf
  * on it reads the animation frame. Its tooltip holds still while hovered (useFrozenTitle).
  */
-function Cell({ view, depth, i, frames }: { view: ReadonlySignal<CellView>; depth: number; i: number; frames: string[] }) {
+function Cell({ view, depth, i, frames }: { view: ReadonlySignal<CellView>; depth: number; i: number; frames: GlyphDef[] }) {
   const v = view.value;
   const tooltip = useFrozenTitle(v.title);
   return (

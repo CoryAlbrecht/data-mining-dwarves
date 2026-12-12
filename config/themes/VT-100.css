@@ -1,0 +1,85 @@
+/* VT-100: a green-phosphor terminal. Look only: the phosphor, its glow, scan lines and flicker,
+   and the fonts. The page sets --ink-normal and --ink-bold from VT-100.yaml's inks, --font to its
+   font stack and --font-face to the stack's first font (apps/client/src/components/theme.ts). */
+
+@font-face {
+  font-family: 'VT323';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/vt323-vietnamese-400-normal.woff2) format('woff2');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+@font-face {
+  font-family: 'VT323';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/vt323-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'VT323';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/vt323-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* A dialog is a green-phosphor box with a double-line (╔═╗) frame. */
+.theme-VT-100.game-dialog { border-radius: 0; position: fixed; } /* the Theme's position: relative would un-centre it */
+.theme-VT-100.game-dialog .panel { border: 4px double var(--phosphor); border-radius: 0; background: transparent; }
+
+/* Everything inside the Mine is phosphor green. Font stack: retro face for ASCII → Unifont for
+   nearly any other character → monochrome emoji (as a safety net only: Themes use no emoji). */
+.theme-VT-100 {
+  --phosphor: var(--ink-normal);
+  --ink: var(--phosphor);
+  --ink-dim: #1f7a35;
+  --accent: var(--phosphor);
+  --gold: var(--phosphor);
+  --panel: #0a140b;
+  --panel-2: #0f1f10;
+  --tiny-bg: #050a06;
+  position: relative;
+  font-family: var(--font);
+  font-variant-emoji: text;
+  /* The glow takes each element's own color, so dim text gets a dim glow: a bright glow round dim
+     text outshines the letters and blurs them (#125). */
+  text-shadow: 0 0 2px currentColor, 0 0 8px color-mix(in srgb, currentColor 40%, transparent);
+  background: radial-gradient(ellipse at center, #0b1a0e 0%, #050a06 85%);
+}
+.theme-VT-100 button { font-family: inherit; }
+.theme-VT-100 .wall, .theme-VT-100 .cell, .theme-VT-100 .bug-glyph { font-family: 'DMD Unifont', var(--font-face), monospace; }
+/* A glyph Unifont draws full-width (16×16) already fills the square cell: no 2× stretch. */
+.theme-VT-100 .glyph.glyph-wide { transform: none; }
+.theme-VT-100 .tiny, .theme-VT-100 .cell-label .glyph { font-family: var(--font-face), 'DMD Unifont', monospace; }
+.theme-VT-100 .cell-label .glyph { font-size: 40cqh; }
+/* fork()'s ⑂ in the Mine cells' own face, at full cell size (see .cell-fork-mark in styles.css). */
+.theme-VT-100 .cell-fork-mark .glyph { font-family: 'DMD Unifont', var(--font-face), monospace; font-size: 100cqh; }
+.theme-VT-100 .wall .glyph.port-label { font-family: var(--font-face), 'DMD Unifont', monospace; font-size: min(40cqh, calc(180cqw / var(--chars))); }
+.theme-VT-100 .wall .glyph.port-label-big { font-size: min(56cqh, calc(195cqw / var(--chars))); }
+.theme-VT-100 .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(195cqw / var(--chars))); }
+.theme-VT-100 .tiny { font-size: 38cqh; text-shadow: none; }
+.theme-VT-100 .panel-actions button { border-radius: 0; font-size: 1rem; }
+.theme-VT-100 .panel h3 { font-size: 1.15rem; font-weight: 400; }
+.theme-VT-100 .panel p { font-size: 0.95rem; }
+.theme-VT-100 .drag-ghost { color: var(--phosphor); }
+/* Scan lines, vignette and an occasional flicker over the Mine; they ignore clicks. */
+.theme-VT-100::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.55) 100%);
+  animation: vt100-flicker 6s infinite;
+}
+@keyframes vt100-flicker { 0%, 97%, 100% { opacity: 1; } 98% { opacity: 0.85; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-VT-100::after { animation: none; }
+}

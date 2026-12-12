@@ -12,7 +12,7 @@ import {
 } from './commPort.ts';
 import type { LadderDevice } from './deviceLadders.ts';
 import { currentConfig, installConfig, type GameConfig } from './gameConfig.ts';
-import { startTech } from './layout.ts';
+import { startTech } from './lans.ts';
 
 describe('Comm port formulas', () => {
   // The ticket's table (#178): capacity / Bandwidth by tier and Level, at the defaults.
@@ -63,8 +63,10 @@ describe('Comm Port Technologies', () => {
     expect(commPortTechAt(99)).toBe('comm:gigabit');
   });
 
-  it('start one technology further along per LAN: LAN 1 at 300 bps, LAN 2 at 1200 bps, LAN 3 at 2400 bps', () => {
-    expect([0, 1, 2].map((c) => startTech(c))).toEqual(['comm:serial-300', 'comm:serial-1200', 'comm:serial-2400']);
+  it("start each Mine at a technology from its Theme's Comm tiers: 300 bps on LAN 1, 1200–9600 bps on LAN 2", () => {
+    expect([1, 2, 3, 4].map(startTech)).toEqual(Array(4).fill('comm:serial-300'));
+    const lan2 = new Set([5, 6, 7, 8, 9, 10, 11, 12].map(startTech));
+    expect([...lan2].every((t) => ['comm:serial-1200', 'comm:serial-2400', 'comm:serial-9600'].includes(t))).toBe(true);
   });
 });
 

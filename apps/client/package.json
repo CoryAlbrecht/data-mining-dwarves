@@ -12,9 +12,6 @@
   "dependencies": {
     "@dmd/shared": "^0.1.0",
     "@fontsource/noto-emoji": "^5.3.2",
-    "@fontsource/sixtyfour": "^5.3.0",
-    "@fontsource/vt323": "^5.3.0",
-    "@fontsource/workbench": "^5.3.0",
     "@preact/signals-react": "^3.12.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

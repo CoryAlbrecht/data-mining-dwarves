@@ -1,6 +1,7 @@
 import type { PointerEvent } from 'react';
+import type { Glyph as GlyphDef } from '@dmd/shared';
 import { selectDwarf, walkTo } from '../state/actions.ts';
-import { drag, EXIT, selectedDwarf, type Dwarf } from '../state/world.ts';
+import { drag, dwarves, EXIT, levelAt, selectedDwarf, type Dwarf } from '../state/world.ts';
 import { Glyph } from './Glyph.tsx';
 
 /** Pixels the pointer must travel before a press becomes a drag (otherwise it's a tap/select). */
@@ -44,7 +45,7 @@ function onPointerUp(e: PointerEvent<HTMLButtonElement>) {
  * (which blinks); keys then drive it from anywhere on the page (state/keyboard.ts). Mouse or touch
  * drag walks it.
  */
-export function DwarfToken({ d, frames, f }: { d: Dwarf; frames: string[]; f: number }) {
+export function DwarfToken({ d, frames, f }: { d: Dwarf; frames: GlyphDef[]; f: number }) {
   const selected = selectedDwarf.value === d.id;
   const mining = d.target !== null;
   const shown = mining ? f % frames.length : 0;
@@ -79,13 +80,15 @@ export function DwarfToken({ d, frames, f }: { d: Dwarf; frames: string[]; f: nu
   );
 }
 
-/** The dwarf following the pointer during a drag. */
+/** The dwarf following the pointer during a drag, in its Mine's Theme's idle frame. */
 export function DragGhost() {
   const g = drag.value;
   if (!g) return null;
+  const depth = dwarves.value.find((d) => d.id === g.id)?.depth;
+  const frame = depth === undefined ? undefined : levelAt(depth)?.def.theme.glyphs.dwarf[0];
   return (
     <div className="drag-ghost" style={{ left: g.x, top: g.y }} aria-hidden>
-      ☺
+      {frame !== undefined && <Glyph glyph={frame} />}
     </div>
   );
 }

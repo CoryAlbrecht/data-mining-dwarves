@@ -5,6 +5,7 @@
  * `loadConfig`'s job (node/loadConfig.ts), and the game reads the ladders in use from
  * `currentConfig()` (gameConfig.ts). Fields and formulas: docs/FORMULAS.md §7 and §8.
  */
+import { isRecord, num, onlyFields, text } from './configChecks.ts';
 
 /** Every Device type a ladder file may hold: the producing types, then Comm Port Technologies. */
 export const LADDER_TYPES = ['cpu', 'dram', 'storage', 'vram', 'coprocessor', 'comm'] as const;
@@ -55,50 +56,6 @@ const DEVICE_FIELDS = {
   producing: ['id', 'name', 'pun', 'tier', 'weight', 'fillRate', 'buffer'],
   comm: ['id', 'name', 'pun', 'tier', 'weight', 'speed', 'capacity', 'bandwidth', 'label'],
 };
-
-const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
-
-/** Refuses `obj`'s fields that are not in `allowed`, naming them after `where`. */
-function onlyFields(obj: Record<string, unknown>, allowed: readonly string[], where: string): void {
-  const extra = Object.keys(obj).filter((k) => !allowed.includes(k));
-  if (extra.length) throw new Error(`${where}: unknown field${extra.length > 1 ? 's' : ''} ${extra.map((k) => `"${k}"`).join(', ')}`);
-}
-
-/**
- * `obj[key]`, or undefined when the field is absent and not `required`. Refuses an absent required
- * field, naming it after `where`.
- */
-function field(obj: Record<string, unknown>, key: string, where: string, required: boolean): unknown {
-  const v = obj[key];
-  if ((v === undefined || v === null) && required) throw new Error(`${where}: missing required field "${key}"`);
-  return v ?? undefined;
-}
-
-function text(obj: Record<string, unknown>, key: string, where: string, required: true): string;
-function text(obj: Record<string, unknown>, key: string, where: string, required: false): string | undefined;
-function text(obj: Record<string, unknown>, key: string, where: string, required: boolean): string | undefined {
-  const v = field(obj, key, where, required);
-  if (v === undefined) return undefined;
-  if (typeof v !== 'string' || v.trim() === '') throw new Error(`${where}: "${key}" must be non-empty text`);
-  return v;
-}
-
-/** A number field: finite, and at least `min` (or above it when `above`). */
-function num(
-  obj: Record<string, unknown>,
-  key: string,
-  where: string,
-  { required, min = 0, above = false, integer = false }: { required: boolean; min?: number; above?: boolean; integer?: boolean },
-): number | undefined {
-  const v = field(obj, key, where, required);
-  if (v === undefined) return undefined;
-  const ok = typeof v === 'number' && Number.isFinite(v) && (above ? v > min : v >= min) && (!integer || Number.isInteger(v));
-  if (!ok) {
-    const kind = integer ? 'a whole number' : 'a number';
-    throw new Error(`${where}: "${key}" must be ${kind} ${above ? 'above' : 'of at least'} ${min}, not ${JSON.stringify(v)}`);
-  }
-  return v as number;
-}
 
 /**
  * Checks one ladder file's parsed YAML and returns it as a `DeviceLadder`. `file` names the file

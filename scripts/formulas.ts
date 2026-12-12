@@ -29,7 +29,6 @@ import {
   bugsAtLevel,
   hardwareFor,
   holeChance,
-  HARDWARE_PACE,
   MAX_BUG_LEVEL,
   LAYOUT,
   buriedDeviceSize,
@@ -47,7 +46,7 @@ import {
   modelAt,
   topTier,
   PRODUCING_KINDS,
-  PART_PACE,
+  LADDERS_IN_USE,
   placeOf,
   COMM_PORT,
   commPortBandwidth,
@@ -327,7 +326,7 @@ export function tables(): Table[] {
     table(
       ['Kind', '`baseFillRate` (B/s at tier 0, L1)', 'Ladder length'],
       [
-        ...KINDS.map((k) => [KIND_NAME[k], fmt(currentConfig().ladders[k].baseFillRate), ladder(k).length]),
+        ...KINDS.map((k) => [KIND_NAME[k], fmt(currentConfig().ladders[k]!.baseFillRate), ladder(k).length]),
         ['fork()', "0 (doesn't produce)", 'n/a'],
       ],
     ),
@@ -357,21 +356,15 @@ export function tables(): Table[] {
     ]),
   );
   add(
-    'hardware-pace',
+    'theme-tiers',
     table(
-      ['Constant (`HARDWARE_PACE`)', 'Value', 'Meaning'],
-      [
-        ['`cpuJump.min`', HARDWARE_PACE.cpuJump.min, 'Fewest models the CPU jumps on a new LAN'],
-        ['`cpuJump.max`', HARDWARE_PACE.cpuJump.max, 'Most models the CPU jumps on a new LAN'],
-        ['`vramFirstIndex`', HARDWARE_PACE.vramFirstIndex, "0-based index of LAN 1's first Mine with VRAM"],
-      ],
-    ),
-  );
-  add(
-    'part-pace',
-    table(
-      ['Part (`PART_PACE`)', '`perLevel`', '`keep`'],
-      (['dram', 'storage', 'vram'] as const).map((k) => [KIND_NAME[k], PART_PACE[k].perLevel, PART_PACE[k].keep]),
+      ['Theme', 'Type', 'Ladder', 'Tiers', '`firstMine`'],
+      Object.values(currentConfig().themes).flatMap((theme) =>
+        LADDERS_IN_USE.flatMap((k) => {
+          const use = theme.devices[k];
+          return use ? [[`\`${theme.id}\``, k === 'comm' ? 'Comm' : KIND_NAME[k], `\`${use.ladder}\``, `${use.tiers[0]}–${use.tiers[1]}`, use.firstMine ?? 0]] : [];
+        }),
+      ),
     ),
   );
   add(

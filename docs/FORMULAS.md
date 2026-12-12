@@ -39,10 +39,10 @@ it loads from, as `/dmd-env.js`.
 
 - **Name**: `DMD_<OBJECT>__<KEY>`, the exported constant's name and then its key in
   SCREAMING_SNAKE_CASE, with `__` before each nested key: `DMD_DIG_CURVE__ROCK_GROWTH=2.4`,
-  `DMD_LOOT__BYTES__BASE=10`, `DMD_PART_PACE__DRAM__PER_LEVEL=2`, `DMD_BUG_SPAWN__PER_MINE=8`.
+  `DMD_LOOT__BYTES__BASE=10`, `DMD_ROCK_CURVE__PER_MINE=0.5`, `DMD_BUG_SPAWN__PER_MINE=8`.
   Only numbers can be overridden, and arrays of numbers as JSON (`[3,4]`).
   The tunable objects are `BUG_SPAWN`, `BUG_TURN`, `CLOCK`, `COMBAT`, `COMM_PORT`, `DIG_CURVE`, `ECONOMY`,
-  `FLOATER`, `HARDWARE_PACE`, `LAYOUT`, `LOOT`, `PACE_SIM`, `PART_PACE`, `ROCK_CURVE` and
+  `FLOATER`, `LAYOUT`, `LOOT`, `PACE_SIM`, `ROCK_CURVE` and
   `UPDATES`. A new one is declared with `tunable()` from [`tunables.ts`](../packages/shared/src/tunables.ts), and then answers to the
   same rule. The name passed to `tunable()` must be the constant's export name; a test in
   `tunables.test.ts` fails when they differ.
@@ -265,11 +265,13 @@ Source: [`lans.ts`](../packages/shared/src/lans.ts).
 ### LAN length
 
 ```
-lanLength(c) = 2^(c+2) Mines        c = 0-based LAN number
+lanLength(c) = mines of LAN c in config/procedural.yaml      c = 0-based LAN number
+               (its last LAN repeats for every LAN after it)
 ```
 
-This is a placeholder: the real rule is still to be decided, apart from always being a power of
-two.
+`config/procedural.yaml` lists the LANs in order, each a Theme and a number of Mines: VT-100 with
+4, then `classic` with 8, 16, 32, 64 and 128. It is interim: the real rule is still to be decided,
+apart from always being a power of two, and Campaigns replace the file (#210).
 
 <!-- lan-length -->
 | LAN | LAN 1 | LAN 2 | LAN 3 | LAN 4 | LAN 5 |
@@ -802,45 +804,53 @@ chips`), and the player spends them from one Device's dialog or ⇧ cell.
 
 ### Which models a Mine has
 
+Each LAN's Theme (`config/themes/<id>.yaml`, `devices:`) names, for each Device type it uses, Comm
+included, one ladder file, a tier range `tiers: [from, to]` and optionally `firstMine`, the 0-based
+Mine of the LAN from which the type appears. Source: `tierFor` in
+[`lans.ts`](../packages/shared/src/lans.ts).
+
 ```
-CPU tier      = cpuTier(c) = Σ_{k=1..c} (cpuJump.min to cpuJump.max)
-                (each count equally likely per LAN, from mulberry32(k · 7919))
-part tier     = start(kind, c) + floor(index · perLevel)
-start(kind,c) = Σ_{k<c} floor((lanLength(k) − 1) · perLevel · keep)
-VRAM          = only from LAN 1's Mine #(vramFirstIndex + 1) on; on LAN 1 its tier is lowered by the
-                formula's tier at that Mine, so it starts at the first model
-tier is clamped to the ladder's tiers; where several models share it, a roll fixed per depth
-and kind picks one by weight
+n        = lanLength(c) − 1 − firstMine                  (firstMine = 0 when unset)
+line     = from + (to − from) · (index − firstMine) / n  (from, when n = 0)
+jitter   = floor(rollFor("jitter:<depth>:<type>") · 3) − 1        (−1, 0 or +1)
+tier     = clamp(round(line) + jitter, from, to)
+absent   when index < firstMine, or the Theme names no ladder for the type
+model    = the ladder's model on that tier; where several share it,
+           rollFor("tier:<depth>:<type>") picks one by weight
+Comm     = the port's starting Comm Port Technology, the same way
 ```
 
-<!-- hardware-pace -->
-| Constant (`HARDWARE_PACE`) | Value | Meaning |
-| --- | --- | --- |
-| `cpuJump.min` | 2 | Fewest models the CPU jumps on a new LAN |
-| `cpuJump.max` | 3 | Most models the CPU jumps on a new LAN |
-| `vramFirstIndex` | 2 | 0-based index of LAN 1's first Mine with VRAM |
+The tier rises from `from` toward `to` over the LAN, so two Mines in a row may share one, and it
+never leaves the range. The loader refuses a Theme whose ladder file is missing or of another
+type, or whose range is outside the ladder's tiers. For now every Theme in use names the same
+ladder for a type.
 
-<!-- part-pace -->
-| Part (`PART_PACE`) | `perLevel` | `keep` |
-| --- | --- | --- |
-| DRAM | 1 | 0.75 |
-| Storage | 0.75 | 0.5 |
-| VRAM | 0.5 | 0.5 |
-
-The CPU rolls so far give the 4004 on LAN 1, the Z80 on LAN 2, the 80386 on LAN 3 and the Pentium Pro on LAN 4.
+<!-- theme-tiers -->
+| Theme | Type | Ladder | Tiers | `firstMine` |
+| --- | --- | --- | --- | --- |
+| `VT-100` | CPU | `CPUs` | 0–0 | 0 |
+| `VT-100` | DRAM | `DRAM` | 0–3 | 0 |
+| `VT-100` | Storage | `Storage` | 0–2 | 0 |
+| `VT-100` | VRAM | `VRAM` | 0–0 | 2 |
+| `VT-100` | Comm | `CommPorts` | 0–0 | 0 |
+| `classic` | CPU | `CPUs` | 2–7 | 0 |
+| `classic` | DRAM | `DRAM` | 2–9 | 0 |
+| `classic` | Storage | `Storage` | 1–7 | 0 |
+| `classic` | VRAM | `VRAM` | 0–4 | 0 |
+| `classic` | Comm | `CommPorts` | 1–3 | 0 |
 
 <!-- hardware -->
 | Depth | Place | CPU | DRAM | Storage | VRAM |
 | --- | --- | --- | --- | --- | --- |
 | 1 | LAN 1 #1 | 4004 CPU | 1 kB DRAM | 8″ 80 kB Floppy | n/a |
-| 3 | LAN 1 #3 | 4004 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
-| 4 | LAN 1 #4 | 4004 CPU | 16 kB DRAM | 5¼″ 160 kB Floppy | 2 kB VRAM |
-| 5 | LAN 2 #1 | Z80 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
-| 12 | LAN 2 #8 | Z80 CPU | 16 MB DRAM | 10 MB Hard Drive | 64 kB VRAM |
-| 13 | LAN 3 #1 | 80386 CPU | 1 MB DRAM | 5¼″ 360 kB Floppy | 4 kB MDA VRAM |
-| 17 | LAN 3 #5 | 80386 CPU | 256 MB DRAM (ladder end) | 10 MB Hard Drive | 64 kB VRAM |
-| 24 | LAN 3 #12 | 80386 CPU | 256 MB DRAM (ladder end) | 1 GB Hard Drive (ladder end) | 1 MB SVGA VRAM |
-| 28 | LAN 3 #16 | 80386 CPU | 256 MB DRAM (ladder end) | 1 GB Hard Drive (ladder end) | 4 MB VRAM |
+| 3 | LAN 1 #3 | 4004 CPU | 16 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
+| 4 | LAN 1 #4 | 4004 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
+| 5 | LAN 2 #1 | 8080 CPU | 16 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
+| 12 | LAN 2 #8 | 80486 CPU | 4 MB DRAM | 20 MB Hard Drive | 256 kB EGA VRAM |
+| 13 | LAN 3 #1 | 8080 CPU | 8 kB DRAM | 5¼″ 160 kB Floppy | 2 kB VRAM |
+| 17 | LAN 3 #5 | 8080 CPU | 16 kB DRAM | 5¼″ 360 kB Floppy | 2 kB VRAM |
+| 24 | LAN 3 #12 | 80286 CPU | 1 MB DRAM | 3½″ 1.44 MB Floppy | 16 kB CGA VRAM |
+| 28 | LAN 3 #16 | 80486 CPU | 16 MB DRAM | 10 MB Hard Drive | 256 kB EGA VRAM |
 
 ---
 

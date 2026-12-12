@@ -6,7 +6,7 @@
  * saved state. A change to what any depth generates bumps GENERATOR_VERSION (layout.ts).
  */
 import { BUG_SPAWN, bugLevelFor, bugSpecies } from './bugs.ts';
-import { encryptedMedian, hardwareFor, placeOf, rockMedian } from './lans.ts';
+import { encryptedMedian, hardwareFor, placeOf, rockMedian, themeOfLan } from './lans.ts';
 import { deviceModels, FORGE_ID } from './devices.ts';
 import { rockSize } from './digging.ts';
 import {
@@ -33,53 +33,21 @@ import {
 } from './loot.ts';
 import { CRON_CHIP, DUPLEX_CHIP } from './commPort.ts';
 import { mulberry32 } from './rng.ts';
-import type { Block, DeviceDef, DeviceRole, LevelGlyphs, LevelTheme, Loot, MineDef, RockBlock } from './types.ts';
+import type { Block, DeviceDef, DeviceRole, LevelTheme, Loot, MineDef, RockBlock } from './types.ts';
 
 const W = MINE_WIDTH;
 const H = MINE_HEIGHT;
 
-const WALL = { h: '═', v: '║', tl: '╔', tr: '╗', bl: '╚', br: '╝' };
-
-/** Green-phosphor CRT. No emoji: everything here is plain BMP text. */
-const CRT_GLYPHS: LevelGlyphs = {
-  rock: ['▓', '▒', '░'],
-  encrypted: ['╬', '┼', '·'],
-  item: '¤',
-  dwarf: ['☺', '☻', '☺', '☼'],
-  wall: WALL,
-  gapL: '╡',
-  gapR: '╞',
-  portBuried: '▒',
-  portOpen: ' ',
-  collect: '⇩',
-  spawn: '+',
-  upgrade: '⇧',
-};
-
-/** Placeholder skin for later LANs until the CGA theme exists. */
-const TILE_GLYPHS: LevelGlyphs = {
-  ...CRT_GLYPHS,
-  rock: ['█', '▓', '▒'],
-  encrypted: ['◘', '◙', '○'],
-  item: '♦',
-};
-
-const CRT_THEMES: Omit<LevelTheme, 'style' | 'glyphs'>[] = [
-  { name: 'C:\\> The Shallow Cache', palette: { rock: '#1f3d22', rockDark: '#0d1a0f', accent: '#5dff7a' } },
-  { name: 'Legacy Code Caverns', palette: { rock: '#1d3a20', rockDark: '#0b170d', accent: '#5dff7a' } },
-  { name: 'The BASIC Basement', palette: { rock: '#213f24', rockDark: '#0e1b10', accent: '#5dff7a' } },
-];
-
-const CLASSIC_THEMES: Omit<LevelTheme, 'style' | 'glyphs'>[] = [
-  { name: 'The Data Lake (Frozen)', palette: { rock: '#5a6f80', rockDark: '#36444f', accent: '#7fd8ff' } },
-  { name: 'Spaghetti Strata', palette: { rock: '#8a5a4a', rockDark: '#57372d', accent: '#ff9d6b' } },
-  { name: 'The Deep Web', palette: { rock: '#4b4566', rockDark: '#2c2840', accent: '#c58bff' } },
-];
-
-/** The first LAN is a green-phosphor terminal. TODO(cga): CGA 8-color text for LAN 2. */
-function themeFor(lan: number, index: number): LevelTheme {
-  if (lan === 0) return { ...CRT_THEMES[index % CRT_THEMES.length]!, style: 'crt', glyphs: CRT_GLYPHS };
-  return { ...CLASSIC_THEMES[index % CLASSIC_THEMES.length]!, style: 'classic', glyphs: TILE_GLYPHS };
+/**
+ * How the Mine is drawn: its LAN's Theme, with a Mine name and a palette (if the Theme has any)
+ * picked from the Mine's own theme stream, so retuning the rest never renames a Mine.
+ */
+function levelTheme(lan: number, seed: number): LevelTheme {
+  const theme = themeOfLan(lan);
+  const rand = mulberry32(themeSeed(seed));
+  const name = theme.mineNames ? pickWith(rand, theme.mineNames) : theme.name;
+  const palette = theme.palettes ? pickWith(rand, theme.palettes) : {};
+  return { id: theme.id, name, font: theme.font, inks: { ...theme.inks, ...palette }, glyphs: theme.glyphs };
 }
 
 const idx = (x: number, y: number) => y * W + x;
@@ -111,6 +79,11 @@ function bugSeed(seed: number): number {
  */
 function encryptedSeed(seed: number): number {
   return seed ^ 0xc2b2ae35;
+}
+
+/** Seed of the Mine's theme stream: its name and palette. */
+function themeSeed(seed: number): number {
+  return seed ^ 0x27d4eb2f;
 }
 
 /** The Levels `rockLevelCounts(n, median)` hands out, one per rock, easiest first. */
@@ -389,6 +362,6 @@ export function generateMine(depth: number): MineDef {
     blocks: blocks as Block[],
     devices,
     exit,
-    theme: themeFor(place.lan, place.index),
+    theme: levelTheme(place.lan, seed),
   };
 }
