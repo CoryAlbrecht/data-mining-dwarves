@@ -1,5 +1,6 @@
 import { batch, effect } from '@preact/signals-react';
 import { ensureStartingDwarf, loadLevel, say } from './actions.ts';
+import { isValidSave } from './saveValidation.ts';
 import { advanceTo } from './simulation.ts';
 import {
   bytes,
@@ -23,12 +24,12 @@ const KEY = 'dmd-save-v5'; // v5: walls, multi-cell Devices, holes
  * Saves are not converted between formats. A save with no format comes from before formats existed,
  * and counts as another format.
  */
-export const SAVE_FORMAT = 2; // 2: Levels per Device, fork() travels (#207)
+export const SAVE_FORMAT = 3; // 3: Theme config shape (id, font, inks, Glyph) (#208, #228)
 
 /** The line a player sees when their save was in another format and the game started afresh. */
 export const FRESH_START_NOTICE = 'Your save was from an older version of the game, so this is a fresh start.';
 
-interface SaveFile {
+export interface SaveFile {
   format: typeof SAVE_FORMAT;
   bytes: number;
   lifetimeBytes: number;
@@ -88,8 +89,8 @@ export async function initPersistence(): Promise<void> {
   let incompatible = false;
   try {
     const raw = localStorage.getItem(KEY);
-    const stored = raw ? (JSON.parse(raw) as { format?: unknown } | null) : null;
-    if (stored?.format === SAVE_FORMAT) save = stored as SaveFile;
+    const stored: unknown = raw ? JSON.parse(raw) : null;
+    if (isValidSave(stored, SAVE_FORMAT)) save = stored;
     else incompatible = stored !== null;
   } catch {
     // Corrupt or unavailable storage: start fresh.
