@@ -9,6 +9,9 @@ different session reviews and merges. Why agents merge their own PRs:
 - A session that changes tracked files works in its own git worktree (`EnterWorktree`, or
   `isolation: "worktree"` for a subagent) and runs `npm ci` right after entering it. The
   pre-commit hook needs those deps; `core.hooksPath=.githooks` already applies in every worktree.
+  When a built-in worktree tool is unavailable, use `.claude/worktrees/<name>` (git-ignored,
+  inside the workspace so sandboxed commands and subagents can see it):
+  `git worktree add .claude/worktrees/<name> -b <branch>` (or `--detach` for a PR checkout).
 - A read-only session (questions, grilling, a review that only comments) may stay in the main
   checkout. The main checkout belongs to the human: leave its files and its uncommitted work as
   they are. The one exception is `attachments/` (**Attachments**).
@@ -28,9 +31,10 @@ different session reviews and merges. Why agents merge their own PRs:
    pass `discard_changes: true` on the first call.
 3. If `git branch --list <branch>` still shows the local branch, `git branch -D <branch>`.
 
-`ExitWorktree` removes only the worktree this session entered with `EnterWorktree`. A worktree
-made for a subagent (`isolation: "worktree"`) is removed by the session that spawned it, with
-`git worktree remove <path>` and `git branch -D <branch>`.
+`ExitWorktree` removes only the worktree this session entered with `EnterWorktree`. When `ExitWorktree`
+is unavailable, or for a worktree made for a subagent (`isolation: "worktree"`), remove it with
+`git worktree remove .claude/worktrees/<name>` (or `<path>`) after confirming `git status --short`
+is empty, and `git branch -D <branch>`.
 
 ### Rebasing before the PR
 
@@ -79,7 +83,7 @@ relabelling it also drops its claim (`--remove-assignee @me`), so the next sessi
 2. **Reviewer** (`/review-pr`, which holds the exact commands): check the PR out in your own
    worktree and rebase it locally onto `origin/main`, so the review sees the `main` the PR will
    merge into; a rebase conflict is the verdict on its own (step 4). On the rebased tree, run
-   `npm run typecheck && npm test && npm run build` (plus CI once it exists), run
+   `npm run typecheck && npm test && npm run build` (and check CI status via `gh pr checks <n>`), run
    `/code-review`, and judge the PR's attachments, if any (**Attachments**). An approve verdict
    then makes the branch merge-ready: if `main` has moved again, rebase again and rerun the
    checks; push the branch if it was rebased at either point. Finally post a PR comment whose
@@ -89,7 +93,8 @@ relabelling it also drops its claim (`--remove-assignee @me`), so the next sessi
    account.
 3. **Approved**: `gh pr merge --squash` (the commit title is the PR title), delete the branch,
    leave your worktree (**Leaving a worktree**), and run `git pull --ff-only` in the main
-   checkout. If the pull changed `package-lock.json`, make sure `npm ci` ran in the main checkout:
+   checkout. If `git pull --ff-only` aborts (e.g. due to unpushed local human commits), leave the
+   main checkout untouched and report it. If the pull changed `package-lock.json`, make sure `npm ci` ran in the main checkout:
    the `post-merge` hook runs it and says so in the pull's output. If it did not run, or reports
    that `npm ci` failed, run `npm ci` there yourself. The merge needs no human step, unless the
    approval rests on the reviewer's own attachment (**Attachments**).

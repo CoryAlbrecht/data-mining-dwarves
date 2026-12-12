@@ -1,9 +1,9 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { listCopies, pickPorts, RANGES, recordCopy, startTicks, stopCopy } from './serve-private.ts';
+import { listCopies, pickPorts, RANGES, recordCopy, sessionSurvivors, startTicks, stopCopy } from './serve-private.ts';
 
 const inRange = (p: number, [lo, hi]: readonly [number, number]) => p >= lo && p <= hi;
 
@@ -28,9 +28,6 @@ describe('a private copy picks its ports', () => {
 });
 
 describe('stopping a private copy', () => {
-  /** Processes still alive in a session. */
-  const alive = (sid: number) => spawnSync('pgrep', ['-s', String(sid)], { encoding: 'utf8' }).stdout.trim();
-
   it('leaves nothing of it running, even a child that ignores the polite stop and holds no port', async () => {
     const runDir = mkdtempSync(join(tmpdir(), 'serve-private-'));
     // A stand-in copy: a leader with a child that shrugs off SIGTERM, like tsx watch.
@@ -41,12 +38,12 @@ describe('stopping a private copy', () => {
     );
     const sid = leader.pid!;
     await new Promise((r) => setTimeout(r, 500));
-    expect(alive(sid).split('\n').length).toBe(2);
+    expect(sessionSurvivors(sid)).toHaveLength(2);
 
     recordCopy(runDir, { id: 'copy-test', sid, started: startTicks(sid)!, owner: null, ports: { client: 5299, api: 8899, chrome: 9399 } });
     await stopCopy(runDir, 'copy-test');
 
-    expect(alive(sid)).toBe('');
+    expect(sessionSurvivors(sid)).toEqual([]);
     expect(existsSync(join(runDir, 'copy-test.json'))).toBe(false);
   }, 15_000);
 
@@ -58,7 +55,7 @@ describe('stopping a private copy', () => {
     // Recorded long ago by a copy that has since died; the number was reused by the stranger.
     recordCopy(runDir, { id: 'copy-stale', sid, started: startTicks(sid)! - 1, owner: null, ports: { client: 5298, api: 8898, chrome: 9398 } });
     await stopCopy(runDir, 'copy-stale');
-    expect(alive(sid)).not.toBe('');
+    expect(sessionSurvivors(sid).length).toBeGreaterThan(0);
     expect(existsSync(join(runDir, 'copy-stale.json'))).toBe(false);
     process.kill(-sid, 'SIGKILL');
   });

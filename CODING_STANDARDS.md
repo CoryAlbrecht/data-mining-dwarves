@@ -1,7 +1,10 @@
 # Coding standards
 
 Follow these while writing code; review checks them. Each rule is a judgement call that no
-automated check makes for you; the mechanical ones live in tests and the pre-commit hook instead.
+automated check makes for you; the mechanical ones live in tests, `scripts/check-standards.ts`
+(enforcing explicit relative `.ts`/`.tsx` import extensions, banning `useState`/`useEffect` in
+client game-logic modules, and banning inline `<script>`, `<style>`, `eval`, and `style="..."`
+markup via `npm test`), and the pre-commit hook instead.
 
 ## Game rules and numbers
 
@@ -40,14 +43,8 @@ automated check makes for you; the mechanical ones live in tests and the pre-com
 
 ## Client
 
-- **Game state lives in signals**, following the rules in `README.md`. Game logic uses no
-  `useState` or `useEffect`.
-- **Nothing inline, nothing from elsewhere.** The client adds no inline `<script>` or `<style>`,
-  no `style="…"` markup, no `eval`, no fonts or other assets as `data:` or `blob:` URLs (small
-  `data:` images excepted), and loads nothing from another origin (CDN, web fonts, analytics).
-  The production CSP blocks all of these. A change that needs one revisits
-  `docs/adr/0004-strict-same-origin-csp.md` in the same change. React `style={…}` props are fine.
-
-## Code shape
-
-- **Imports carry explicit extensions**: `./foo.ts`, `./Bar.tsx`.
+- **Game state lives in signals**, following the rules in `README.md`.
+- **Nothing from elsewhere.** The client loads no fonts or other assets as `data:` or `blob:` URLs
+  (small `data:` images excepted), and loads nothing from another origin (CDN, web fonts,
+  analytics). The production CSP blocks all of these. A change that needs one revisits
+  `docs/adr/0004-strict-same-origin-csp.md` in the same change.

@@ -43,7 +43,7 @@ than the verdict comment's `createdAt`.
      `git rebase --abort`. The verdict is `changes requested`, naming those files; skip the
      checks and the review and go to step 7 of this list.
 3. Run `npm ci` (after the rebase, so the deps match the rebased lockfile), then
-   `npm run typecheck && npm test && npm run build` (plus CI once it exists). Record each result.
+   `npm run typecheck && npm test && npm run build` (and check CI status via `gh pr checks <n>`). Record each result.
 4. Call the Skill tool with `code-review` on the rebased tree. Fixed point: `origin/main`. Spec
    source: the issues in `closingIssuesReferences`; the Acceptance axis checks every criterion of
    each. Pass it the step 3 results with the tree's `git rev-parse HEAD`, so the verify chain runs
@@ -82,7 +82,10 @@ then relabel, leave the worktree and stop, as in **Changes requested** below. Do
 3. Leave the worktree (**Leaving a worktree** in `docs/agents/workflow.md`), its merged-branch
    case: one `ExitWorktree` call with `discard_changes: true`, then `git branch -D <headRefName>`.
 4. In the main checkout (the first path in `git worktree list`), run `git pull --ff-only`: the
-   only git write a session makes there. If the pull changed `package-lock.json`, make sure
+   only git write a session makes there. If `git pull --ff-only` aborts because the main checkout
+   has unpushed local human commits (or has diverged from `origin/main`), leave the main checkout
+   untouched (never rebase, merge, reset, or stash it) and report it to the user so they can sync
+   `main` themselves. If the pull changed `package-lock.json`, make sure
    `npm ci` ran there, as the **Approved** step of the PR lifecycle in `docs/agents/workflow.md`
    says. Then delete the PR's `attachments/<issue>/` folder as **Attachments** says.
 
