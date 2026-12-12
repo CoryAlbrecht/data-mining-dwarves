@@ -1,15 +1,16 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { identityHash, mineId } from '../layout.ts';
-import { configDirs, loadConfig, STOCK_CONFIG_DIR } from './loadConfig.ts';
+import { configDirs, loadConfig, loadInstall, STOCK_CONFIG_DIR } from './loadConfig.ts';
 
 /** A fresh config directory per test, standing in for an Install's `/config`. */
 let own: string;
 beforeEach(() => {
   own = mkdtempSync(join(tmpdir(), 'dmd-config-'));
   mkdirSync(join(own, 'devices'));
+  mkdirSync(join(own, 'themes'));
 });
 afterEach(() => rmSync(own, { recursive: true, force: true }));
 
@@ -22,6 +23,13 @@ function put(name: string, text: string): string {
 
 const load = () => loadConfig({ CONFIG_DIR: own });
 
+/** Writes `text` as `<sub>/<file>` in the Install's directory, and returns its path. */
+function putFile(sub: string, file: string, text: string): string {
+  const path = join(own, sub, file);
+  writeFileSync(path, text);
+  return path;
+}
+
 /** A producing ladder file with `devices` (YAML list items) under the usual top fields. */
 const ladderFile = (devices: string, top = 'type: cpu\nbaseFillRate: 1\nbaseBuffer: 300') => `${top}\ndevices:\n${devices}`;
 const cpu = (id: string, tier: number, more = '') =>
@@ -31,7 +39,7 @@ describe('loadConfig', () => {
   it('reads the stock ladders, one in use per type', () => {
     const config = loadConfig();
     expect(Object.keys(config.ladders).sort()).toEqual(['comm', 'cpu', 'dram', 'storage', 'vram']);
-    expect(config.ladders.cpu.devices[0]).toEqual({ id: 'cpu:4004-cpu', name: '4004 CPU', pun: '4 bits of pure ambition.', tier: 0, weight: 1 });
+    expect(config.ladders.cpu!.devices[0]).toEqual({ id: 'cpu:4004-cpu', name: '4004 CPU', pun: '4 bits of pure ambition.', tier: 0, weight: 1 });
     expect(config.ladders.comm.devices.at(-1)).toMatchObject({ id: 'comm:gigabit', speed: '1 Gbps', label: 'GbE' });
   });
 
@@ -43,9 +51,11 @@ describe('loadConfig', () => {
 
   it("lets an Install's file replace a stock ladder, and that changes the Mine identity", () => {
     const stock = loadConfig();
-    put('CPUs', ladderFile(cpu('cpu:4004-cpu', 0, '    fillRate: 2\n') + cpu('cpu:rock', 1).replace('rock CPU', 'Rock CPU')));
+    // Tiers 0–7: the classic Theme draws CPUs from tiers 2–7.
+    const more = [1, 2, 3, 4, 5, 6, 7].map((t) => cpu(`cpu:rock-${t}`, t).replace(`rock-${t} CPU`, `Rock ${t} CPU`)).join('');
+    put('CPUs', ladderFile(cpu('cpu:4004-cpu', 0, '    fillRate: 2\n') + more));
     const tuned = load();
-    expect(tuned.ladders.cpu.devices.map((d) => d.id)).toEqual(['cpu:4004-cpu', 'cpu:rock']);
+    expect(tuned.ladders.cpu!.devices.map((d) => d.id).slice(0, 2)).toEqual(['cpu:4004-cpu', 'cpu:rock-1']);
     expect(tuned.ladders.dram).toEqual(stock.ladders.dram);
     expect(mineId(identityHash({}, tuned))).not.toBe(mineId(identityHash({}, stock)));
   });
@@ -147,9 +157,161 @@ describe('loadConfig', () => {
       expect(load).toThrow(`${path}: not valid YAML`);
     });
 
-    it('a ladder in use of the wrong type', () => {
-      const path = put('CPUs', ladderFile(cpu('d', 0), 'type: dram\nbaseFillRate: 1\nbaseBuffer: 300'));
-      expect(load).toThrow(`${path}: is the cpu ladder in use, but has type dram`);
+  });
+});
+
+/** The stock VT-100 Theme's YAML, to change for a test. */
+const VT100 = readFileSync(join(STOCK_CONFIG_DIR, 'themes', 'VT-100.yaml'), 'utf8');
+
+/** Writes `text` as Theme `id`'s YAML (and, unless `css` is false, a CSS file) in the Install's directory. */
+function putTheme(id: string, text: string, css: string | false = `.theme-${id} {}`): string {
+  if (css !== false) putFile('themes', `${id}.css`, css);
+  return putFile('themes', `${id}.yaml`, text);
+}
+
+/** The stock VT-100 YAML with `from` replaced by `to`; throws if `from` is not in it. */
+function vt100(from: string, to: string): string {
+  if (!VT100.includes(from)) throw new Error(`not in VT-100.yaml: ${from}`);
+  return VT100.replace(from, to);
+}
+
+describe('loadConfig: Themes and LANs', () => {
+  it('reads the Themes config/procedural.yaml uses, the LANs, and the CSS and fonts the page loads', () => {
+    const { config, themes } = loadInstall();
+    expect(Object.keys(config.themes)).toEqual(['VT-100', 'classic']);
+    expect(config.lans[0]).toEqual({ theme: 'VT-100', mines: 4 });
+    expect(config.lans.map((l) => l.mines)).toEqual([4, 8, 16, 32, 64, 128]);
+    const vt = config.themes['VT-100']!;
+    expect(vt).toMatchObject({ name: 'VT-100', font: ['VT323', 'DMD Unifont', 'Noto Emoji'], inks: { normal: '#5dff7a' } });
+    expect(vt.glyphs.rock).toEqual(['▓', '▒', '░']);
+    expect(vt.devices.vram).toEqual({ ladder: 'VRAM', tiers: [0, 0], firstMine: 2 });
+    expect(vt.palettes).toBeUndefined();
+    expect(config.themes.classic!.palettes).toHaveLength(3);
+    expect(themes.css).toContain('.theme-VT-100');
+    expect(themes.css).toContain('.theme-classic');
+    expect([...themes.fonts.keys()]).toEqual(vt.fonts.map((f) => f.file));
+  });
+
+  it("lets an Install's Theme or its CSS replace the stock one, and either changes the Mine identity", () => {
+    const stock = loadConfig();
+    putTheme('VT-100', vt100('  - Legacy Code Caverns\n', ''), false);
+    const renamed = load();
+    expect(renamed.themes['VT-100']!.mineNames).toEqual(['C:\\> The Shallow Cache', 'The BASIC Basement']);
+    expect(renamed.hash).not.toBe(stock.hash);
+    rmSync(join(own, 'themes', 'VT-100.yaml'));
+    putFile('themes', 'VT-100.css', '.theme-VT-100 { color: red; }');
+    const { config, themes } = loadInstall({ CONFIG_DIR: own });
+    expect(themes.css).toContain('color: red');
+    expect(config.hash).not.toBe(stock.hash);
+  });
+
+  it('checks a Theme no LAN uses, but leaves it out of the game and the Mine identity', () => {
+    const stock = loadConfig();
+    putTheme('Amber', vt100('name: VT-100', 'name: Amber'));
+    const config = load();
+    expect(config.hash).toBe(stock.hash);
+    expect(Object.keys(config.themes)).toEqual(['VT-100', 'classic']);
+    putTheme('Amber', vt100('  item: "¤"\n', ''));
+    expect(load).toThrow('Amber.yaml: glyphs: missing glyph "item"');
+  });
+
+  it('accepts a glyph with an ink and a background, a Bug glyph, strings, and a LAN list of its own', () => {
+    putTheme('VT-100', vt100('  item: "¤"', '  item: { ch: "¤", ink: bold, bg: normal }\n  bugs: { typo-locust: "?" }') + 'strings: { title: Hi }\n', false);
+    putFile('.', 'procedural.yaml', 'lans:\n  - { theme: VT-100, mines: 2 }\n');
+    const config = load();
+    expect(config.themes['VT-100']!.glyphs.item).toEqual({ ch: '¤', ink: 'bold', bg: 'normal' });
+    expect(config.themes['VT-100']!.glyphs.bugs).toEqual({ 'typo-locust': '?' });
+    expect(config.lans).toEqual([{ theme: 'VT-100', mines: 2 }]);
+    expect(Object.keys(config.themes)).toEqual(['VT-100']);
+  });
+
+  describe('refuses, naming the file', () => {
+    it('an unknown ink, in a glyph or in a palette', () => {
+      const path = putTheme('VT-100', vt100('  item: "¤"', '  item: { ch: "¤", ink: amber }'), false);
+      expect(load).toThrow(`${path}: glyphs: item: unknown ink "amber"`);
+      putTheme('VT-100', vt100('  item: "¤"', '  item: { ch: "¤", bg: amber }'), false);
+      expect(load).toThrow(`${path}: glyphs: item: unknown ink "amber"`);
+      putTheme('VT-100', vt100('mineNames:', 'palettes:\n  - { amber: "#ffb000" }\nmineNames:'), false);
+      expect(load).toThrow(`${path}: palette #1: unknown ink "amber"`);
+    });
+
+    it('an ink that is not a hex colour', () => {
+      const path = putTheme('VT-100', vt100('  bold: "#b8ffc6"', '  bold: "red; background: url(x)"'), false);
+      expect(load).toThrow(`${path}: inks: ink "bold" must be a hex colour`);
+    });
+
+    it('a ladder file of the wrong type', () => {
+      const path = putTheme('VT-100', vt100('cpu: { ladder: CPUs,', 'cpu: { ladder: DRAM,'), false);
+      expect(load).toThrow(`${path}: devices.cpu: ladder "DRAM" is a dram ladder, not cpu`);
+    });
+
+    it('a ladder file that does not exist', () => {
+      const path = putTheme('VT-100', vt100('cpu: { ladder: CPUs,', 'cpu: { ladder: CPU-x86,'), false);
+      expect(load).toThrow(`${path}: devices.cpu: no ladder file "CPU-x86.yaml"`);
+    });
+
+    it('a tier range outside its ladder, or backwards', () => {
+      const path = putTheme('VT-100', vt100('dram: { ladder: DRAM, tiers: [0, 3] }', 'dram: { ladder: DRAM, tiers: [0, 12] }'), false);
+      expect(load).toThrow(`${path}: devices.dram: tiers [0, 12] are outside ladder "DRAM", whose tiers run 0–11`);
+      putTheme('VT-100', vt100('dram: { ladder: DRAM, tiers: [0, 3] }', 'dram: { ladder: DRAM, tiers: [3, 0] }'), false);
+      expect(load).toThrow(`${path}: devices.dram: "tiers" must be [from, to]`);
+    });
+
+    it.each([
+      ['a wear glyph list', '  rock: ["▓", "▒", "░"] # untouched → nearly dug out\n', 'glyphs: missing glyph "rock"'],
+      ['a dwarf frame list', '  dwarf: ["☺", "☻", "☺", "☼"] # [0] idle; mining cycles through all\n', 'glyphs: missing glyph "dwarf"'],
+      ['a Wall piece', ' tl: "╔",', 'glyphs: missing glyph "wall.tl"'],
+      ['a port end', '  gapL: "╡"\n', 'glyphs: missing glyph "gapL"'],
+      ['the collect mark', '  collect: "⇩"\n', 'glyphs: missing glyph "collect"'],
+    ])('a missing glyph: %s', (_, from, message) => {
+      const path = putTheme('VT-100', vt100(from, ''), false);
+      expect(load).toThrow(`${path}: ${message}`);
+    });
+
+    it('an empty glyph, an empty wear list, and a glyph for a Bug that does not exist', () => {
+      const path = putTheme('VT-100', vt100('  item: "¤"', '  item: ""'), false);
+      expect(load).toThrow(`${path}: glyphs: item: a glyph must not be empty`);
+      putTheme('VT-100', vt100('  encrypted: ["╬", "┼", "·"]', '  encrypted: []'), false);
+      expect(load).toThrow(`${path}: glyphs: "encrypted" must be a list of at least one glyph`);
+      putTheme('VT-100', vt100('  item: "¤"', '  item: "¤"\n  bugs: { feature: "!" }'), false);
+      expect(load).toThrow(`${path}: glyphs: bugs: unknown Bug "feature"`);
+    });
+
+    it('a missing Comm ladder, an unknown Device type and an unknown field', () => {
+      const path = putTheme('VT-100', vt100('  comm: { ladder: CommPorts, tiers: [0, 0] }\n', ''), false);
+      expect(load).toThrow(`${path}: devices: missing required field "comm"`);
+      putTheme('VT-100', vt100('  cpu:', '  gpu: { ladder: CPUs, tiers: [0, 0] }\n  cpu:'), false);
+      expect(load).toThrow(`${path}: devices: unknown field "gpu"`);
+      putTheme('VT-100', `${VT100}colour: green\n`, false);
+      expect(load).toThrow(`${path}: unknown field "colour"`);
+    });
+
+    it('a Theme without its CSS, or naming a font file it does not ship', () => {
+      const path = putTheme('Amber', vt100('name: VT-100', 'name: Amber'), false);
+      expect(load).toThrow(`${path}: no Amber.css beside it`);
+      putTheme('Amber', vt100('vt323-latin-400-normal.woff2', 'amber.woff2'));
+      expect(load).toThrow(`${path}: font "amber.woff2" is not in themes/fonts/`);
+      putTheme('Amber', vt100('vt323-latin-400-normal.woff2', '../../secret.woff2'));
+      expect(load).toThrow(`${path}: font #1: "file" must be a .woff2, .woff, .ttf or .otf file name with no folder`);
+    });
+
+    it('a Theme file name that is no CSS class name', () => {
+      const path = putTheme('8-bit', vt100('name: VT-100', 'name: 8-bit'));
+      expect(load).toThrow(`${path}: a Theme's file name must be letters, digits, _ and -, starting with a letter`);
+    });
+
+    it('a LAN list naming a Theme that does not exist, or no Mines', () => {
+      const path = putFile('.', 'procedural.yaml', 'lans:\n  - { theme: CGA, mines: 4 }\n');
+      expect(load).toThrow(`${path}: LAN #1: no Theme "CGA" in config/themes`);
+      putFile('.', 'procedural.yaml', 'lans:\n  - { theme: VT-100, mines: 0 }\n');
+      expect(load).toThrow(`${path}: LAN #1: "mines" must be a whole number of at least 1`);
+    });
+
+    it('two Themes in use that use different ladders for one type', () => {
+      put('CPU-x86', ladderFile([0, 1, 2, 3, 4, 5, 6, 7].map((t) => cpu(`cpu:x-${t}`, t)).join('')));
+      const classic = readFileSync(join(STOCK_CONFIG_DIR, 'themes', 'classic.yaml'), 'utf8');
+      const path = putTheme('classic', classic.replace('ladder: CPUs', 'ladder: CPU-x86'), false);
+      expect(load).toThrow(`${path}: devices.cpu uses ladder "CPU-x86", but Theme VT-100 uses "CPUs"`);
     });
   });
 });

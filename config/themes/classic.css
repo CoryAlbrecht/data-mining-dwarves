@@ -1,0 +1,9 @@
+/* classic: the placeholder look of the LANs after the first. Look only: the Mine's palette
+   (--ink-rock, --ink-rock-dark and --ink-accent, from classic.yaml's inks and the Mine's palette)
+   and the font stack (--font), both set by the page (apps/client/src/components/theme.ts). */
+.theme-classic {
+  --rock: var(--ink-rock);
+  --rock-dark: var(--ink-rock-dark);
+  --accent: var(--ink-accent);
+  font-family: var(--font);
+}

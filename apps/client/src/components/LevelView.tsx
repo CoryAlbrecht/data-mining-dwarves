@@ -1,6 +1,6 @@
 import { dwarves, type LevelState } from '../state/world.ts';
 import { MineGrid } from './MineGrid.tsx';
-import { themeVars } from './theme.ts';
+import { themeClass, themeVars } from './theme.ts';
 
 /** One Mine of the Chain. Its look comes from the Theme (a skin only). */
 export function LevelView({ lvl }: { lvl: LevelState }) {
@@ -8,7 +8,7 @@ export function LevelView({ lvl }: { lvl: LevelState }) {
   const style = themeVars(theme);
   const crew = dwarves.value.filter((d) => d.depth === depth);
   return (
-    <section className={`level theme-${theme.style}`} style={style} aria-label={`Mine ${depth}`}>
+    <section className={`level ${themeClass(theme)}`} style={style} aria-label={`Mine ${depth}`}>
       <header className="level-header">
         <span>
           LAN {lan + 1} · Mine {depth}

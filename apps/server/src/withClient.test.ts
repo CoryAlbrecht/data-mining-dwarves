@@ -108,6 +108,29 @@ describe('withClient', () => {
     expect(envAfterRunning(await res.text())).toEqual({ DMD_LOOT__BYTES__BASE: '10' });
   });
 
+  it("serves the Themes' CSS uncached, and their fonts for a day", async () => {
+    const css = await server.request('/themes/all.css');
+    expect(css.status).toBe(200);
+    expect(css.headers.get('content-type')).toContain('text/css');
+    expect(css.headers.get('cache-control')).toBe('no-cache');
+    expectHardened(css);
+    const text = await css.text();
+    expect(text).toContain('.theme-VT-100');
+    expect(text).toContain('url(fonts/vt323-latin-400-normal.woff2)');
+    const font = await server.request('/themes/fonts/vt323-latin-400-normal.woff2');
+    expect(font.status).toBe(200);
+    expect(font.headers.get('content-type')).toBe('font/woff2');
+    expect(font.headers.get('cache-control')).toBe('public, max-age=86400');
+    expect((await font.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+  });
+
+  it.each(['/themes/fonts/VT323-OFL.txt', '/themes/fonts/nope.woff2', '/themes/fonts/../VT-100.yaml', '/themes/VT-100.css'])(
+    'answers %s, which no Theme in use ships, with a 404',
+    async (path) => {
+      expect((await server.request(path)).status).toBe(404);
+    },
+  );
+
   describe('Dev mode (NODE_ENV=development)', () => {
     const devServer = () => withClient(app, dist, { NODE_ENV: 'development' });
 

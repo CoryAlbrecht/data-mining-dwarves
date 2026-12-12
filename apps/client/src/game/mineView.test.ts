@@ -42,8 +42,9 @@ function fixture(depth = 1): MineDef {
     exit: { kind: depth === 4 ? 'usb' : 'port', x: 1, width: 2, level: 1, size: 240 },
     theme: {
       name: 'Test',
-      style: 'crt',
-      palette: { rock: '#000', rockDark: '#000', accent: '#0f0' },
+      id: 'test',
+      font: ['monospace'],
+      inks: { normal: '#0f0' },
       glyphs: {
         rock: ['▓', '▒', '░'], encrypted: ['╬', '╪'], item: '¤', dwarf: ['☺'],
         wall: { h: '═', v: '║', tl: '╔', tr: '╗', bl: '╚', br: '╝' },

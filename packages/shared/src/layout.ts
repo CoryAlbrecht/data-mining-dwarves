@@ -1,14 +1,12 @@
 import { rockSize } from './digging.ts';
-import { commPortTechAt, type CommPortTechId } from './commPort.ts';
 import { currentConfig, type GameConfig } from './gameConfig.ts';
-import { rollFor } from './rng.ts';
 import { currentEnv, overridesHash, shortHash, tunable, type Env } from './tunables.ts';
 
 /**
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 16;
+export const GENERATOR_VERSION = 17;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -126,14 +124,6 @@ export function portSize(level: number, width: number): number {
 /** Width of the Comm/USB port's stretch of top Wall: 2 on LAN 1, 3 on 2, then 4. */
 export function portWidth(lan: number): number {
   return Math.min(4, 2 + lan);
-}
-
-/**
- * Technology a new Mine's port starts at: one tier further along per LAN. When several share
- * that tier, a roll fixed per LAN picks one by weight.
- */
-export function startTech(lan: number): CommPortTechId {
-  return commPortTechAt(lan, rollFor(`start-tech:${lan}`));
 }
 
 /** Device footprint grows by LAN: 2×2, then 2×3, then 3×3. */

@@ -1,0 +1,52 @@
+# VT-100: a green-phosphor text terminal, the first LAN's look. Its look (scanlines, glow, fonts)
+# is VT-100.css; what each field here means: "Themes" in docs/DESIGN.md.
+name: VT-100
+
+# The font stack, first choice first: the retro face, then DMD Unifont for nearly any other
+# character, then Noto Emoji as a last resort. The page adds `monospace` at the end.
+font: [VT323, DMD Unifont, Noto Emoji]
+
+# Font files this Theme ships, in config/themes/fonts/, each with the licence that lets us
+# redistribute it.
+fonts:
+  - file: vt323-latin-400-normal.woff2
+    licence: OFL-1.1 (VT323-OFL.txt)
+  - file: vt323-latin-ext-400-normal.woff2
+    licence: OFL-1.1 (VT323-OFL.txt)
+  - file: vt323-vietnamese-400-normal.woff2
+    licence: OFL-1.1 (VT323-OFL.txt)
+
+# Named inks. The page sets each as the CSS variable --ink-<name>. A glyph may name one as its
+# ink or its background: `{ ch: "▓", ink: bold }`.
+inks:
+  normal: "#5dff7a"
+  bold: "#b8ffc6"
+
+# Everything here is plain text in the Basic Multilingual Plane: no emoji.
+glyphs:
+  rock: ["▓", "▒", "░"] # untouched → nearly dug out
+  encrypted: ["╬", "┼", "·"]
+  item: "¤"
+  dwarf: ["☺", "☻", "☺", "☼"] # [0] idle; mining cycles through all
+  wall: { h: "═", v: "║", tl: "╔", tr: "╗", bl: "╚", br: "╝" }
+  gapL: "╡"
+  gapR: "╞"
+  portBuried: "▒"
+  portOpen: " "
+  collect: "⇩"
+  spawn: "+"
+  upgrade: "⇧"
+
+# A Mine's name, picked at random for each Mine.
+mineNames:
+  - 'C:\> The Shallow Cache'
+  - Legacy Code Caverns
+  - The BASIC Basement
+
+# The Device ladder each type uses here, and the tiers its Mines draw from (FORMULAS.md §7).
+devices:
+  cpu: { ladder: CPUs, tiers: [0, 0] }
+  dram: { ladder: DRAM, tiers: [0, 3] }
+  storage: { ladder: Storage, tiers: [0, 2] }
+  vram: { ladder: VRAM, tiers: [0, 0], firstMine: 2 }
+  comm: { ladder: CommPorts, tiers: [0, 0] }

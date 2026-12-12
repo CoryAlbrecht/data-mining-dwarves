@@ -8,8 +8,8 @@ import { tunable } from './tunables.ts';
  * more bytes.
  *
  * Each producing kind has a Device ladder of models by tier, read from its ladder file in
- * `config/devices/` (deviceLadders.ts, gameConfig.ts). Which tier a Mine shows is decided per
- * kind in lans.ts (CPUs change only between LANs; RAM and storage creep up Mine by Mine).
+ * `config/devices/` (deviceLadders.ts, gameConfig.ts). Which tier a Mine shows comes from its
+ * LAN's Theme (tierFor, lans.ts).
  */
 export type DeviceKind = ProducingKind | 'forge';
 
@@ -65,7 +65,10 @@ function modelsOf(kind: ProducingKind, ladder: DeviceLadder): DeviceModel[] {
 /** Every model of the ladders in use, fork() first, then each kind's ladder oldest tier first. */
 const modelIndex = perConfig((config: GameConfig) => {
   const byKind = new Map<ProducingKind, DeviceModel[]>(
-    PRODUCING_KINDS.map((kind) => [kind, modelsOf(kind, config.ladders[kind]).sort((a, b) => a.tier - b.tier)]),
+    PRODUCING_KINDS.map((kind) => {
+      const ladder = config.ladders[kind];
+      return [kind, ladder ? modelsOf(kind, ladder).sort((a, b) => a.tier - b.tier) : []];
+    }),
   );
   const models = [FORGE, ...PRODUCING_KINDS.flatMap((k) => byKind.get(k)!)];
   return { models, byId: new Map(models.map((m) => [m.id, m])), byKind };
@@ -82,7 +85,10 @@ export function getDeviceModel(id: string): DeviceModel {
   return m;
 }
 
-/** All models of a kind, oldest tier first (models that share a tier in their file's order). */
+/**
+ * All models of a kind, oldest tier first (models that share a tier in their file's order); none
+ * when no Theme in use has the kind.
+ */
 export function ladder(kind: ProducingKind): readonly DeviceModel[] {
   return modelIndex().byKind.get(kind)!;
 }

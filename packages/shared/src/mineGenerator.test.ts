@@ -13,17 +13,20 @@ import {
   FORK_FOOTPRINT,
   GENERATOR_VERSION,
   getBug,
-  HARDWARE_PACE,
   getDeviceModel,
   LAYOUT,
-  topTier,
   LOOT,
   MAX_BUG_LEVEL,
   MINE_HEIGHT,
   MINE_WIDTH,
   mineChipPool,
-  PART_PACE,
   commPortTechChipsFor,
+  commPortTier,
+  LADDERS_IN_USE,
+  startTech,
+  themeOfLan,
+  lanLength,
+  type LadderInUse,
   portWidth,
   generateMine,
   rockLevelCounts,
@@ -62,6 +65,7 @@ const FINGERPRINTS: Record<number, string> = {
   14: 'eb0c6d04ea83d52b4da9c8aa9d00acdf3392e95d34cab404ef912d2d1abd88d0',
   15: '7ab3e8561df7dfcd08aec1805f2c1b102f6da83073c740a3d0858684900f270b',
   16: '212cae4cf022e5db6495d92157429c0680784f838a437a29c986c3050fca1392',
+  17: '759d4348da7f1dffeda69f84dfff390f07a05f547ef455722577cac4ef5f9399',
 };
 
 /**
@@ -397,50 +401,52 @@ describe('Mine limits (DESIGN.md)', () => {
     for (const depth of [1, 37, 150]) expect(hidden(depth)).toEqual(hidden(depth));
   });
 
-  it('CPU: fixed for a whole LAN. Each new LAN jumps it 2 or 3 models', () => {
-    const top = topTier('cpu');
-    let previous: number | undefined;
+  /** Each sampled Mine's tier of `kind` (undefined where it has none), with its LAN's Theme's use of it. */
+  const tiersOf = (mines: readonly MineDef[], kind: LadderInUse) => {
+    const use = themeOfLan(mines[0]!.lan).devices[kind];
+    const tiers = mines.map((m) => {
+      if (kind === 'comm') return commPortTier(startTech(m.depth));
+      return modelOf(m, kind)?.tier;
+    });
+    return { use, tiers };
+  };
+
+  it.each(LADDERS_IN_USE)("Devices: every %s is on a tier of its LAN's Theme's range", (kind) => {
     for (const mines of BY_LAN) {
-      const tiers = new Set(mines.map((m) => modelOf(m, 'cpu')!.tier));
-      expect(tiers.size).toBe(1);
-      const [tier] = tiers;
-      if (previous !== undefined) {
-        expect(tier).toBeGreaterThanOrEqual(Math.min(top, previous + HARDWARE_PACE.cpuJump.min));
-        expect(tier).toBeLessThanOrEqual(Math.min(top, previous + HARDWARE_PACE.cpuJump.max));
-      }
-      previous = tier;
+      const { use, tiers } = tiersOf(mines, kind);
+      tiers.forEach((tier, index) => {
+        if (!use || index < (use.firstMine ?? 0)) return expect(tier, `${kind}, LAN ${mines[0]!.lan + 1}, Mine ${index + 1}`).toBeUndefined();
+        expect(tier).toBeGreaterThanOrEqual(use.tiers[0]);
+        expect(tier).toBeLessThanOrEqual(use.tiers[1]);
+      });
     }
   });
 
-  /**
-   * Within a LAN, a part's model rises `perLevel` models a Mine: over k Mines it moves within
-   * one model of k · perLevel, until it reaches the top of its ladder.
-   */
-  function expectPartPace(kind: 'dram' | 'vram') {
-    const top = topTier(kind);
-    const { perLevel } = PART_PACE[kind];
+  it.each(LADDERS_IN_USE)('Devices: each %s rises across a LAN, moving at most one tier off the straight line', (kind) => {
     for (const mines of BY_LAN) {
-      const tiers = mines.map((m) => modelOf(m, kind)?.tier);
-      for (let i = 0; i < tiers.length; i++) {
-        for (const k of [1, 2]) {
-          const a = tiers[i], b = tiers[i + k];
-          if (a === undefined || b === undefined) continue;
-          if (b === top) expect(b).toBeGreaterThanOrEqual(a);
-          else expect(Math.abs(b - a - k * perLevel)).toBeLessThan(1);
-        }
+      const { use, tiers } = tiersOf(mines, kind);
+      if (!use) continue;
+      const first = use.firstMine ?? 0;
+      const present = tiers.slice(first) as number[];
+      const [from, to] = use.tiers;
+      // The sample may end partway through its last LAN: the line runs over the whole LAN.
+      const steps = lanLength(mines[0]!.lan) - 1 - first;
+      present.forEach((tier, k) => {
+        const line = steps > 0 ? from + ((to - from) * k) / steps : from;
+        expect(Math.abs(tier - Math.round(line)), `${kind}, LAN ${mines[0]!.lan + 1}, Mine ${first + k + 1}`).toBeLessThanOrEqual(1);
+      });
+      // Rises overall: a whole LAN's second half sits higher, on average, than its first.
+      if (mines.length === lanLength(mines[0]!.lan) && present.length >= 4 && to > from) {
+        const half = Math.floor(present.length / 2);
+        expect(mean(present.slice(-half))).toBeGreaterThan(mean(present.slice(0, half)));
       }
     }
-  }
-
-  it('DRAM: one model bigger every Mine', () => {
-    expectPartPace('dram');
   });
 
-  it('VRAM: first appears in the 3rd Mine, then grows at half a model per Mine', () => {
-    const first = HARDWARE_PACE.vramFirstIndex;
-    for (const mine of MINES.slice(0, first)) expect(modelOf(mine, 'vram')).toBeUndefined();
-    for (const mine of MINES.slice(first)) expect(modelOf(mine, 'vram')).toBeDefined();
-    expectPartPace('vram');
+  it("VRAM: first appears in the VT-100 LAN's 3rd Mine (its Theme's firstMine)", () => {
+    expect(themeOfLan(0).devices.vram?.firstMine).toBe(2);
+    for (const mine of MINES.slice(0, 2)) expect(modelOf(mine, 'vram')).toBeUndefined();
+    for (const mine of MINES.slice(2)) expect(modelOf(mine, 'vram')).toBeDefined();
   });
 });
 
@@ -492,17 +498,5 @@ describe('Mine feel targets (DESIGN.md)', () => {
       const rate = seen[kind] / total;
       expect(Math.abs(rate - share), kind).toBeLessThan(share * 0.25 + 0.01);
     }
-  });
-
-  it('Storage: a bit slower, about 3 models every 4 Mines', () => {
-    const top = topTier('storage');
-    const steps: number[] = [];
-    for (const mines of BY_LAN) {
-      const tiers = mines.map((m) => modelOf(m, 'storage')!.tier);
-      for (let i = 1; i < tiers.length; i++) if (tiers[i]! < top) steps.push(tiers[i]! - tiers[i - 1]!);
-    }
-    // Measured 2.78 models every 4 Mines, over the 23 steps below the top of the ladder.
-    expect(mean(steps) * 4).toBeGreaterThan(2.25);
-    expect(mean(steps) * 4).toBeLessThan(3.75);
   });
 });

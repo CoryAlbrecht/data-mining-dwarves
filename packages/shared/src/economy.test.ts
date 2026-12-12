@@ -49,7 +49,7 @@ describe('a ladder with overrides and shared tiers', () => {
 
   /** Installs the stock config with its CPU ladder's devices replaced by `devices`. */
   const useCpus = (devices: LadderDevice[]) =>
-    installConfig({ ...stock, ladders: { ...stock.ladders, cpu: { ...stock.ladders.cpu, devices } } });
+    installConfig({ ...stock, ladders: { ...stock.ladders, cpu: { ...stock.ladders.cpu!, devices } } });
   const cpu = (id: string, tier: number, more: Partial<LadderDevice> = {}): LadderDevice => ({ id, name: id, pun: 'p', tier, weight: 1, ...more });
 
   it("takes a device's own Level 1 fill rate and Buffer over the ladder's, with the same Level growth", () => {

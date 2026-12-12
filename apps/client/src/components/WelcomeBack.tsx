@@ -1,7 +1,7 @@
 import { awayHeading, awayLines } from '../game/awayLines.ts';
 import { dismissWelcomeBack } from '../state/actions.ts';
 import { levels, welcomeBack } from '../state/world.ts';
-import { themeVars } from './theme.ts';
+import { themeClass, themeVars } from './theme.ts';
 
 /**
  * "You data-mined …": what happened while the player was away. Modal over everything until
@@ -16,7 +16,7 @@ export function WelcomeBack() {
       ref={(el) => {
         if (el && !el.open) el.showModal();
       }}
-      className={`game-dialog welcome-back${theme ? ` theme-${theme.style}` : ''}`}
+      className={`game-dialog welcome-back${theme ? ` ${themeClass(theme)}` : ''}`}
       style={theme ? themeVars(theme) : undefined}
       aria-label="While you were away"
       onCancel={(e) => {

@@ -10,8 +10,9 @@ import {
   envScript,
   installConfig,
   SW_BUILD_VALUES,
+  THEMES_CSS_PATH,
 } from '@dmd/shared';
-import { loadConfig } from '@dmd/shared/node';
+import { loadInstall, themeFile } from '@dmd/shared/node';
 
 // Ports and cache dir can be moved, e.g. to run a second copy beside a developer's own `npm run dev`:
 // CLIENT_PORT (default 5173), API_PORT (where /api is proxied, default 8787), VITE_CACHE_DIR.
@@ -20,8 +21,10 @@ const env = process.env;
 // Tunable overrides (DMD_*, from the env files `npm run dev` loads; see packages/shared/src/tunables.ts).
 // Loading @dmd/shared already threw on a malformed value; an unknown name stops startup here.
 assertKnownOverrides(env);
-// The config files (Device ladders), as the server reads them: an invalid file stops startup here.
-installConfig(loadConfig(env));
+// The config files (LANs, Themes, Device ladders), as the server reads them: an invalid file stops
+// startup here.
+const install = loadInstall(env);
+installConfig(install.config);
 
 /**
  * The client reads its overrides and config files from `/dmd-env.js`, as in production, where the
@@ -33,9 +36,11 @@ const envScriptPlugin: Plugin = {
   name: 'dmd-env-script',
   configureServer(server) {
     server.middlewares.use(ENV_SCRIPT_PATH, serveEnvScript);
+    server.middlewares.use(serveThemeFile);
   },
   configurePreviewServer(server) {
     server.middlewares.use(ENV_SCRIPT_PATH, serveEnvScript);
+    server.middlewares.use(serveThemeFile);
   },
 };
 const script = envScript(env);
@@ -43,6 +48,15 @@ function serveEnvScript(_req: unknown, res: import('node:http').ServerResponse) 
   res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
   res.end(script);
+}
+
+/** The Themes' CSS and fonts (THEMES_CSS_PATH), from the config files read at startup, as the server serves them. */
+function serveThemeFile(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next: () => void) {
+  const file = themeFile(install.themes, new URL(req.url ?? '/', 'http://x').pathname);
+  if (!file) return next();
+  res.setHeader('Content-Type', file.type);
+  res.setHeader('Cache-Control', 'no-cache');
+  res.end(file.body);
 }
 
 /**
@@ -115,7 +129,11 @@ export default defineConfig({
         // Precached so an installed game starts offline. Its revision, like the Mines cache name
         // below, is the no-override value here; the server patches both per its own overrides
         // (serviceWorkerFor, packages/shared/src/envScript.ts), so new overrides are an Update.
-        additionalManifestEntries: [{ url: ENV_SCRIPT_PATH.slice(1), revision: SW_BUILD_VALUES.envScriptRevision }],
+        // The Themes' CSS is generated from the same config files, so it shares the revision.
+        additionalManifestEntries: [
+          { url: ENV_SCRIPT_PATH.slice(1), revision: SW_BUILD_VALUES.envScriptRevision },
+          { url: THEMES_CSS_PATH.slice(1), revision: SW_BUILD_VALUES.envScriptRevision },
+        ],
         runtimeCaching: [
           {
             // Mines are deterministic per depth and identity (generator version + overrides hash,
@@ -126,7 +144,7 @@ export default defineConfig({
             options: { cacheName: SW_BUILD_VALUES.levelsCache, expiration: { maxEntries: 200 } },
           },
           {
-            // Fonts (incl. the Unifont chunks) download on demand; keep whatever was used.
+            // Fonts (incl. the Unifont chunks and the Themes' fonts) download on demand; keep whatever was used.
             urlPattern: ({ url }) => /\.woff2?$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'dmd-fonts', expiration: { maxEntries: 120 } },

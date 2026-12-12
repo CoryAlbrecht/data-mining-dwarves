@@ -169,10 +169,32 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 
 ## Look
 
-- **Themes are skins only** and never change the rules. *Changing (#208): a Theme will also pick
-  its Mines' Device ladders and tiers; its look still changes no rule.*
-- On the green CRT, **everything inside the Mine is phosphor green**, with only brightness varying.
-- **No emoji** for now; any other character in the Basic Multilingual Plane is fine.
+- Each LAN wears a **Theme**: a display era's look (VT-100, then CGA, EGA, VGA…). A Theme's look
+  **never changes a rule**: colour never touches loot or Bugs. A Theme also picks which Device
+  ladders and tiers its Mines draw from (Devices and hardware progression).
+- Themes are data, not code: `config/themes/<id>.yaml` and `<id>.css`, the file name being the
+  Theme's id, with fonts in `config/themes/fonts/`. An Install can override any of them, as it can
+  the Device ladders (ADR 0007). The server refuses to start on a bad Theme file, naming it. A
+  Theme's YAML holds:
+  - `name`, its display name.
+  - `font`, a font stack: the retro face first, then `DMD Unifont` and Noto Emoji as fallbacks.
+    `fonts` lists the font files it ships, each with the licence that lets it be redistributed.
+  - `inks`, named colours: VT-100 has `normal` and `bold`; a 16-colour era names its 16. The page
+    sets each as the CSS variable `--ink-<name>`.
+  - `glyphs`, every character the Mine is drawn with: the rock and encrypted bit-rock wear lists
+    (untouched → nearly dug out), the Item, the dwarf's frames, the Wall pieces, the port's ends
+    and fill, and the collect, spawn and upgrade marks, plus an optional glyph per Bug species
+    (others keep their own). A glyph is bare text, or `{ ch, ink, bg }` naming the inks it is
+    drawn in.
+  - Optional `palettes` (ink maps laid over `inks`) and `mineNames`: each generated Mine picks one
+    of each at random.
+  - `devices`: for each Device type it uses, Comm included, one ladder file and its `tiers`.
+  - `strings`, reserved for UI wording; nothing reads it yet.
+
+  The CSS holds the look only (scanlines, glow, bleed, fonts), scoped under `.theme-<id>`.
+- **VT-100**, the first LAN's Theme, is a green phosphor terminal: **everything inside the Mine is
+  phosphor green**, with only brightness varying. **No emoji**; any other character in the Basic
+  Multilingual Plane is fine. Later LANs wear the `classic` placeholder until the CGA Theme lands.
 - Dwarves **dance** through the Theme's glyph frames while mining. The **selected dwarf blinks**
   like a cursor; it's the only thing in a Mine shown as selected.
 
@@ -306,19 +328,20 @@ replace with its own (fields and checks: [`FORMULAS.md` §7](FORMULAS.md#device-
 A file gives each model its name, pun and tier, and its output and Buffer, from the ladder's base
 doubling per tier unless the model sets its own. Several models may share a tier; a Mine then
 gets one of them, by weight. A model is the same model, with one pool of chips, in every ladder
-that lists it. The Comm Port Technologies are a ladder file too. **Parts advance at different
-rates**, the way real hardware did (`packages/shared/src/lans.ts`):
+that lists it. The Comm Port Technologies are a ladder file too.
 
-- **CPU:** fixed for a whole LAN. Each new LAN jumps it 2 or 3 models, so LAN 2 has
-  an 8080 or a Z80.
-  *Changing (#208): every part, CPU included, will rise through its Theme's tier range Mine by
-  Mine; each Mine is its own computer.*
-- **DRAM:** one model bigger every Mine.
-- **Storage:** a bit slower, about 3 models every 4 Mines.
-- **VRAM:** first appears in the 3rd Mine, then grows at half a model per Mine.
-- **On a new LAN,** DRAM, storage and VRAM restart lower than where the last LAN ended,
-  but not back at the very start. Each part keeps a share of its progress (`PART_PACE`). *Changing (#208):
-  each part will rise through its Theme's tier range instead.*
+**A LAN's Theme picks its hardware.** For each Device type it uses, the Theme names one ladder file
+and a range of its tiers, `tiers: [from, to]`, and optionally `firstMine`, the Mine of the LAN
+from which the type appears (VRAM, in VT-100's third Mine). Each Mine is its own computer, so
+every type, CPU and Comm port included, picks its tier Mine by Mine
+([`FORMULAS.md` §7](FORMULAS.md#7-devices), `packages/shared/src/lans.ts`):
+
+- The tier **rises from `from` toward `to`** across the LAN's Mines, a straight line, then moves
+  a seeded −1, 0 or +1 and is clamped back into the range. So it rises overall, and two Mines in
+  a row may share a tier.
+- Within the tier, a seeded pick by weight chooses the model.
+- For now every Theme in use names the same ladder file for a type: a model is one model, with
+  one output, wherever it appears.
 
 A **Level belongs to a Device in its Mine**, not to its model (ADR 0008). Each Mine is a
 different physical computer, so the 4004 in Mine 2 is not the chip in Mine 1, and two Devices of
@@ -445,9 +468,8 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   time, and passes L2 from Level 5.
 - The player **walks dwarves through** by moving them up into the open port from the top row.
   They arrive just inside the next Mine's Entry, and that cell has to be free.
-- A new LAN's ports **start one technology further along**: LAN 1 starts at 300 bps,
-  LAN 2 at 1200 bps, LAN 3 at 2400 bps, and so on. *Changing (#208): the Theme will
-  pick the Comm Port Technology's tier range.*
+- Each Mine's port **starts at a technology from its LAN's Theme's Comm tiers**, rising across
+  the LAN like every Device type: VT-100's ports are all 300 bps, `classic`'s run 1200–9600 bps.
 - **Duplex chips** let dwarves come back up. With duplex installed, moving a dwarf onto the entry
   cell takes it back up, and it arrives in the top row under the port above. This recovers a low-Level dwarf
   sent by mistake, or brings abandoned dwarves along later.
@@ -490,7 +512,9 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
 - The game is a series of **LANs**, each a run of Mines. Depth numbers keep counting across
   LANs.
 - **LAN length is variable but always a power of two. The exact rule is still to be decided.**
-  The placeholder in `lanLength()` is 4, 8, 16, 32… Mines.
+  For now `config/procedural.yaml` lists the LANs in order, each with its Theme and its number of
+  Mines: VT-100 with 4, then `classic` with 8, 16, 32, 64 and 128. Its last LAN repeats for every
+  LAN after it. Campaigns replace it (#210).
 - The **last Mine of each LAN has a USB port** instead of a Comm port. Once it's dug out
   and a dwarf is standing on it, the player confirms the **sneakernet**:
   - **The old LAN is gone for good:** its Mines, devices and dwarves.
@@ -502,13 +526,9 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   - The new LAN's **Rock curve starts a quarter of the way up** the last LAN's
     first-to-last range (see Mine layout), so its rocks start a little harder than the last
     LAN's first Mine. Its hardware follows the progression rules above.
-- **Looks, per LAN:**
-  1. Green-phosphor CRT with ASCII/Unicode glyphs (built).
-  2. CGA 8-color text mode. Foreground and background colors make bit-rocks harder or easier to
-     mine, or hint at what's inside. **Not built yet:** LAN 2 uses the plain tile look for now.
-  3. … more themes.
-- **Known tuning issue:** on long LANs (16+ Mines) DRAM and storage reach the end of their
-  12-model ladders. The ladders need more models, or the pacing needs to slow down.
+- **Known tuning issue:** every LAN after the first wears `classic`, with the same tier ranges, so
+  each one replays the last one's hardware over more Mines. The other Themes (MDA, CGA, EGA, VGA
+  and on) each bring their own ranges when they land.
 
 ## Currency
 

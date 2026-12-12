@@ -84,38 +84,49 @@ export interface ExitDef {
   size: number;
 }
 
-/** How a level is drawn. Themes are skins only: they never change the rules. */
-export type LevelStyle = 'crt' | 'classic';
+/**
+ * One character a Theme draws with: bare text, or text with a named ink (its colour) and a named
+ * background ink, both from the Theme's inks. Colour changes no rule.
+ */
+export type Glyph = string | { ch: string; ink?: string; bg?: string };
 
-/** Characters a Theme draws with. Everything in the Basic Multilingual Plane, no emoji. */
+/** The text of a Glyph. */
+export const glyphChar = (g: Glyph): string => (typeof g === 'string' ? g : g.ch);
+
+/** Characters a Theme draws with (config/themes/, docs/DESIGN.md "Themes"). */
 export interface LevelGlyphs {
   /** Bit-rock glyphs from untouched to nearly dug out. */
-  rock: string[];
-  encrypted: string[];
-  item: string;
+  rock: Glyph[];
+  encrypted: Glyph[];
+  item: Glyph;
   /** Dwarf frames: [0] is idle; while mining it cycles through all of them. */
-  dwarf: string[];
+  dwarf: Glyph[];
   /** Wall pieces: horizontal, vertical, corners (top-left, top-right, bottom-left, bottom-right). */
-  wall: { h: string; v: string; tl: string; tr: string; bl: string; br: string };
+  wall: { h: Glyph; v: Glyph; tl: Glyph; tr: Glyph; bl: Glyph; br: Glyph };
   /** Ends of a port/Entry stretch of wall, and its fill when buried / open. */
-  gapL: string;
-  gapR: string;
-  portBuried: string;
-  portOpen: string;
+  gapL: Glyph;
+  gapR: Glyph;
+  portBuried: Glyph;
+  portOpen: Glyph;
   /** Device spots: collect, fork()'s spawn, upgrade. */
-  collect: string;
-  spawn: string;
-  upgrade: string;
+  collect: Glyph;
+  spawn: Glyph;
+  upgrade: Glyph;
+  /** A glyph per Bug species id, in place of the Bug's own glyph; absent ones keep their own. */
+  bugs?: Record<string, Glyph>;
 }
 
+/** How one Mine is drawn: its Theme's look, as the generator picked it for this Mine. */
 export interface LevelTheme {
+  /** The Theme's id (its file name): the page styles the Mine with the class `theme-<id>`. */
+  id: string;
+  /** The Mine's name, one of the Theme's mineNames (else the Theme's name). */
   name: string;
-  style: LevelStyle;
+  /** The Theme's font stack, first choice first. */
+  font: string[];
+  /** The Theme's inks, with this Mine's palette over them: name → CSS colour. */
+  inks: Record<string, string>;
   glyphs: LevelGlyphs;
-  /** CSS colors the client applies to the mine for this level. */
-  palette: { rock: string; rockDark: string; accent: string };
-  /** Optional server-hosted art for the level (relative to the API origin). */
-  tilesetUrl?: string;
 }
 
 export interface MineDef {

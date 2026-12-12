@@ -83,7 +83,7 @@ describe('assertKnownOverrides', () => {
         DMD_ROCK_CURVE__FIRST_MEDIAN: '3.25',
         DMD_BUG_SPAWN__PER_MINE: '8',
         DMD_BUG_SPAWN__CHIPS_PER_LEVEL: '1',
-        DMD_PART_PACE__DRAM__PER_LEVEL: '2',
+        DMD_ROCK_CURVE__PER_MINE: '0.5',
         HOME: '/home/dwarf',
       }),
     ).not.toThrow();

@@ -1,17 +1,29 @@
+import { commPortTechAt, type CommPortTechId } from './commPort.ts';
 import { modelAt, type DeviceModel, type ProducingKind } from './devices.ts';
-import { mulberry32, rollFor } from './rng.ts';
+import { currentConfig, PRODUCING_KINDS, type LadderInUse } from './gameConfig.ts';
+import { rollFor } from './rng.ts';
+import type { LanPlan, Theme } from './themes.ts';
 import { tunable } from './tunables.ts';
 
 /**
  * The game is a series of LANs. Each LAN is a run of Mines; the last Mine of a LAN has a USB
  * port instead of a Comm port, and dwarves leave by sneakernet for the next LAN. Depths are
- * numbered globally (LAN 2 starts where LAN 1 ended).
- *
- * TBD: the exact length rule. The design says "variable, but a power of two"; until that's
- * decided this placeholder doubles each time: 4, 8, 16, 32… Mines.
+ * numbered globally (LAN 2 starts where LAN 1 ended). The LANs, their Themes and lengths come from
+ * `config/procedural.yaml` (interim: Campaigns replace it, #210); its last LAN repeats.
  */
+function lanPlan(lan: number): LanPlan {
+  const { lans } = currentConfig();
+  return lans[Math.min(lan, lans.length - 1)]!;
+}
+
+/** Mines in LAN `lan` (0-based). */
 export function lanLength(lan: number): number {
-  return 2 ** (lan + 2);
+  return lanPlan(lan).mines;
+}
+
+/** The Theme of LAN `lan` (0-based). */
+export function themeOfLan(lan: number): Theme {
+  return currentConfig().themes[lanPlan(lan).theme]!;
 }
 
 export interface Place {
@@ -46,65 +58,51 @@ export function firstDepthOfLan(lan: number): number {
   return d;
 }
 
-/** How the CPU and VRAM advance (DRAM, storage and VRAM's own pace: PART_PACE). */
-export const HARDWARE_PACE = tunable('HARDWARE_PACE', {
-  /** Each new LAN jumps the CPU from `min` to `max` tiers, every count equally likely. */
-  cpuJump: { min: 2, max: 3 },
-  /** 0-based index of the first Mine of LAN 1 with VRAM (2: the 3rd Mine). */
-  vramFirstIndex: 2,
-} as const);
-
 /**
- * The CPU is fixed for a whole LAN and jumps HARDWARE_PACE.cpuJump tiers per new LAN
- * (4004 → 8080 or Z80 → …). Deterministic per LAN.
+ * The tier of Device type `kind` in the Mine at `depth`, from its LAN's Theme (FORMULAS.md §7):
+ * across the LAN's Mines (from the type's `firstMine` on) it rises in a straight line from the
+ * Theme's `from` tier to its `to` tier, rounded, then moves a seeded −1, 0 or +1 and is clamped
+ * back into [from, to]. Undefined where the Theme has no such type, or before its `firstMine`.
+ * Deterministic per depth.
  */
-export function cpuTier(lan: number): number {
-  const { min, max } = HARDWARE_PACE.cpuJump;
-  let tier = 0;
-  for (let c = 1; c <= lan; c++) tier += min + Math.floor(mulberry32(c * 7919)() * (max - min + 1));
-  return tier;
-}
-
-/**
- * How fast each non-CPU part advances. Within a LAN the tier rises `perLevel` per Mine.
- * A new LAN restarts the part partway back: it keeps `keep` of the progress the previous
- * LAN made, so it drops lower than where the last LAN ended but never all the way
- * back to the start.
- */
-export const PART_PACE = tunable<Record<Exclude<ProducingKind, 'cpu'>, { perLevel: number; keep: number }>>('PART_PACE', {
-  dram: { perLevel: 1, keep: 0.75 },
-  storage: { perLevel: 0.75, keep: 0.5 },
-  vram: { perLevel: 0.5, keep: 0.5 },
-});
-
-export function partTier(kind: Exclude<ProducingKind, 'cpu'>, lan: number, index: number): number {
-  const { perLevel, keep } = PART_PACE[kind];
-  let start = 0;
-  for (let c = 0; c < lan; c++) start += Math.floor((lanLength(c) - 1) * perLevel * keep);
-  return start + Math.floor(index * perLevel);
+export function tierFor(kind: LadderInUse, depth: number): number | undefined {
+  const { lan, index, length } = placeOf(depth);
+  const use = themeOfLan(lan).devices[kind];
+  if (!use) return undefined;
+  const first = use.firstMine ?? 0;
+  if (index < first) return undefined;
+  const [from, to] = use.tiers;
+  const steps = length - 1 - first;
+  const line = steps > 0 ? from + ((to - from) * (index - first)) / steps : from;
+  const jitter = Math.floor(rollFor(`jitter:${depth}:${kind}`) * 3) - 1;
+  return Math.max(from, Math.min(to, Math.round(line) + jitter));
 }
 
 /**
  * The roll that picks among models sharing a tier (modelAt) for `kind` in the Mine at `depth`:
- * fixed per depth and kind, and drawn apart from the generator's streams, so a ladder with one
- * model per tier generates exactly as before.
+ * fixed per depth and kind, and drawn apart from the generator's streams.
  */
-function tierRoll(depth: number, kind: ProducingKind): number {
+function tierRoll(depth: number, kind: LadderInUse): number {
   return rollFor(`tier:${depth}:${kind}`);
 }
 
 /**
- * Parts advance at different rates, like real hardware did: the CPU is fixed per LAN
- * (see cpuTier); DRAM, storage and VRAM creep up Mine by Mine (see PART_PACE). VRAM first
- * appears on the first LAN's Mine at HARDWARE_PACE.vramFirstIndex, as its first model.
+ * The producing Devices of the Mine at `depth`: for each type its Theme uses there, the model at
+ * its tier (tierFor), picked by weight among the models sharing that tier.
  */
 export function hardwareFor(depth: number): DeviceModel[] {
-  const { lan: c, index: i } = placeOf(depth);
-  const at = (kind: ProducingKind, tier: number) => modelAt(kind, tier, tierRoll(depth, kind));
-  const devices = [at('cpu', cpuTier(c)), at('dram', partTier('dram', c, i)), at('storage', partTier('storage', c, i))];
-  const first = HARDWARE_PACE.vramFirstIndex;
-  if (c > 0 || i >= first) devices.push(at('vram', partTier('vram', c, i) - (c === 0 ? partTier('vram', 0, first) : 0)));
-  return devices;
+  return PRODUCING_KINDS.flatMap((kind: ProducingKind) => {
+    const tier = tierFor(kind, depth);
+    return tier === undefined ? [] : [modelAt(kind, tier, tierRoll(depth, kind))];
+  });
+}
+
+/**
+ * The Comm Port Technology the port of the Mine at `depth` starts at: the one at its tier
+ * (tierFor), picked by weight among the technologies sharing that tier.
+ */
+export function startTech(depth: number): CommPortTechId {
+  return commPortTechAt(tierFor('comm', depth)!, tierRoll(depth, 'comm'));
 }
 
 /** How the Rock curve's median climbs (GLOSSARY.md: Rock curve), and the Encrypted curve's above it. */
@@ -150,4 +148,3 @@ export function encryptedMedian(depth: number): number {
   );
 }
 
-export type { ProducingKind };

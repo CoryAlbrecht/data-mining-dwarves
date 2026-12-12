@@ -1,8 +1,20 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cpuTier, encryptedMedian, firstDepthOfLan, hardwareFor, placeOf, rockMedian } from './lans.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentConfig, installConfig, type GameConfig } from './gameConfig.ts';
+import {
+  encryptedMedian,
+  firstDepthOfLan,
+  hardwareFor,
+  lanLength,
+  placeOf,
+  rockMedian,
+  startTech,
+  themeOfLan,
+  tierFor,
+} from './lans.ts';
+import type { Theme } from './themes.ts';
 
 describe('LANs', () => {
-  it('splits depths into LANs of 4, 8, 16… Mines (placeholder rule)', () => {
+  it('splits depths into the LANs of config/procedural.yaml: 4, 8, 16… Mines', () => {
     expect(placeOf(1)).toMatchObject({ lan: 0, index: 0, last: false });
     expect(placeOf(4)).toMatchObject({ lan: 0, index: 3, last: true });
     expect(placeOf(5)).toMatchObject({ lan: 1, index: 0, firstDepth: 5 });
@@ -10,26 +22,70 @@ describe('LANs', () => {
     expect(firstDepthOfLan(2)).toBe(13);
   });
 
-  it('keeps the CPU fixed within a LAN and jumps 2–3 models between LANs', () => {
-    const cpus = (c: number) => {
-      const first = firstDepthOfLan(c);
-      return new Set(Array.from({ length: 4 }, (_, k) => hardwareFor(first + k)[0]!.id));
-    };
-    expect(cpus(0).size).toBe(1);
-    expect(cpus(1).size).toBe(1);
+  it('repeats the last LAN of config/procedural.yaml for every LAN after it', () => {
+    const { lans } = currentConfig();
+    const last = lans.length - 1;
+    expect(lanLength(last + 1)).toBe(lans[last]!.mines);
+    expect(lanLength(last + 5)).toBe(lans[last]!.mines);
+    expect(themeOfLan(last + 5).id).toBe(lans[last]!.theme);
+  });
+
+  it('gives the first LAN the VT-100 Theme, and the ones after it the classic placeholder', () => {
+    expect(themeOfLan(0).id).toBe('VT-100');
+    expect(themeOfLan(1).id).toBe('classic');
+  });
+
+  it('starts on the 4004 CPU and the first Comm Port Technology, with no VRAM before Mine 3', () => {
     expect(hardwareFor(1)[0]!.name).toBe('4004 CPU');
-    const jump = cpuTier(1) - cpuTier(0);
-    expect(jump === 2 || jump === 3).toBe(true); // 8080 or Z80
+    expect(startTech(1)).toBe('comm:serial-300');
+    expect(hardwareFor(2).some((m) => m.kind === 'vram')).toBe(false);
+    expect(hardwareFor(3).some((m) => m.kind === 'vram')).toBe(true);
+    expect(tierFor('vram', 2)).toBeUndefined();
+  });
+});
+
+describe('tierFor: a Theme picks the tiers its Mines draw from', () => {
+  let stock: GameConfig;
+  beforeEach(() => {
+    stock = currentConfig();
+  });
+  afterEach(() => installConfig(stock));
+
+  /** The stock config with one LAN of `mines` Mines whose Theme draws `kind` from `tiers`. */
+  const oneLan = (mines: number, devices: Partial<Theme['devices']>) => {
+    const theme = { ...stock.themes['VT-100']!, devices: { ...stock.themes['VT-100']!.devices, ...devices } };
+    installConfig({ ...stock, themes: { 'VT-100': theme }, lans: [{ theme: 'VT-100', mines }] });
+  };
+
+  it('rises from the first tier toward the last across a LAN, within ±1, clamped to the range', () => {
+    oneLan(9, { dram: { ladder: 'DRAM', tiers: [2, 10] } });
+    // The straight line from 2 to 10 over 9 Mines is one tier a Mine.
+    for (let index = 0; index < 9; index++) {
+      const tier = tierFor('dram', 1 + index)!;
+      expect(Math.abs(tier - (2 + index)), `Mine ${index + 1}`).toBeLessThanOrEqual(1);
+      expect(tier).toBeGreaterThanOrEqual(2);
+      expect(tier).toBeLessThanOrEqual(10);
+    }
   });
 
-  it('grows RAM every level, and drops storage back (but not to the start) on a new LAN', () => {
-    const dram = (d: number) => hardwareFor(d).find((m) => m.kind === 'dram')!.tier;
-    const disk = (d: number) => hardwareFor(d).find((m) => m.kind === 'storage')!.tier;
-    expect(dram(2)).toBe(dram(1) + 1);
-    expect(disk(4)).toBeGreaterThan(disk(5)); // last level of LAN 1 vs first of LAN 2
-    expect(disk(5)).toBeGreaterThan(disk(1));
+  it('holds a type with one tier on it, and keeps a type out before its firstMine', () => {
+    oneLan(6, { cpu: { ladder: 'CPUs', tiers: [4, 4] }, vram: { ladder: 'VRAM', tiers: [0, 3], firstMine: 3 } });
+    expect([1, 2, 3, 4, 5, 6].map((d) => tierFor('cpu', d))).toEqual([4, 4, 4, 4, 4, 4]);
+    expect([1, 2, 3].map((d) => tierFor('vram', d))).toEqual([undefined, undefined, undefined]);
+    // From its first Mine on, VRAM's line runs 0 → 3 over the LAN's last three Mines.
+    expect(tierFor('vram', 4)!).toBeLessThanOrEqual(1);
+    expect(tierFor('vram', 6)!).toBeGreaterThanOrEqual(2);
   });
 
+  it('leaves out a producing type the Theme does not name', () => {
+    const { vram: _, ...devices } = stock.themes['VT-100']!.devices;
+    const theme = { ...stock.themes['VT-100']!, devices };
+    installConfig({ ...stock, themes: { 'VT-100': theme }, lans: [{ theme: 'VT-100', mines: 4 }] });
+    expect(hardwareFor(4).map((m) => m.kind)).toEqual(['cpu', 'dram', 'storage']);
+  });
+});
+
+describe('Rock curve', () => {
   it('raises the Rock curve median a quarter Level every Mine', () => {
     expect([1, 2, 3, 4].map(rockMedian)).toEqual([3, 3.25, 3.5, 3.75]);
   });

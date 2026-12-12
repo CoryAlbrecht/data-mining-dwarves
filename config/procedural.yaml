@@ -1,0 +1,10 @@
+# The LANs of the procedural game, in order: each one's Theme (a file in config/themes/, by its
+# name without .yaml) and how many Mines it has. The last entry repeats for every LAN after it.
+# Interim: Campaigns replace this file (#210).
+lans:
+  - { theme: VT-100, mines: 4 }
+  - { theme: classic, mines: 8 }
+  - { theme: classic, mines: 16 }
+  - { theme: classic, mines: 32 }
+  - { theme: classic, mines: 64 }
+  - { theme: classic, mines: 128 }

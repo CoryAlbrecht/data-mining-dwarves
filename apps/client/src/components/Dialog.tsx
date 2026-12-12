@@ -1,5 +1,6 @@
 import {
   bufferCap,
+  bugGlyph,
   chipName,
   chipsToUpgrade,
   CRON_CHIP,
@@ -9,6 +10,7 @@ import {
   FORGE_ID,
   getBug,
   getDeviceModel,
+  glyphChar,
   isRevealedBug,
   commPortBandwidthOf,
   commPortCapacityOf,
@@ -39,7 +41,7 @@ import {
   dialogSubject,
   type LevelState,
 } from '../state/world.ts';
-import { themeVars } from './theme.ts';
+import { inkStyle, themeClass, themeVars } from './theme.ts';
 
 function ChipButton({ chip, need, onClick, label }: { chip: string; need: number; onClick: () => void; label: string }) {
   const have = inventory.value[chip] ?? 0;
@@ -161,10 +163,11 @@ function BugDetails({ lvl, cell }: { lvl: LevelState; cell: number }) {
   const b = lvl.blocks.value[cell];
   if (!isRevealedBug(b)) return null;
   const bug = getBug(b.species);
+  const glyph = bugGlyph(lvl.def.theme, b.species);
   return (
     <>
       <h3>
-        <span className="bug-glyph">{bug.glyph}</span> {bug.name} · L{b.level}
+        <span className="bug-glyph" style={inkStyle(glyph)}>{glyphChar(glyph)}</span> {bug.name} · L{b.level}
       </h3>
       <p className="muted">{bug.description}</p>
     </>
@@ -198,7 +201,7 @@ export function GameDialog() {
       ref={(el) => {
         if (el && !el.open) el.showModal();
       }}
-      className={`game-dialog theme-${theme.style}`}
+      className={`game-dialog ${themeClass(theme)}`}
       style={themeVars(theme)}
       aria-label={DIALOG_LABELS[subject.kind]}
       onCancel={(e) => {

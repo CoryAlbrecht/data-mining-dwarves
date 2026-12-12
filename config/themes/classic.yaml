@@ -1,0 +1,43 @@
+# classic: the placeholder look of every LAN after the first, until the CGA Theme lands. Its
+# look is classic.css; what each field here means: "Themes" in docs/DESIGN.md.
+name: Classic
+
+# The page's own monospace stack. The page adds `monospace` at the end.
+font: [ui-monospace, SF Mono, Cascadia Code, Menlo, Consolas]
+
+# The default inks. Each Mine takes one of the palettes below over them.
+inks:
+  rock: "#5a6f80"
+  rock-dark: "#36444f"
+  accent: "#7fd8ff"
+
+palettes:
+  - { rock: "#5a6f80", rock-dark: "#36444f", accent: "#7fd8ff" }
+  - { rock: "#8a5a4a", rock-dark: "#57372d", accent: "#ff9d6b" }
+  - { rock: "#4b4566", rock-dark: "#2c2840", accent: "#c58bff" }
+
+glyphs:
+  rock: ["█", "▓", "▒"]
+  encrypted: ["◘", "◙", "○"]
+  item: "♦"
+  dwarf: ["☺", "☻", "☺", "☼"]
+  wall: { h: "═", v: "║", tl: "╔", tr: "╗", bl: "╚", br: "╝" }
+  gapL: "╡"
+  gapR: "╞"
+  portBuried: "▒"
+  portOpen: " "
+  collect: "⇩"
+  spawn: "+"
+  upgrade: "⇧"
+
+mineNames:
+  - The Data Lake (Frozen)
+  - Spaghetti Strata
+  - The Deep Web
+
+devices:
+  cpu: { ladder: CPUs, tiers: [2, 7] }
+  dram: { ladder: DRAM, tiers: [2, 9] }
+  storage: { ladder: Storage, tiers: [1, 7] }
+  vram: { ladder: VRAM, tiers: [0, 4] }
+  comm: { ladder: CommPorts, tiers: [1, 3] }

@@ -281,7 +281,7 @@ export function makeLevelState(def: MineDef, saved?: MineProgress): LevelState {
     buffers: signal(fits(saved?.buffers, nd) ? saved.buffers : Array<number>(nd).fill(0)),
     automated: signal(saved?.automated ?? []),
     deviceLevels: signal(fits(saved?.deviceLevels, nd) ? saved.deviceLevels : def.devices.map(startLevel)),
-    port: signal(saved?.port ?? { tech: startTech(def.lan), level: 1, duplex: false, passed: 0 }),
+    port: signal(saved?.port ?? { tech: startTech(def.depth), level: 1, duplex: false, passed: 0 }),
     exposed,
   };
 }

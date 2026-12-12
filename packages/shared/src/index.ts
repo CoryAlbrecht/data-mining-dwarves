@@ -5,6 +5,7 @@ export * from './types.ts';
 export * from './chips.ts';
 export * from './devices.ts';
 export * from './deviceLadders.ts';
+export * from './themes.ts';
 export * from './gameConfig.ts';
 export * from './digging.ts';
 export * from './bugs.ts';

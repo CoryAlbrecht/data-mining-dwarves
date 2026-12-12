@@ -1,5 +1,5 @@
 import { computed, type ReadonlySignal } from '@preact/signals-react';
-import { bufferCap, getBug, getDeviceModel, portLevelColumn, secondsToDig, type Block } from '@dmd/shared';
+import { bufferCap, bugGlyph, getBug, getDeviceModel, portLevelColumn, secondsToDig, type Block, type Glyph } from '@dmd/shared';
 import {
   bytes, deviceLevel, drainKey, drains, dwarves, dwarvesBought, EXIT, fillFraction, floaters,
   type Dwarf, type Floater, type FloaterCell, type LevelState,
@@ -77,7 +77,8 @@ function same(a: unknown, b: unknown): boolean {
  * a DeviceView and the port's BarView for what spans a whole Device or the whole port.
  */
 export interface CellView {
-  glyph: string;
+  /** The Theme's glyph, or plain text (a Device label). */
+  glyph: Glyph;
   /** Small number or mark in the bottom-right corner, if any. */
   tiny: string | number | null;
   /** Hover text; '' for none. */
@@ -126,7 +127,7 @@ export interface BarView extends Footprint {
 }
 
 /** Pick a wear glyph: untouched → nearly dug out. */
-function worn(glyphs: readonly string[], remaining: number, size: number): string {
+function worn(glyphs: readonly Glyph[], remaining: number, size: number): Glyph {
   const used = 1 - remaining / size;
   return glyphs[Math.min(glyphs.length - 1, Math.floor(used * glyphs.length))]!;
 }
@@ -180,7 +181,7 @@ function cellView(lvl: LevelState, i: number): CellView {
     case 'bug': {
       if (!b.revealed) break;
       const bug = getBug(b.species);
-      v.glyph = bug.glyph;
+      v.glyph = bugGlyph(lvl.def.theme, b.species);
       v.tiny = b.level;
       v.title = `${bug.name}, Level ${b.level}: tap for details`;
       v.bug = true;

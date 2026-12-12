@@ -17,6 +17,19 @@ import { type Env, overridesIn } from './tunables.ts';
 export const ENV_SCRIPT_PATH = '/dmd-env.js';
 
 /**
+ * Where the page loads the CSS of the Themes in use from, one after another (config/themes/,
+ * docs/adr/0007-themes-ladders-and-campaigns-are-install-config.md). Generated like `/dmd-env.js`,
+ * and precached under the same revision, which follows the config hash.
+ */
+export const THEMES_CSS_PATH = '/themes/all.css';
+
+/**
+ * Where the page loads the Themes' font files from: `<path><file>`. A Theme's CSS names a font as
+ * `url(fonts/<file>)`, which resolves here from THEMES_CSS_PATH.
+ */
+export const THEME_FONTS_PATH = '/themes/fonts/';
+
+/**
  * The body of `/dmd-env.js` for `env` and `config`: the env's `DMD_*` overrides and whether it is
  * Dev mode, nothing else of the env, and the config files in use.
  */

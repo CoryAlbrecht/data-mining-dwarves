@@ -18,6 +18,8 @@ COPY scripts scripts
 COPY config/.env config/
 COPY config/presets config/presets
 COPY config/devices config/devices
+COPY config/themes config/themes
+COPY config/procedural.yaml config/
 COPY packages/shared/tsconfig.json packages/shared/tsconfig.test.json packages/shared/
 COPY packages/shared/src packages/shared/src
 COPY apps/server/tsconfig.json apps/server/
@@ -48,6 +50,8 @@ COPY --from=build /app/apps/client/dist apps/client/dist
 COPY config/.env config/.env
 # The stock config files (Device ladders); an Install adds or replaces files in /config/devices.
 COPY config/devices config/devices
+COPY config/themes config/themes
+COPY config/procedural.yaml config/
 COPY docker/entrypoint.sh docker/healthcheck.sh docker/env-files.sh docker/
 
 # The image's defaults, lowest priority of every env file.
