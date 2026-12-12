@@ -138,7 +138,7 @@ describe('bit-rock loot', () => {
   const chipLoot = (lvl: MineDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
 
-  it('holds about 13 chips per producing Device in each Mine of the first two LANs, Bugs included', async () => {
+  it('holds about 19 chips per producing Device in each Mine of the first two LANs, Bugs included', async () => {
     let chips = 0;
     let devices = 0;
     for (let depth = 1; depth <= 12; depth++) {
@@ -148,8 +148,8 @@ describe('bit-rock loot', () => {
       chips += [...chipLoot(lvl), ...bugLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
       devices += producing.size;
     }
-    expect(chips / devices).toBeGreaterThanOrEqual(11);
-    expect(chips / devices).toBeLessThanOrEqual(15);
+    expect(chips / devices).toBeGreaterThanOrEqual(16);
+    expect(chips / devices).toBeLessThanOrEqual(22);
   });
 
   it('hides 2 to 4 fork() chips in each Mine, one per ordinary bit-rock', async () => {
@@ -186,13 +186,12 @@ describe('encrypted bit-rocks', () => {
     }
   });
 
-  it('fills each with 2 to 6 local chips and 1.5 times the bytes of a bytes rock of its Level', async () => {
+  it('fills each with level + chipsAboveLevel local chips and 1.5 times the bytes of a bytes rock of its Level', async () => {
     const lvl = await mine(1);
     for (const b of lvl.blocks) {
       if (b.kind !== 'rock' || !b.encrypted) continue;
       if (b.loot.kind !== 'chip') throw new Error('an encrypted bit-rock holds chips');
-      expect(b.loot.count).toBeGreaterThanOrEqual(2);
-      expect(b.loot.count).toBeLessThanOrEqual(6);
+      expect(b.loot.count).toBe(b.level + LOOT.encrypted.chipsAboveLevel);
       expect(localChip(lvl, b.loot.chip)).toBe(true);
       expect(b.loot.bytes).toBe(encryptedBytes(b.level, 1));
     }

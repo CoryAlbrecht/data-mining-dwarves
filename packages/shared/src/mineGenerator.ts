@@ -291,7 +291,7 @@ export function generateMine(depth: number): MineDef {
     const level = encLevels[k]!;
     const size = rockSize(level);
     const chip = pickWith(encRand, localChips);
-    const loot: Loot = { kind: 'chip', chip, count: encryptedChipCount(level, encMedian), bytes: encryptedBytes(level, depth) };
+    const loot: Loot = { kind: 'chip', chip, count: encryptedChipCount(level), bytes: encryptedBytes(level, depth) };
     blocks[cell] = { kind: 'rock', level, size, remaining: size, encrypted: true, loot };
   });
 

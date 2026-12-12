@@ -651,26 +651,25 @@ fork(), duplex, cron  = always 1 in an ordinary bit-rock
 ### Encrypted bit-rocks
 
 ```
-LOOT.encrypted.perMine     = 8 in every Mine (max (MINE_HEIGHT − clearBottom) · maxPerRow = 40)
-LOOT.encrypted.maxPerRow   = 4 max encrypted bit-rocks per row
-LOOT.encrypted.clearBottom = 2 bottom rows kept clear of encrypted bit-rocks
-Levels                     = rockLevelCounts(perMine, m), hardest first  m = encryptedMedian(depth), §4
-Size                       = rockSize(Level), as for any bit-rock
-placement                  = top-down across rows 0..9, hardest in topmost rows (§4 "Placement")
-encryptedChipCount(r, m) = stepAcross(clamp(r − (round(m) − 3), 0, 6), 6, 2, 6)
-                         = 2 … 6 chips across the curve's span round(m) − 3 … round(m) + 3,
-                           clamped outside it                                (table below)
-encryptedBytes(r, depth) = round(1.5 · 120 · 1.5^(r−1) · 1.1^(depth−1))   1.5 × byteLoot at
-                           the encrypted rock's own Level r, rounded once
+LOOT.encrypted.perMine         = 8 in every Mine (max (MINE_HEIGHT − clearBottom) · maxPerRow = 40)
+LOOT.encrypted.maxPerRow       = 4 max encrypted bit-rocks per row
+LOOT.encrypted.clearBottom     = 2 bottom rows kept clear of encrypted bit-rocks
+LOOT.encrypted.chipsAboveLevel = 3 chips added to the rock's Level
+Levels                         = rockLevelCounts(perMine, m), hardest first  m = encryptedMedian(depth), §4
+Size                           = rockSize(Level), as for any bit-rock
+placement                      = top-down across rows 0..9, hardest in topmost rows (§4 "Placement")
+encryptedChipCount(r)          = r + LOOT.encrypted.chipsAboveLevel = r + 3   (table below)
+encryptedBytes(r, depth)       = round(1.5 · 120 · 1.5^(r−1) · 1.1^(depth−1))   1.5 × byteLoot at
+                                 the encrypted rock's own Level r, rounded once
 ```
 
 Levels, cells and chip picks all come from the encrypted stream, `mulberry32(encryptedSeed(seed))`
 (§5).
 
 <!-- encrypted-chips -->
-| Level − round(median) | −3 | −2 | −1 | 0 | +1 | +2 | +3 |
+| Rock Level | 1 | 3 | 5 | 7 | 10 | 15 | 20 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Chips | 2 | 3 | 3 | 4 | 5 | 5 | 6 |
+| Chips | 4 | 6 | 8 | 10 | 13 | 18 | 23 |
 
 The Encrypted curve sits a Level above the Rock curve and climbs faster, so the top encrypted
 bit-rocks can be harder than the port. An encrypted bit-rock holds its chips and its bytes

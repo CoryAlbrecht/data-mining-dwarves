@@ -67,6 +67,7 @@ const FINGERPRINTS: Record<number, string> = {
   16: '212cae4cf022e5db6495d92157429c0680784f838a437a29c986c3050fca1392',
   17: '759d4348da7f1dffeda69f84dfff390f07a05f547ef455722577cac4ef5f9399',
   18: 'df799f0af52be29ad9590018d1446d678c34f840a6a4b2377df5a71a97bacef8',
+  19: '45415f6e6ed9bffc26eafb2bb89256ae134c68c01aeea8e5905da09baba7e050',
 };
 
 /**
@@ -265,6 +266,17 @@ describe('generateMine under encrypted bit-rock overrides', () => {
     expect(tuned.shared.LOOT.encrypted.maxPerRow).toBe(2);
     expect(tuned.shared.LOOT.encrypted.clearBottom).toBe(3);
   });
+
+  it('exposes chipsAboveLevel (3) on LOOT.encrypted and honours DMD_LOOT__ENCRYPTED__CHIPS_ABOVE_LEVEL', async () => {
+    expect(LOOT.encrypted.chipsAboveLevel).toBe(3);
+    const tuned = await serverStart({ DMD_LOOT__ENCRYPTED__CHIPS_ABOVE_LEVEL: '5' });
+    expect(tuned.shared.LOOT.encrypted.chipsAboveLevel).toBe(5);
+    const mine = tuned.shared.generateMine(1);
+    for (const { rock } of encryptedOf(mine)) {
+      expect(rock.loot.kind).toBe('chip');
+      if (rock.loot.kind === 'chip') expect(rock.loot.count).toBe(rock.level + 5);
+    }
+  });
 });
 
 
@@ -405,17 +417,14 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it('Encrypted bit-rocks: each holds 2 to 6 chips (more for a harder one)', () => {
-    const e = LOOT.encrypted;
+  it('Encrypted bit-rocks: each holds level + chipsAboveLevel (3) chips', () => {
     for (const mine of MINES) {
-      const median = encryptedMedian(mine.depth);
       const encrypted = encryptedOf(mine).map(({ rock }) => rock);
       for (const rock of encrypted) {
         expect(rock.loot.kind).toBe('chip');
         if (rock.loot.kind !== 'chip') continue;
-        expect(rock.loot.count).toBe(encryptedChipCount(rock.level, median));
-        expect(rock.loot.count).toBeGreaterThanOrEqual(e.chipsMin);
-        expect(rock.loot.count).toBeLessThanOrEqual(e.chipsMax);
+        expect(rock.loot.count).toBe(rock.level + LOOT.encrypted.chipsAboveLevel);
+        expect(rock.loot.count).toBe(encryptedChipCount(rock.level));
       }
       const count = (r: RockBlock) => (r.loot.kind === 'chip' ? r.loot.count : 0);
       for (const a of encrypted) for (const b of encrypted) if (a.level > b.level) expect(count(a)).toBeGreaterThanOrEqual(count(b));
@@ -514,21 +523,21 @@ describe('Mine limits (DESIGN.md)', () => {
  * comment gives the value measured over depths 1–200. Retuning a default on purpose moves the band.
  */
 describe('Mine feel targets (DESIGN.md)', () => {
-  it('fork() chips: a Mine holds about 9 of them on average', () => {
+  it('fork() chips: a Mine holds about 22 of them on average', () => {
     const avg = mean(MINES.map((m) => countChips(m, (chip) => chip === FORGE_ID).all));
-    // Measured 8.69, counting ordinary and encrypted bit-rocks and Bugs.
-    expect(avg).toBeGreaterThan(6);
-    expect(avg).toBeLessThan(11);
+    // Measured 21.61, counting ordinary and encrypted bit-rocks and Bugs.
+    expect(avg).toBeGreaterThan(18);
+    expect(avg).toBeLessThan(25);
   });
 
-  it('With the encrypted bit-rocks and Bugs below, the first two LANs hold about 13 chips per producing Device per Mine', () => {
+  it('With the encrypted bit-rocks and Bugs below, the first two LANs hold about 19 chips per producing Device per Mine', () => {
     const perDevice = MINES.filter((m) => m.lan < 2).map((m) => {
       const producing = producingModels(m);
       return countChips(m, (chip) => producing.has(chip)).all / producing.size;
     });
-    // Measured 12.87 over depths 1–12.
-    expect(mean(perDevice)).toBeGreaterThan(10);
-    expect(mean(perDevice)).toBeLessThan(16);
+    // Measured 19.05 over depths 1–12.
+    expect(mean(perDevice)).toBeGreaterThan(16);
+    expect(mean(perDevice)).toBeLessThan(22);
   });
 
   it('Loot odds for ordinary bit-rocks follow LOOT.share', () => {

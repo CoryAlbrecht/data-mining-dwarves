@@ -22,7 +22,6 @@ import {
   dwarfPrice,
   ECONOMY,
   FLOATER,
-  BELL_HALF,
   encryptedChipCount,
   firstDepthOfLan,
   bugChipCount,
@@ -310,13 +309,12 @@ export function tables(): Table[] {
       ['Ordinary stack', ([a]) => `${chipCount(a, 1)} (${pct(LOOT.bonusChance)}: ${chipCount(a, 0)})`],
     ]),
   );
-  // Steps across the Encrypted curve's span, Level − round(median), at a median whose span stays above Level 1.
-  const spanMedian = BELL_HALF + 1;
-  const encSteps = range(-BELL_HALF, BELL_HALF);
+  // Encrypted bit-rock chips at representative Levels (level + chipsAboveLevel).
+  const encLevels = [1, 3, 5, 7, 10, 15, 20];
   add(
     'encrypted-chips',
-    wide('Level − round(median)', encSteps, (k) => (k > 0 ? `+${k}` : k === 0 ? '0' : `−${-k}`), [
-      ['Chips', (k) => encryptedChipCount(spanMedian + k, spanMedian)],
+    wide('Rock Level', encLevels, (l) => `${l}`, [
+      ['Chips', (l) => encryptedChipCount(l)],
     ]),
   );
 
