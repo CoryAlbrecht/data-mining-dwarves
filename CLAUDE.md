@@ -20,6 +20,25 @@ Puns are encouraged everywhere: chip names, Bugs, level themes, UI copy.
 
 ## Agent skills
 
+### Planning & Execution Standards (Orchestrator Mode)
+
+When operating in a planning phase or generating `implementation_plan.md`:
+
+- **Assume a literal, low-reasoning executor:** Write self-contained, zero-ambiguity specifications. Do not leave design choices, error-handling semantics, or file locations to the executor's discretion.
+- **Specify exact targets:** List every file to create or modify with exact paths, target function/class names, and line ranges or surrounding context anchors.
+- **Define interfaces and types upfront:** Include exact function signatures, parameter types, return shapes, and schema definitions in the plan before implementation begins.
+- **Enumerate edge cases explicitly:** State how null/empty inputs, error conditions, and boundary cases must behave rather than saying "handle edge cases appropriately."
+- **Provide atomic, ordered steps:** Break changes into small, sequential steps where each step ends with a single concrete verification command (e.g., `pytest tests/test_foo.py -k test_bar`).
+- **Pre-verify assumptions:** Read referenced files and existing tests during the planning pass so the executor never has to guess imports, helper names, or project conventions.
+
+### Complexity & Escalation Guardrails
+
+Before handing off a plan to execution, evaluate whether the task requires multi-step root-cause deduction, subtle concurrency/state debugging, or cross-module architectural refactoring:
+
+- If the task is a **high-ambiguity investigation** (e.g., diagnosing an intermittent bug with unknown root cause) or requires **deep adversarial code review**, state at the top of your response/plan:
+  `[RECOMMENDATION: Switch executor to Hydrogen Medium or run Neon Medium directly — high reasoning required during execution.]`
+  and pause for confirmation before starting an execution loop that is likely to fail verification repeatedly.
+
 ### Workflow
 
 Every change to tracked files goes worktree → branch → PR, reviewed and merged by a different
