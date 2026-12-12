@@ -6,7 +6,7 @@ import { currentEnv, overridesHash, shortHash, tunable, type Env } from './tunab
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 17;
+export const GENERATOR_VERSION = 18;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';

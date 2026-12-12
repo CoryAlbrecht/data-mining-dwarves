@@ -148,34 +148,56 @@ function shuffleWith<T>(rand: () => number, xs: T[]): T[] {
 }
 
 /**
- * Cells for `count` encrypted bit-rocks, hardest first, in a grid where a free cell is `null`
- * (not a hole or part of a Device). Rock k aims at row k from the top and takes a random free
- * cell there; if its row has none it takes one in the next row down that has one, so that row
- * can hold two. As a last resort it takes a random hole in its own row (or, should that row have
- * none left, in the next row down that has one: the bottom row is all holes).
+ * Cells for `count` encrypted bit-rocks, ordered topmost-row first, in a grid where a free cell is
+ * `null` (not a hole or part of a Device). Rocks are distributed evenly top-down across rows
+ * `0 .. H - clearBottom - 1`: one per row from row 0 down on the first pass, then subsequent
+ * passes from row 0 down up to `maxPerRow` per row. If a target row has reached `maxPerRow` or
+ * has no free cell, placement spills down to the next eligible row (wrapping within eligible rows
+ * before falling back to holes in eligible rows as a last resort).
  */
-function placeEncrypted(blocks: readonly (Block | null)[], count: number, rand: () => number): number[] {
+function placeEncrypted(
+  blocks: readonly (Block | null)[],
+  count: number,
+  rand: () => number,
+  maxPerRow: number = LOOT.encrypted.maxPerRow,
+  clearBottom: number = LOOT.encrypted.clearBottom,
+): number[] {
+  const eligibleRows = Math.max(0, H - clearBottom);
+  const maxAllowed = eligibleRows * Math.max(0, maxPerRow);
+  if (count > maxAllowed) {
+    throw new Error(
+      `Too many encrypted bit-rocks (${count}): at most ${maxAllowed} fit in ${eligibleRows} eligible rows at ${maxPerRow} per row (check LOOT.encrypted)`,
+    );
+  }
   const taken = new Set<number>();
+  const rowCounts = new Array<number>(eligibleRows).fill(0);
   const row = (y: number) => Array.from({ length: W }, (_, x) => idx(x, y)).filter((i) => !taken.has(i));
-  const firstRowWith = (from: number, ok: (i: number) => boolean) => {
-    for (let y = from; y < H; y++) {
+  const firstRowFrom = (from: number, ok: (i: number) => boolean) => {
+    for (let offset = 0; offset < eligibleRows; offset++) {
+      const y = (from + offset) % eligibleRows;
+      if (rowCounts[y]! >= maxPerRow) continue;
       const cells = row(y).filter(ok);
-      if (cells.length) return cells;
+      if (cells.length) return { y, cells };
     }
-    return [];
+    return undefined;
   };
   const cells: number[] = [];
   for (let k = 0; k < count; k++) {
-    let choices = firstRowWith(k, (i) => blocks[i] === null);
-    if (!choices.length) choices = firstRowWith(k, (i) => blocks[i]?.kind === 'empty');
-    if (!choices.length) {
-      throw new Error(`No cell for encrypted bit-rock ${k + 1} of ${count}: a Mine has only ${H} rows (check LOOT.encrypted.perMine)`);
+    const targetRow = k % eligibleRows;
+    const hit =
+      firstRowFrom(targetRow, (i) => blocks[i] === null) ??
+      firstRowFrom(targetRow, (i) => blocks[i]?.kind === 'empty');
+    if (!hit) {
+      throw new Error(
+        `No eligible cell left for encrypted bit-rock ${k + 1} of ${count} in rows 0..${eligibleRows - 1} (check LOOT.encrypted)`,
+      );
     }
-    const cell = pickWith(rand, choices);
+    const cell = pickWith(rand, hit.cells);
     taken.add(cell);
+    rowCounts[hit.y]!++;
     cells.push(cell);
   }
-  return cells;
+  return cells.sort((a, b) => Math.floor(a / W) - Math.floor(b / W));
 }
 
 /**

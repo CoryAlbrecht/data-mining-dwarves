@@ -86,11 +86,12 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   one extra. In an ordinary bit-rock, fork(), duplex and cron chips come one at a time. With the
   encrypted bit-rocks and Bugs below, the first two LANs hold about 13 chips per
   producing Device per Mine.
-- **Encrypted bit-rocks** (the treasure chests): **8 in every Mine**, with Levels from the
-  **Encrypted curve**: the Rock curve's bell around its own median, which starts a Level above the
-  Rock curve's and climbs a little faster (0.35 a Mine). They sit one per row down from the top,
-  the hardest in the top row, each in a random column of its row, and never swap. A row with no
-  room (all holes and Devices) passes its rock to the next row down, which then holds two. Each
+- **Encrypted bit-rocks** (the treasure chests): **8 in every Mine** by default (tunable up to 40),
+  with Levels from the **Encrypted curve**: the Rock curve's bell around its own median, which
+  starts a Level above the Rock curve's and climbs a little faster (0.35 a Mine). They are
+  distributed top-down across the top 10 rows (keeping the bottom 2 rows clear), up to 4 per row,
+  the hardest in the topmost rows, each in a random column of its row, and never swap. A row with
+  no room or at the per-row cap spills down to the next eligible row. Each
   holds 2 to 6 chips (more for a harder one), stepping up across its curve's 7 Levels, usually for
   this Mine's Devices, and 1.5 times the bytes of a bytes rock of its own Level as well.
 - **Rocks show only a tiny Level number**, and what's inside is a surprise. The glyph wears down

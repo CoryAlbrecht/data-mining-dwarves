@@ -392,17 +392,12 @@ Example spreads for a Mine of 60 rocks (Level: count):
 
 ### Placement
 
-Encrypted bit-rocks go first, hardest first, from their own random stream (§5):
+Encrypted bit-rocks go first, from their own random stream (§5), across the eligible rows `0 .. MINE_HEIGHT − LOOT.encrypted.clearBottom − 1` (rows `0..9` by default, keeping the bottom 2 rows clear), with at most `LOOT.encrypted.maxPerRow = 4` per row:
 
-1. Encrypted rock *k* (0 = the hardest) aims at row *k* from the top, and takes a random **free**
-   cell in it: not a hole, not part of a Device and not already an encrypted rock.
-2. If its row has no free cell, it takes one in the next row down that has one. That row then
-   holds two, still hardest higher.
-3. Last resort: if no row from its own down has a free cell, it takes a random hole in its own
-   row, or, if its row has no hole left, a hole in the next row down that has one. The bottom row
-   is all holes, so it never counts as having a free cell. If no row from its own down has a hole
-   either (more encrypted rocks than `MINE_HEIGHT` allows), generation fails with an error.
-4. Encrypted rocks are not jittered.
+1. Rocks are distributed evenly top-down across eligible rows: rock *k* aims at row `k mod eligibleRows` (one per row from row 0 down on the first pass, then subsequent passes from row 0 down), and takes a random **free** cell in it: not a hole, not part of a Device and not already an encrypted rock.
+2. If its row has reached `maxPerRow` or has no free cell, it spills down to the next eligible row (within `0 .. eligibleRows − 1`) that has room and a free cell, wrapping within eligible rows before falling back to holes.
+3. Last resort: if no eligible row has both room under `maxPerRow` and a free cell, it takes a random hole in an eligible row with room (spilling down from its target row first). If `perMine > eligibleRows · maxPerRow` or no eligible cell remains in the allowed rows, generation fails with an error.
+4. Picked cells are sorted topmost-row first and assigned the sorted Levels (hardest first), so the hardest Levels sit in the topmost rows. Encrypted rocks are not jittered.
 
 Then the ordinary rocks, in the cells left:
 
@@ -464,7 +459,7 @@ bugSeed        = seed XOR 0x85EBCA6B              (Bugs, below)
 
 The port has its own stream, so retuning the generator never moves it. The encrypted bit-rocks
 have their own too, so retuning them never reshuffles holes, ordinary rocks or their loot. Any
-change to what a depth generates must bump `GENERATOR_VERSION` (now 13), because browsers and the service worker cache
+change to what a depth generates must bump `GENERATOR_VERSION` (now 18), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1–200 fails until it does.
 
@@ -656,10 +651,12 @@ fork(), duplex, cron  = always 1 in an ordinary bit-rock
 ### Encrypted bit-rocks
 
 ```
-LOOT.encrypted.perMine   = 8 in every Mine, one per row down from the top (needs perMine ≤ 12)
-Levels                   = rockLevelCounts(8, m), hardest first        m = encryptedMedian(depth), §4
-Size                     = rockSize(Level), as for any bit-rock
-placement                = rock k in row k from the top, a random free cell (§4 "Placement")
+LOOT.encrypted.perMine     = 8 in every Mine (max (MINE_HEIGHT − clearBottom) · maxPerRow = 40)
+LOOT.encrypted.maxPerRow   = 4 max encrypted bit-rocks per row
+LOOT.encrypted.clearBottom = 2 bottom rows kept clear of encrypted bit-rocks
+Levels                     = rockLevelCounts(perMine, m), hardest first  m = encryptedMedian(depth), §4
+Size                       = rockSize(Level), as for any bit-rock
+placement                  = top-down across rows 0..9, hardest in topmost rows (§4 "Placement")
 encryptedChipCount(r, m) = stepAcross(clamp(r − (round(m) − 3), 0, 6), 6, 2, 6)
                          = 2 … 6 chips across the curve's span round(m) − 3 … round(m) + 3,
                            clamped outside it                                (table below)

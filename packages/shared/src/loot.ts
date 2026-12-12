@@ -19,11 +19,12 @@ export const LOOT = tunable('LOOT', {
    */
   bytes: { base: 120, levelGrowth: 1.5, depthGrowth: 1.1 },
   /**
-   * Encrypted bit-rocks (the treasure chests): exactly this many in each Mine, one per row down
-   * from the top (so at most MINE_HEIGHT), with Levels from the Encrypted curve (ROCK_CURVE). Each holds
-   * bytesTimes a bytes rock's bytes and a stack of chipsMin–chipsMax chips, more for a harder rock.
+   * Encrypted bit-rocks (the treasure chests): `perMine` in each Mine, distributed top-down across
+   * the top `MINE_HEIGHT - clearBottom` rows with at most `maxPerRow` per row, with Levels from
+   * the Encrypted curve (ROCK_CURVE). Each holds bytesTimes a bytes rock's bytes and a stack of
+   * chipsMin–chipsMax chips, more for a harder rock.
    */
-  encrypted: { perMine: 8, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
+  encrypted: { perMine: 8, maxPerRow: 4, clearBottom: 2, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
   /**
    * How often each chip appears in an encrypted bit-rock's or a Bug's chip: every producing
    * Device's chip this many times, fork() and each Comm Port Technology chip once each.
