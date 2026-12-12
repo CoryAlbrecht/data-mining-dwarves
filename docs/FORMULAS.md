@@ -247,7 +247,7 @@ dwarfPrice(n) = round(50 · 1.25^n) bytes       n = dwarves already bought, the 
   fork() chips that starts at 1 and drops back to 1 at Sneakernet (§9). The price doesn't depend
   on that Level.
 - fork() is only in the deepest Mine a dwarf has reached. A new dwarf appears on the free cell
-  nearest fork() by walking distance (ties: lowest cell index); the purchase is refused, before you
+  nearest its Entry by walking distance (ties: lowest cell index); the purchase is refused, before you
   pay, if there is none.
 
 <!-- fork-price -->

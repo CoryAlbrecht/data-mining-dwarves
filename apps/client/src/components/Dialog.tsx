@@ -70,7 +70,7 @@ function DeviceDetails({ lvl, device }: { lvl: LevelState; device: number }) {
         <h3>
           {model.name} · L{level}
         </h3>
-        <p className="muted">{model.pun} New dwarves come out at L{level}, next to fork().</p>
+        <p className="muted">{model.pun} New dwarves come out at L{level}, next to the Entry.</p>
         <div className="panel-actions">
           <button type="button" disabled={bytes.value < price} onClick={() => buyDwarf(depth)}>
             Spawn L{level} dwarf ({formatBytes(price)})

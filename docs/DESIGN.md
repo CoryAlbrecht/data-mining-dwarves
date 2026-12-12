@@ -142,7 +142,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   - fork() is only in the **deepest Mine a dwarf has reached**. It moves there when the first
     dwarf comes through a Comm port into a new Mine. Its cells in the Mine it left become open
     floor that dwarves and Bugs can walk on; a Mine not yet reached shows its spot as open floor.
-  - New dwarves appear on the free cell nearest the current fork() (ties go to the lowest cell);
+  - New dwarves appear on the free cell nearest the Entry in fork()'s Mine (ties go to the lowest cell);
     if there's none, the purchase is refused before you pay.
 - A buried Device is one mass. Any dwarf next to any of its cells digs it, and it's uncovered all
   at once. Uncovered Devices are **solid**: dwarves walk around them.
@@ -376,7 +376,7 @@ Each Level up costs about 1.5× the chips of the one before: 2, 3, 5, 7, 11, …
 
 - You start with **one L1 dwarf** just inside the first Mine's Entry.
 - Buy more from `fork()`, as many as you can afford. Each one costs a bit more than the last, and it appears
-  on the free cell nearest fork(), in the deepest Mine a dwarf has reached.
+  on the free cell nearest the Entry, in the deepest Mine a dwarf has reached.
 - Merge by moving one dwarf onto another of the same Level (see Moving dwarves).
 
 ## Time away
