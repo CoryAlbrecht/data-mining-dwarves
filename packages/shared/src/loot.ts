@@ -1,6 +1,6 @@
 import { hardwareFor, startTech } from './lans.ts';
 import { FORGE_ID } from './devices.ts';
-import { BELL_HALF, multiRockShare } from './layout.ts';
+import { multiRockShare } from './layout.ts';
 import { nextCommPortTech } from './commPort.ts';
 import { tunable } from './tunables.ts';
 
@@ -19,11 +19,12 @@ export const LOOT = tunable('LOOT', {
    */
   bytes: { base: 120, levelGrowth: 1.5, depthGrowth: 1.1 },
   /**
-   * Encrypted bit-rocks (the treasure chests): exactly this many in each Mine, one per row down
-   * from the top (so at most MINE_HEIGHT), with Levels from the Encrypted curve (ROCK_CURVE). Each holds
-   * bytesTimes a bytes rock's bytes and a stack of chipsMin–chipsMax chips, more for a harder rock.
+   * Encrypted bit-rocks (the treasure chests): `perMine` in each Mine, distributed top-down across
+   * the top `MINE_HEIGHT - clearBottom` rows with at most `maxPerRow` per row, with Levels from
+   * the Encrypted curve (ROCK_CURVE). Each holds bytesTimes a bytes rock's bytes and a stack of
+   * level + chipsAboveLevel chips.
    */
-  encrypted: { perMine: 8, bytesTimes: 1.5, chipsMin: 2, chipsMax: 6 },
+  encrypted: { perMine: 8, maxPerRow: 4, clearBottom: 2, bytesTimes: 1.5, chipsAboveLevel: 3 },
   /**
    * How often each chip appears in an encrypted bit-rock's or a Bug's chip: every producing
    * Device's chip this many times, fork() and each Comm Port Technology chip once each.
@@ -79,14 +80,6 @@ export function multiRockReward(level: number, cells: number, depth: number): nu
   return multiRockShare(byteLoot(level, depth), cells);
 }
 
-/**
- * Step `step` of `steps` (0 = the first) mapped onto the whole numbers min..max, so the first
- * step gives min and the last gives max.
- */
-function stepAcross(step: number, steps: number, min: number, max: number): number {
-  return steps <= 0 ? max : min + Math.round((step * (max - min)) / steps);
-}
-
 /** Model chips in a bit-rock of `level`. `roll` is a uniform 0–1 draw for the bonus chip. */
 export function chipCount(level: number, roll: number): number {
   return Math.ceil(level / LOOT.levelsPerChip) + (roll < LOOT.bonusChance ? 1 : 0);
@@ -125,13 +118,10 @@ export function mineChipPool(depth: number): string[] {
 }
 
 /**
- * Chips in an encrypted bit-rock of `level`, in a Mine whose Encrypted curve has `median`: chipsMin
- * to chipsMax, stepping up across the curve's span round(median) − 3 … round(median) + 3, clamped.
+ * Chips in an encrypted bit-rock of `level`: `level + LOOT.encrypted.chipsAboveLevel`.
  */
-export function encryptedChipCount(level: number, median: number): number {
-  const e = LOOT.encrypted;
-  const step = Math.min(2 * BELL_HALF, Math.max(0, level - (Math.round(median) - BELL_HALF)));
-  return stepAcross(step, 2 * BELL_HALF, e.chipsMin, e.chipsMax);
+export function encryptedChipCount(level: number): number {
+  return level + LOOT.encrypted.chipsAboveLevel;
 }
 
 /** Bytes in an encrypted bit-rock of `level` at `depth`: bytesTimes a bytes rock's of that Level. */

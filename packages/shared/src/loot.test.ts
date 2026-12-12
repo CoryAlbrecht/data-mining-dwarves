@@ -33,16 +33,8 @@ describe('byte loot', () => {
 });
 
 describe('encrypted bit-rocks', () => {
-  it("hold 2 to 6 chips, stepping up across the Encrypted curve's span median − 3 … median + 3", () => {
-    // Median 4: Levels 1 … 7 are the span's 6 steps, 2 + step · 4/6 rounded.
-    expect([1, 2, 3, 4, 5, 6, 7].map((l) => encryptedChipCount(l, 4))).toEqual([2, 3, 3, 4, 5, 5, 6]);
-  });
-
-  it('round the median to find the span, and clamp outside it to 2 … 6', () => {
-    // Median 4.5 rounds to 5: span 2 … 8.
-    expect([2, 5, 8].map((l) => encryptedChipCount(l, 4.5))).toEqual([2, 4, 6]);
-    expect(encryptedChipCount(1, 5)).toBe(2);
-    expect(encryptedChipCount(12, 5)).toBe(6);
+  it('hold level + chipsAboveLevel (3) chips with no clamping', () => {
+    expect([1, 2, 5, 12].map((l) => encryptedChipCount(l))).toEqual([4, 5, 8, 15]);
   });
 
   it('hold 1.5 times the bytes of a bytes rock of their Level as well', () => {

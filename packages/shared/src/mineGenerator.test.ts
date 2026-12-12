@@ -66,6 +66,8 @@ const FINGERPRINTS: Record<number, string> = {
   15: '7ab3e8561df7dfcd08aec1805f2c1b102f6da83073c740a3d0858684900f270b',
   16: '212cae4cf022e5db6495d92157429c0680784f838a437a29c986c3050fca1392',
   17: '759d4348da7f1dffeda69f84dfff390f07a05f547ef455722577cac4ef5f9399',
+  18: 'df799f0af52be29ad9590018d1446d678c34f840a6a4b2377df5a71a97bacef8',
+  19: '45415f6e6ed9bffc26eafb2bb89256ae134c68c01aeea8e5905da09baba7e050',
 };
 
 /**
@@ -193,20 +195,87 @@ describe('generateMine under encrypted bit-rock overrides', () => {
     }
   });
 
-  it('refuses a Mine with more encrypted bit-rocks than rows to put them in', async () => {
-    await expect(mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: String(MINE_HEIGHT + 1) }, 1)).rejects.toThrow(/encrypted bit-rock/);
+  it('refuses a Mine when perMine exceeds (MINE_HEIGHT - clearBottom) * maxPerRow', async () => {
+    const max = (MINE_HEIGHT - LOOT.encrypted.clearBottom) * LOOT.encrypted.maxPerRow;
+    await expect(mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: String(max + 1) }, 1)).rejects.toThrow(/encrypted bit-rock/);
+    await expect(
+      mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: '7', DMD_LOOT__ENCRYPTED__MAX_PER_ROW: '2', DMD_LOOT__ENCRYPTED__CLEAR_BOTTOM: '9' }, 1),
+    ).rejects.toThrow(/encrypted bit-rock/);
   });
 
-  it('puts every encrypted bit-rock in a cell, one per row, when a Mine has as many as rows', async () => {
-    for (const depth of [1, 12, 40]) {
-      const mine = await mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: String(MINE_HEIGHT) }, depth);
-      expect(encryptedOf(mine)).toHaveLength(MINE_HEIGHT);
+  it('refuses a Mine when no eligible cell remains in the allowed rows', async () => {
+    // At depth 40 (LAN 3+, 3×3 Devices), 6 rows have only 2 non-Device cells, so 40 cannot fit under maxPerRow 4.
+    await expect(mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: '40' }, 40)).rejects.toThrow(/encrypted bit-rock/);
+  });
+
+  it('places up to 40 encrypted bit-rocks (4 per row in the top 10 rows), keeping the bottom 2 rows clear and hardest highest', async () => {
+    const mine = await mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: '40' }, 1);
+    const enc = encryptedOf(mine);
+    expect(enc).toHaveLength(40);
+    const byRow = new Map<number, number[]>();
+    for (const { rock, cell } of enc) {
+      const row = Math.floor(cell / mine.width);
+      expect(row).toBeLessThan(MINE_HEIGHT - LOOT.encrypted.clearBottom);
+      (byRow.get(row) ?? byRow.set(row, []).get(row)!).push(rock.level);
     }
+    for (let y = 0; y < MINE_HEIGHT - LOOT.encrypted.clearBottom; y++) {
+      expect(byRow.get(y)).toHaveLength(LOOT.encrypted.maxPerRow);
+    }
+    const ordered = enc
+      .map(({ rock, cell }) => ({ level: rock.level, row: Math.floor(cell / mine.width) }))
+      .sort((a, b) => a.row - b.row || b.level - a.level);
+    for (let k = 1; k < ordered.length; k++) {
+      expect(ordered[k - 1]!.level).toBeGreaterThanOrEqual(ordered[k]!.level);
+    }
+  });
+
+  it('distributes encrypted bit-rocks top-down across eligible rows and respects maxPerRow and clearBottom overrides', async () => {
+    for (const depth of [1, 12, 40]) {
+      const mine = await mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: '12' }, depth);
+      const enc = encryptedOf(mine);
+      expect(enc).toHaveLength(12);
+      for (const { cell } of enc) {
+        expect(Math.floor(cell / mine.width)).toBeLessThan(MINE_HEIGHT - LOOT.encrypted.clearBottom);
+      }
+    }
+    const tuned = await mineWith(
+      { DMD_LOOT__ENCRYPTED__PER_MINE: '10', DMD_LOOT__ENCRYPTED__MAX_PER_ROW: '2', DMD_LOOT__ENCRYPTED__CLEAR_BOTTOM: '5' },
+      1,
+    );
+    const counts = new Map<number, number>();
+    for (const { cell } of encryptedOf(tuned)) {
+      const row = Math.floor(cell / tuned.width);
+      expect(row).toBeLessThan(MINE_HEIGHT - 5);
+      counts.set(row, (counts.get(row) ?? 0) + 1);
+    }
+    for (const c of counts.values()) expect(c).toBeLessThanOrEqual(2);
   });
 
   it("follows the Rock curve's first median: FIRST_MEDIAN 4.5 makes the encrypted first median 5.5", async () => {
     const mine = await mineWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1);
     expect(tally(encryptedLevels(mine))).toEqual(rockLevelCounts(LOOT.encrypted.perMine, 5.5));
+  });
+
+  it('exposes maxPerRow (4) and clearBottom (2) on LOOT.encrypted and honours env overrides', async () => {
+    expect(LOOT.encrypted.maxPerRow).toBe(4);
+    expect(LOOT.encrypted.clearBottom).toBe(2);
+    const tuned = await serverStart({
+      DMD_LOOT__ENCRYPTED__MAX_PER_ROW: '2',
+      DMD_LOOT__ENCRYPTED__CLEAR_BOTTOM: '3',
+    });
+    expect(tuned.shared.LOOT.encrypted.maxPerRow).toBe(2);
+    expect(tuned.shared.LOOT.encrypted.clearBottom).toBe(3);
+  });
+
+  it('exposes chipsAboveLevel (3) on LOOT.encrypted and honours DMD_LOOT__ENCRYPTED__CHIPS_ABOVE_LEVEL', async () => {
+    expect(LOOT.encrypted.chipsAboveLevel).toBe(3);
+    const tuned = await serverStart({ DMD_LOOT__ENCRYPTED__CHIPS_ABOVE_LEVEL: '5' });
+    expect(tuned.shared.LOOT.encrypted.chipsAboveLevel).toBe(5);
+    const mine = tuned.shared.generateMine(1);
+    for (const { rock } of encryptedOf(mine)) {
+      expect(rock.loot.kind).toBe('chip');
+      if (rock.loot.kind === 'chip') expect(rock.loot.count).toBe(rock.level + 5);
+    }
   });
 });
 
@@ -327,36 +396,35 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it('Encrypted bit-rocks: one per row down from the top, the hardest in the top row', () => {
+  it('Encrypted bit-rocks: top-down across the top 10 rows (bottom 2 clear), at most 4 per row, the hardest in the top row', () => {
+    const e = LOOT.encrypted;
     for (const mine of MINES) {
       const rowOf = (cell: number) => Math.floor(cell / mine.width);
-      // Hardest first, as placed: by row, then by Level within a row (two can share a row).
+      const counts = new Map<number, number>();
+      for (const { cell } of encryptedOf(mine)) {
+        const row = rowOf(cell);
+        expect(row).toBeLessThan(mine.height - e.clearBottom);
+        counts.set(row, (counts.get(row) ?? 0) + 1);
+      }
+      for (const c of counts.values()) expect(c).toBeLessThanOrEqual(e.maxPerRow);
+      // Hardest first, as placed: by row, then by Level within a row.
       const placed = encryptedOf(mine)
         .map(({ rock, cell }) => ({ level: rock.level, row: rowOf(cell) }))
         .sort((a, b) => a.row - b.row || b.level - a.level);
-      placed.forEach((e, k) => {
-        // Never above its own row, and a higher one is never easier than a lower one.
-        expect(e.row).toBeGreaterThanOrEqual(k);
-        if (k > 0) expect(placed[k - 1]!.level).toBeGreaterThanOrEqual(e.level);
-        // Below its own row only when every row it skipped had no ordinary rock left to take.
-        for (let row = k; row < e.row; row++) {
-          expect(ordinaryOf(mine).some(({ cell }) => rowOf(cell) === row)).toBe(false);
-        }
-      });
+      for (let k = 1; k < placed.length; k++) {
+        expect(placed[k - 1]!.level).toBeGreaterThanOrEqual(placed[k]!.level);
+      }
     }
   });
 
-  it('Encrypted bit-rocks: each holds 2 to 6 chips (more for a harder one)', () => {
-    const e = LOOT.encrypted;
+  it('Encrypted bit-rocks: each holds level + chipsAboveLevel (3) chips', () => {
     for (const mine of MINES) {
-      const median = encryptedMedian(mine.depth);
       const encrypted = encryptedOf(mine).map(({ rock }) => rock);
       for (const rock of encrypted) {
         expect(rock.loot.kind).toBe('chip');
         if (rock.loot.kind !== 'chip') continue;
-        expect(rock.loot.count).toBe(encryptedChipCount(rock.level, median));
-        expect(rock.loot.count).toBeGreaterThanOrEqual(e.chipsMin);
-        expect(rock.loot.count).toBeLessThanOrEqual(e.chipsMax);
+        expect(rock.loot.count).toBe(rock.level + LOOT.encrypted.chipsAboveLevel);
+        expect(rock.loot.count).toBe(encryptedChipCount(rock.level));
       }
       const count = (r: RockBlock) => (r.loot.kind === 'chip' ? r.loot.count : 0);
       for (const a of encrypted) for (const b of encrypted) if (a.level > b.level) expect(count(a)).toBeGreaterThanOrEqual(count(b));
@@ -455,21 +523,21 @@ describe('Mine limits (DESIGN.md)', () => {
  * comment gives the value measured over depths 1–200. Retuning a default on purpose moves the band.
  */
 describe('Mine feel targets (DESIGN.md)', () => {
-  it('fork() chips: a Mine holds about 9 of them on average', () => {
+  it('fork() chips: a Mine holds about 22 of them on average', () => {
     const avg = mean(MINES.map((m) => countChips(m, (chip) => chip === FORGE_ID).all));
-    // Measured 8.69, counting ordinary and encrypted bit-rocks and Bugs.
-    expect(avg).toBeGreaterThan(6);
-    expect(avg).toBeLessThan(11);
+    // Measured 21.61, counting ordinary and encrypted bit-rocks and Bugs.
+    expect(avg).toBeGreaterThan(18);
+    expect(avg).toBeLessThan(25);
   });
 
-  it('With the encrypted bit-rocks and Bugs below, the first two LANs hold about 13 chips per producing Device per Mine', () => {
+  it('With the encrypted bit-rocks and Bugs below, the first two LANs hold about 19 chips per producing Device per Mine', () => {
     const perDevice = MINES.filter((m) => m.lan < 2).map((m) => {
       const producing = producingModels(m);
       return countChips(m, (chip) => producing.has(chip)).all / producing.size;
     });
-    // Measured 12.87 over depths 1–12.
-    expect(mean(perDevice)).toBeGreaterThan(10);
-    expect(mean(perDevice)).toBeLessThan(16);
+    // Measured 19.05 over depths 1–12.
+    expect(mean(perDevice)).toBeGreaterThan(16);
+    expect(mean(perDevice)).toBeLessThan(22);
   });
 
   it('Loot odds for ordinary bit-rocks follow LOOT.share', () => {

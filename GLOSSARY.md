@@ -54,7 +54,7 @@ The spread of encrypted bit-rock Levels in a Mine: a bell curve like the Rock cu
 _Avoid_: Chest curve
 
 **Encrypted bit-rock**:
-A bit-rock whose Level comes from the Encrypted curve. There are eight in every Mine, one per row down from the top with the hardest highest, and each always holds a stack of chips and some bytes. It's this game's treasure chest.
+A bit-rock whose Level comes from the Encrypted curve. They are placed top-down across the top rows of a Mine (keeping the bottom two rows clear), with the hardest highest, and each always holds a stack of chips and some bytes. It's this game's treasure chest.
 _Avoid_: Chest
 
 **Wall**:
