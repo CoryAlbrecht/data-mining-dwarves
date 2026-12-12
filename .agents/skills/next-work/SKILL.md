@@ -37,12 +37,12 @@ State the claimed item's kind, number and title.
 
 ## 3. Hand off
 
-- `pr` → call the Skill tool with `review-pr` and argument `<n>`. It picks review or fix.
+- `pr` → invoke the `review-pr` skill with argument `<n>`. It picks review or fix.
 - `spec` → `/implement-spec` for issue `<n>`.
 - `lone` → `/implement` for issue `<n>`.
 
-`implement` and `implement-spec` are user-invoked (the Skill tool refuses them), so read
-`.agents/skills/<name>/SKILL.md` and follow it with the claimed issue as its ticket.
+Because `implement` and `implement-spec` set `disable-model-invocation: true`, read
+`.agents/skills/<name>/SKILL.md` and follow it directly with the claimed issue as its ticket.
 
 If the hand-off stops before any work starts (the skill finds the item is not yours to take),
 drop the claim with `--remove-assignee @me` and report why.

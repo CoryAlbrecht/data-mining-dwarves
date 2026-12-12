@@ -6,42 +6,35 @@ different session reviews and merges. Why agents merge their own PRs:
 
 ## Worktrees
 
-- A session that changes tracked files works in its own git worktree (`EnterWorktree`, or
-  `isolation: "worktree"` for a subagent) and runs `npm ci` right after entering it. The
-  pre-commit hook needs those deps; `core.hooksPath=.githooks` already applies in every worktree.
-  When a built-in worktree tool is unavailable, use `.claude/worktrees/<name>` (git-ignored,
-  inside the workspace so sandboxed commands and subagents can see it):
-  `git worktree add .claude/worktrees/<name> -b <branch>` (or `--detach` for a PR checkout).
+- A session that changes tracked files works in its own linked git worktree under
+  `.worktrees/<name>` (git-ignored, inside the workspace so sandboxed commands and subagents can
+  see it): `git worktree add .worktrees/<name> -b <branch>` (or `--detach` for a PR checkout),
+  then runs `npm ci` right after creating it. The pre-commit hook needs those deps;
+  `core.hooksPath=.githooks` already applies in every worktree. If your harness provides a native
+  worktree tool or subagent worktree isolation (e.g., Claude Code's `EnterWorktree` or
+  `isolation: "worktree"`), that is an equivalent shorthand.
 - A read-only session (questions, grilling, a review that only comments) may stay in the main
   checkout. The main checkout belongs to the human: leave its files and its uncommitted work as
   they are. The one exception is `attachments/` (**Attachments**).
-- In a worktree session, run each git command (`gh pr checkout` too) as its own Bash call, with
-  no `&&`, `;` or pipe joining it to another command: Claude Code refuses a call whose git it
-  cannot verify stays in the worktree, and each refusal costs a round trip. Pass each commit
-  message with `git commit -F <file>`, writing the file in the scratchpad first: a multi-line
-  `-m` is refused too.
+- Write multi-line commit messages to a file in your scratch directory and pass `git commit -F <file>`.
 
 ### Leaving a worktree
 
-1. Check `git status --short` is empty.
-2. Call `ExitWorktree` with `action: "remove"`; it deletes the worktree and its local branch.
-   When it refuses only because the branch's commits are not on the original branch, and those
-   commits are already pushed or merged on GitHub, call it again with `discard_changes: true`.
-   When the branch is already merged (a reviewer after `gh pr merge`), that refusal is certain:
-   pass `discard_changes: true` on the first call.
-3. If `git branch --list <branch>` still shows the local branch, `git branch -D <branch>`.
+1. Confirm `git status --short` is empty.
+2. Remove the worktree with `git worktree remove <path>` (e.g., `.worktrees/<name>`) and delete
+   the local branch if still present: `git branch -D <branch>`.
 
-`ExitWorktree` removes only the worktree this session entered with `EnterWorktree`. When `ExitWorktree`
-is unavailable, or for a worktree made for a subagent (`isolation: "worktree"`), remove it with
-`git worktree remove .claude/worktrees/<name>` (or `<path>`) after confirming `git status --short`
-is empty, and `git branch -D <branch>`.
+If the session entered its own worktree via a native worktree tool (such as Claude Code's
+`EnterWorktree`), use its matching exit/remove action (passing `discard_changes: true` when the
+branch's commits are already pushed or merged on GitHub), then run `git branch -D <branch>` if
+`git branch --list <branch>` still lists it.
 
 ### Rebasing before the PR
 
 `main` may have moved since the branch was cut, and a PR on a stale base reaches review as a
 rebase conflict. Just before the first push, the author:
 
-1. Runs `git fetch origin main`, then `git rebase origin/main`, each as a Bash call of its own.
+1. Runs `git fetch origin main` and `git rebase origin/main`.
 2. Resolves any conflict in this session, which has the context, and finishes with
    `git rebase --continue`.
 3. Reruns `npm run typecheck && npm test && npm run build`: a rebase skips the pre-commit hook.
@@ -117,8 +110,8 @@ criteria ask for it, it shows a visual change (a screenshot is the best Evidence
 verdict asks for it. GitHub has no API for attachments, so only the human can upload one, in a
 browser. Attachments go on PRs only: a ticket describes a screenshot in words.
 
-- **Keep** each attachment in `attachments/<issue>/` in the main checkout (git-ignored; Edit
-  and Write may create it), where `<issue>` is the issue number in the branch name: the lone
+- **Keep** each attachment in `attachments/<issue>/` in the main checkout (git-ignored; file-editing
+  tools may create it), where `<issue>` is the issue number in the branch name: the lone
   ticket, or the spec on a spec branch. Make the files before `/code-review`, which hands the
   folder to its Spec and Acceptance subagents. They judge what each file shows; that it is not
   yet on GitHub is no FAIL, since only the review after the upload can check that.
@@ -128,7 +121,7 @@ browser. Attachments go on PRs only: a ticket describes a screenshot in words.
   `bug-info-card-v2.png` → `bug-info-card-v3.png`.
 - **Hand over.** Open or relabel the PR `ready-for-human` and post a PR comment whose first line
   is exactly `Attachments needed:`. Put the same checklist at the top of the session's final
-  message, and send each file with `SendUserFile` where the session has it. The checklist gives,
+  message, and share or attach each file directly with the user if your harness supports it. The checklist gives,
   for each file, its absolute path, where it goes (e.g. "PR #71, new comment") and one line on
   what it proves, then ends:
   1. Upload the files.
@@ -177,29 +170,33 @@ the rest
 
 ## Enforcement
 
-GitHub branch protection is not configured on `main`, so a PreToolUse hook,
-`scripts/block-main-checkout.ts`, is the only guard. It blocks:
+**Policy (all harnesses — Claude Code, Antigravity, Gemini CLI, Codex):** GitHub branch
+protection is not configured on `main`, so every agent session enforces these rules:
 
-- `Edit`, `Write` and `NotebookEdit` on paths inside the main checkout, its `.git/` directory
-  included. Git-ignored paths and paths outside the repo stay allowed.
-- `git commit`, `push`, `merge`, `rebase`, `reset`, `cherry-pick`, `revert`, `am`, and `pull`,
-  while the branch they act on is `main`, in any worktree. The hook follows `git -C <path>`,
-  `--git-dir`, `--work-tree`, the `GIT_DIR` and `GIT_WORK_TREE` variables, and an earlier `cd`.
-  The one pull it allows on `main` is a fast-forward from `origin`: `git pull --ff-only`, with no
-  later `--ff` or `--no-ff`, no rebase, and no source but `origin` and `main`.
-- `git push` from any branch when it would update `main`: a `main` or `HEAD:main` refspec, or
-  `--all`, `--branches` or `--mirror`.
-- `git rebase <upstream> main` from any branch. Rebasing a branch onto `main`, as in
-  `git rebase origin/main`, stays allowed.
-- Moving `main` without a commit, from any branch: `git branch -f main`, renaming or copying a
-  branch onto `main` (`-m`, `-M`, `-c`, `-C`), deleting `main` (`-d`, `-D`), and `git update-ref`
-  on `refs/heads/main` (or on `HEAD` while it is `main`).
+- Never edit tracked files in the main checkout (or anything under its `.git/` directory);
+  git-ignored paths (such as `attachments/`) and paths outside the repo stay allowed.
+- Never run `git commit`, `push`, `merge`, `rebase`, `reset`, `cherry-pick`, `revert`, `am`, or
+  `pull` while the target branch is `main` in any worktree. The one allowed pull on `main` is
+  `git pull --ff-only` from `origin` (with no later `--ff` or `--no-ff`, no rebase, and no source
+  other than `origin` and `main`).
+- Never `git push` to `main` (`main`, `HEAD:main`, `--all`, `--branches`, or `--mirror`),
+  `git rebase <upstream> main`, force-move/rename/copy/delete `main` with `git branch` (`-f`,
+  `-m`, `-M`, `-c`, `-C`, `-d`, `-D`), or `git update-ref` on `refs/heads/main` (or `HEAD` while
+  on `main`).
 
-It sees git called by a path (`/usr/bin/git`) and git inside a `$( … )` or backtick
-substitution. It allows `git pull --ff-only` in the main checkout and `gh pr merge`.
+### Harness adapters
 
-The hook guards against mistakes, not against an agent working around it on purpose. Accepted
-gaps: `git update-ref --stdin`; git run through a script, an alias or `eval`; and
-`git checkout -B main` or `git switch -C main`, which git itself refuses while `main` is checked
-out in the main checkout. When the hook blocks a command, the fix is a worktree and a branch;
-working around the hook breaks the workflow it guards.
+- **Claude Code**: `.claude/settings.json` wires `PreToolUse` hooks
+  (`scripts/block-main-checkout.ts`, `scripts/block-in-place-edit.ts`,
+  `scripts/block-default-ports.ts`) and a `SessionEnd` hook
+  (`scripts/serve-private.ts stop --from-hook`) to enforce the policy mechanically.
+  `scripts/block-main-checkout.ts` follows `git -C <path>`, `--git-dir`, `--work-tree`, the
+  `GIT_DIR` and `GIT_WORK_TREE` variables, and an earlier `cd`, as well as `/usr/bin/git` and
+  `$( … )` / backtick substitutions. Accepted gaps: `git update-ref --stdin`; git run through a
+  script, an alias or `eval`; and `git checkout -B main` or `git switch -C main`, which git itself
+  refuses while `main` is checked out in the main checkout. In a Claude Code worktree session, run
+  each `git` or `gh pr checkout` command as its own shell call without `&&`, `;`, or `|` chaining
+  so Claude Code's permission parser can verify it stays in the worktree.
+- **Antigravity, Gemini CLI, and Codex**: read the same canonical `AGENTS.md` (with
+  `GEMINI.md -> AGENTS.md` for Gemini CLI), discover skills from `.agents/skills/`, use
+  `.worktrees/<name>` for isolated worktrees, and share `.githooks/` (`pre-commit`, `post-merge`).
