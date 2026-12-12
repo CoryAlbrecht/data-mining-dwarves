@@ -10,6 +10,7 @@ coverage/
 *.log
 .vite/
 .serve-private/
+.worktrees/
 .claude/worktrees/
 /attachments/
 # Tunable overrides: the shared env files are committed, personal ones are not.

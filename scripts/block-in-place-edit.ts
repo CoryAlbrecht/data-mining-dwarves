@@ -2,8 +2,8 @@
  * Claude Code PreToolUse hook (registered in .claude/settings.json) for Bash commands.
  *
  * `sed -i` / `perl -i` replace a file with a new one, and the running Vite dev server then keeps
- * serving the old contents until it restarts. Source under apps/ and packages/ is edited with the
- * Edit tool instead; this hook rejects in-place sed/perl edits there (exit 2 sends the reason back
+ * serving the old contents until it restarts. Source under apps/ and packages/ is edited with a
+ * file-editing tool instead; this hook rejects in-place sed/perl edits there (exit 2 sends the reason back
  * to the agent).
  */
 import { resolve, sep } from 'node:path';
@@ -62,7 +62,7 @@ async function main() {
   if (blocksInPlaceEdit(input.tool_input?.command ?? '', input.cwd ?? repo, repo)) {
     process.stderr.write(
       'Blocked: sed -i / perl -i replace the file, and the running Vite dev server then serves stale code. ' +
-        'Edit files under apps/ and packages/ with the Edit tool (or an in-place write).\n',
+        'Edit files under apps/ and packages/ with a file-editing tool (or an in-place write).\n',
     );
     process.exit(2);
   }

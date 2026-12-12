@@ -4,7 +4,7 @@
  *
  *   npm run serve:private                        start a copy; prints its URLs, ports and id
  *   npm run serve:private -- stop <id>           stop one copy
- *   npm run serve:private -- stop --session <s>  stop the copies a Claude Code session started
+ *   npm run serve:private -- stop --session <s>  stop the copies an agent session started
  *   npm run serve:private -- stop                stop every copy (a developer's cleanup)
  *   … stop --from-hook                            SessionEnd hook: stop the ending session's copies
  *                                                 (its id comes as JSON on stdin)
@@ -41,7 +41,7 @@ export interface Copy {
   sid: number;
   /** When the session's leader started (clock ticks since boot), so a reused number is never mistaken for it. */
   started: number;
-  /** The Claude Code session that started the copy, or null for a developer. */
+  /** The agent session that started the copy, or null for a developer. */
   owner: string | null;
   ports: Ports;
 }
@@ -214,7 +214,7 @@ async function start() {
       id,
       sid: leader.pid!,
       started: startTicks(leader.pid!) ?? 0,
-      owner: process.env.CLAUDE_CODE_SESSION_ID ?? null,
+      owner: process.env.AGENT_SESSION_ID ?? process.env.CLAUDE_CODE_SESSION_ID ?? null,
       ports,
     };
     recordCopy(RUN_DIR, copy);

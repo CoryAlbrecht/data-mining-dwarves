@@ -5,9 +5,7 @@ description: "Review, merge or fix one agent PR by number, following the PR life
 
 Carry one PR through steps 2–5 of the **PR lifecycle** in `docs/agents/workflow.md`: pick this
 session's **role** (reviewer or fixer), play it, and stop. The PR number is the argument; with
-none, ask for it. Label meanings: `docs/agents/triage-labels.md`. While in the worktree, run each
-git or `gh pr checkout` command as a Bash call of its own (**Worktrees** in
-`docs/agents/workflow.md`).
+none, ask for it. Label meanings: `docs/agents/triage-labels.md`.
 
 ## 1. Read the PR
 
@@ -34,7 +32,7 @@ than the verdict comment's `createdAt`.
 
 ## 3. Review
 
-1. Work in your own worktree: `EnterWorktree`, then `gh pr checkout <n>`.
+1. Create an isolated git worktree (**Worktrees** in `docs/agents/workflow.md`), then check out the PR with `gh pr checkout <n>`.
 2. Review against the `main` the PR will merge into, not the one it was cut from. Run
    `git fetch origin main` and record `git rev-parse origin/main` as the **base commit**. If
    `git merge-base --is-ancestor origin/main HEAD` fails, the branch is behind:
@@ -44,7 +42,7 @@ than the verdict comment's `createdAt`.
      checks and the review and go to step 7 of this list.
 3. Run `npm ci` (after the rebase, so the deps match the rebased lockfile), then
    `npm run typecheck && npm test && npm run build` (and check CI status via `gh pr checks <n>`). Record each result.
-4. Call the Skill tool with `code-review` on the rebased tree. Fixed point: `origin/main`. Spec
+4. Invoke the `code-review` skill on the rebased tree. Fixed point: `origin/main`. Spec
    source: the issues in `closingIssuesReferences`; the Acceptance axis checks every criterion of
    each. Pass it the step 3 results with the tree's `git rev-parse HEAD`, so the verify chain runs
    once per review. Report the findings and leave the code as it is: fixing is a later session's role.
@@ -80,7 +78,7 @@ then relabel, leave the worktree and stop, as in **Changes requested** below. Do
 2. Delete the remote branch if GitHub's auto-delete left it: when
    `git ls-remote --exit-code --heads origin <branch>` finds it, `git push origin --delete <branch>`.
 3. Leave the worktree (**Leaving a worktree** in `docs/agents/workflow.md`), its merged-branch
-   case: one `ExitWorktree` call with `discard_changes: true`, then `git branch -D <headRefName>`.
+   case, and delete the local branch `<headRefName>` if still listed.
 4. In the main checkout (the first path in `git worktree list`), run `git pull --ff-only`: the
    only git write a session makes there. If `git pull --ff-only` aborts because the main checkout
    has unpushed local human commits (or has diverged from `origin/main`), leave the main checkout
@@ -101,7 +99,7 @@ gh pr edit <n> --add-label ready-for-human --remove-label ready-for-agent --remo
 1. Read the last verdict and every comment after it. The human's answers decide what changes;
    where an answer overrides a finding, follow the answer. A finding left with no answer and no
    clear fix goes back to the human: relabel as in step 4's **Changes requested** and stop.
-2. Work in your own worktree: `EnterWorktree`, then `gh pr checkout <n>` and `npm ci`.
+2. Create an isolated git worktree (**Worktrees** in `docs/agents/workflow.md`), check out the PR with `gh pr checkout <n>`, and run `npm ci`.
 3. Make the changes and commit with Conventional Commit subjects (`docs/agents/workflow.md`):
    write each message to a file in the scratchpad, then `git commit -F <file>`. The pre-commit
    hook runs typecheck, test and build. Save any attachment the fix needs, new or retaken, as **Attachments** in `docs/agents/workflow.md` says.

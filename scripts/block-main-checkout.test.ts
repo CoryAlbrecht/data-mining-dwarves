@@ -16,14 +16,14 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd,
 beforeAll(() => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'dmd-main-checkout-')));
   main = join(root, 'repo');
-  linked = join(root, 'repo/.claude/worktrees/wt');
+  linked = join(root, 'repo/.worktrees/wt');
   outside = join(root, 'scratch');
   mkdirSync(main);
   mkdirSync(outside);
   git(main, 'init', '-q', '-b', 'main');
   git(main, 'config', 'user.email', 't@example.com');
   git(main, 'config', 'user.name', 't');
-  // .claude/worktrees/ stays tracked-visible here: a linked worktree must be editable through the
+  // .worktrees/ stays tracked-visible here: a linked worktree must be editable through the
   // toplevel check alone, not because the fixture happens to ignore it.
   writeFileSync(join(main, '.gitignore'), 'ignored/\n');
   writeFileSync(join(main, 'README.md'), 'hi\n');
@@ -66,6 +66,7 @@ describe('editing files in the main checkout', () => {
 describe('agent worktrees in this repo', () => {
   it('are git-ignored, so agent runs leave the main checkout clean', () => {
     const repo = join(import.meta.dirname, '..');
+    expect(() => git(repo, 'check-ignore', '-q', '.worktrees/agent-x/README.md')).not.toThrow();
     expect(() => git(repo, 'check-ignore', '-q', '.claude/worktrees/agent-x/README.md')).not.toThrow();
   });
 });
