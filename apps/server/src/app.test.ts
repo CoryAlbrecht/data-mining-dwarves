@@ -83,7 +83,8 @@ describe('mine layout', () => {
         expect(d.y + d.h).toBeLessThanOrEqual(lvl.height - 2); // bottom 2 rows clear
       }
       const kinds = lvl.devices.map((d) => d.model.split(':')[0]);
-      expect(kinds).toEqual(expect.arrayContaining(['fork', 'cpu', 'dram', 'storage']));
+      expect(kinds).toEqual(expect.arrayContaining(['fork', 'cpu']));
+      expect(kinds.length).toBeLessThanOrEqual(5);
     }
   });
 

@@ -18,9 +18,9 @@ percentages are neither. Keep that wording exact: the tests depend on it (`CODIN
 2. **Bit-rocks drop loot:** usually **bytes** (the currency), sometimes **chips**. A chip belongs to
    a specific device model, such as a "4004 CPU chip" or an "8 kB DRAM chip". Chips can be for
    devices that aren't in the current Mine, like an 80286 chip in an early Mine.
-3. **Devices are buried in each Mine:** a CPU socket, a DRAM slot, a storage drive, VRAM, the
-   Comm port (or a USB port on a LAN's last Mine), and peripherals. You have to dig them
-   out first.
+3. **Devices are buried in each Mine:** a CPU socket, a DRAM slot, a storage drive, VRAM, a
+   coprocessor, the Comm port (or a USB port on a LAN's last Mine), and peripherals. You have to dig
+   them out first.
 4. **Uncovered devices produce bytes** into a buffer. The player has to **tap to collect** them,
    and the buffer has a cap **(assumption)**, so ignoring a device wastes output.
 5. **Chips work like cards.** Chips are held per model; spending N of them on one Device of that
@@ -60,7 +60,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   3.2 → 4.9, then 3.6 → 7.4. The very first Mine already spreads over rock Levels 1–6, so its
   port and buried Devices take a long while for a lone L1 dwarf.
 - **Generator version:** Mines are cached forever on the player's device, under a URL and cache
-  name that include the generator's version (`20`) and a hash of any tunable overrides and of the
+  name that include the generator's version (`21`) and a hash of any tunable overrides and of the
   config files in use (the Device ladders and Themes). Any change to what a depth generates bumps the version. The port's position has its own random stream, so retuning never
   moves it under a saved Mine.
 - **One Mine format and Campaigns:** the generator, player saves and authored Campaigns all share
@@ -352,6 +352,8 @@ every type, CPU and Comm port included, picks its tier Mine by Mine
   a seeded −1, 0 or +1 and is clamped back into the range. So it rises overall, and two Mines in
   a row may share a tier.
 - Within the tier, a seeded pick by weight chooses the model.
+- A Mine holds at most 4 producing Devices (two per side wall); when more types are active, CPU
+  is kept and the remaining slots are picked deterministically from the rest.
 - For now every Theme in use names the same ladder file for a type: a model is one model, with
   one output, wherever it appears.
 
@@ -365,7 +367,7 @@ procedural rules to come can set it higher. fork() is the exception: it has one 
 
 | Kind | Role |
 |---|---|
-| CPU, DRAM, storage, VRAM | Produce bytes. Upgrade with that model's chips. |
+| CPU, DRAM, storage, VRAM, coprocessor | Produce bytes. Upgrade with that model's chips. |
 | `fork()` (the dwarf forge) | Sells a new dwarf for bytes. Each one costs a bit more than the last, for the whole game. Its game-wide Level (from `fork()` chips) sets the Level of the dwarves it makes. |
 | Comm port | Sends dwarves to the next Mine (below). |
 

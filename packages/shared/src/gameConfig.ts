@@ -10,8 +10,8 @@
 import type { DeviceLadder, LadderType } from './deviceLadders.ts';
 import type { LanPlan, Theme } from './themes.ts';
 
-/** The producing Device types the game draws a ladder for today (coprocessors join in #211). */
-export const PRODUCING_KINDS = ['cpu', 'dram', 'storage', 'vram'] as const satisfies readonly LadderType[];
+/** The producing Device types the game draws a ladder for. */
+export const PRODUCING_KINDS = ['cpu', 'dram', 'storage', 'vram', 'coprocessor'] as const satisfies readonly LadderType[];
 
 /** Every Device type the game draws a ladder for today: the producing ones and Comm. */
 export const LADDERS_IN_USE = [...PRODUCING_KINDS, 'comm'] as const satisfies readonly LadderType[];

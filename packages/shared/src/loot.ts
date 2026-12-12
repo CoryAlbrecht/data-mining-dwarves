@@ -46,7 +46,7 @@ export const LOOT = tunable('LOOT', {
    */
   share: {
     bytes: 0.58,
-    /** Chips for this Mine's producing Devices (CPU, DRAM, storage, VRAM), picked evenly. */
+    /** Chips for this Mine's producing Devices (CPU, DRAM, storage, VRAM, coprocessor), picked evenly. */
     device: 0.24,
     /** Chips for this Mine's Comm Port Technologies, picked evenly. */
     commPortTech: 0.06,

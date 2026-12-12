@@ -85,7 +85,7 @@ const footprintLans = () =>
   range(0, 2).map((c) => ({ c, label: c === 2 ? 'LAN 3 on' : `LAN ${c + 1}`, ...deviceFootprint(c) }));
 
 const KINDS = PRODUCING_KINDS;
-const KIND_NAME: Record<ProducingKind, string> = { cpu: 'CPU', dram: 'DRAM', storage: 'Storage', vram: 'VRAM' };
+const KIND_NAME: Record<ProducingKind, string> = { cpu: 'CPU', dram: 'DRAM', storage: 'Storage', vram: 'VRAM', coprocessor: 'Coprocessor' };
 
 export function tables(): Table[] {
   const t: Table[] = [];

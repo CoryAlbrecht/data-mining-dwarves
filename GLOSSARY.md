@@ -89,7 +89,7 @@ _Avoid_: Drop, pickup
 A stretch of a Mine's bottom Wall. Dwarves arrive on the cell just inside it from the previous Mine, and with duplex they can leave back through it.
 
 **Device**:
-A fixed piece of hardware mounted against a Mine's side, 2×2 cells or larger: CPU, DRAM, storage, VRAM, or fork(). Most start buried and producing Devices make bytes; fork() starts uncovered.
+A fixed piece of hardware mounted against a Mine's side, 2×2 cells or larger: CPU, DRAM, storage, VRAM, coprocessor, or fork(). Most start buried and producing Devices make bytes; fork() starts uncovered.
 _Avoid_: Peripheral, socket, slot
 
 **Device model**:
@@ -97,7 +97,7 @@ One kind of Device, such as the 4004 CPU or the 3½″ 1.44 MB Floppy. Its id is
 _Avoid_: Part, SKU
 
 **Device ladder**:
-An ordered set of Device models of one type (CPU, DRAM, storage or VRAM), or of Comm Port Technologies, by tier. Several models can share a tier, and many ladders can list the same model.
+An ordered set of Device models of one type (CPU, DRAM, storage, VRAM or coprocessor), or of Comm Port Technologies, by tier. Several models can share a tier, and many ladders can list the same model.
 _Avoid_: Tech tree, catalog
 
 **Buffer**:

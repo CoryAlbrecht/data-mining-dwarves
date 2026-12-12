@@ -7,7 +7,7 @@ import type { Block, DeviceDef, DeviceRole } from './types.ts';
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 20;
+export const GENERATOR_VERSION = 21;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -133,6 +133,9 @@ export function deviceFootprint(lan: number): { w: number; h: number } {
   if (lan === 1) return { w: 2, h: 3 };
   return { w: 3, h: 3 };
 }
+
+/** Maximum producing Devices placed in one Mine (two per side wall). */
+export const MAX_PRODUCING_DEVICES = 4;
 
 export const FORK_FOOTPRINT = { w: 2, h: 2 } as const;
 

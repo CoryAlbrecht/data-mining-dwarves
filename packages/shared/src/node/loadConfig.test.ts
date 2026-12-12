@@ -38,7 +38,7 @@ const cpu = (id: string, tier: number, more = '') =>
 describe('loadConfig', () => {
   it('reads the stock ladders, one in use per type', () => {
     const config = loadConfig();
-    expect(Object.keys(config.ladders).sort()).toEqual(['comm', 'cpu', 'dram', 'storage', 'vram']);
+    expect(Object.keys(config.ladders).sort()).toEqual(['comm', 'coprocessor', 'cpu', 'dram', 'storage', 'vram']);
     expect(config.ladders.cpu!.devices[0]).toEqual({ id: 'cpu:4004-cpu', name: '4004 CPU', pun: '4 bits of pure ambition.', tier: 0, weight: 1 });
     expect(config.ladders.comm.devices.at(-1)).toMatchObject({ id: 'comm:gigabit', speed: '1 Gbps', label: 'GbE' });
   });

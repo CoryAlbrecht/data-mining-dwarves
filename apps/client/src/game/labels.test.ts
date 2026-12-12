@@ -30,6 +30,11 @@ describe('deviceLabels', () => {
     expect(deviceLabels('fork', 2, { dwarvesBought: 1, bytes: 50 })[1]!.classes).toEqual(['cell-unaffordable']);
   });
 
+  it('labels coprocessors with COPRO', () => {
+    expect(texts('coprocessor:8087-fpu', 2)).toEqual(['COPRO', '8087 FPU']);
+    expect(texts('coprocessor:8087-fpu', 3)).toEqual(['COPRO', '8087', 'FPU']);
+  });
+
   it("never marks or dims a producing Device's labels", () => {
     expect(deviceLabels('cpu:4004-cpu', 2, { dwarvesBought: 0, bytes: 0 }).map((l) => l.classes)).toEqual([[], []]);
   });

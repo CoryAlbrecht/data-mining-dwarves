@@ -12,7 +12,7 @@ import type { DeviceLadder, LadderType } from './deviceLadders.ts';
 import type { Glyph, LevelGlyphs } from './types.ts';
 
 /** Every Device type a Theme may name a ladder for: the producing types the game draws, and Comm. */
-export const THEME_DEVICE_TYPES = ['cpu', 'dram', 'storage', 'vram', 'comm'] as const satisfies readonly LadderType[];
+export const THEME_DEVICE_TYPES = ['cpu', 'dram', 'storage', 'vram', 'coprocessor', 'comm'] as const satisfies readonly LadderType[];
 
 export type ThemeDeviceType = (typeof THEME_DEVICE_TYPES)[number];
 

@@ -1,6 +1,7 @@
 import { commPortTechAt, type CommPortTechId } from './commPort.ts';
 import { modelAt, type DeviceModel, type ProducingKind } from './devices.ts';
 import { currentConfig, PRODUCING_KINDS, type LadderInUse } from './gameConfig.ts';
+import { MAX_PRODUCING_DEVICES } from './layout.ts';
 import { rollFor } from './rng.ts';
 import type { LanPlan, Theme } from './themes.ts';
 import { tunable } from './tunables.ts';
@@ -92,13 +93,26 @@ function tierRoll(depth: number, kind: LadderInUse): number {
 
 /**
  * The producing Devices of the Mine at `depth`: for each type its Theme uses there, the model at
- * its tier (tierFor), picked by weight among the models sharing that tier.
+ * its tier (tierFor), picked by weight among the models sharing that tier. A Mine holds at most
+ * `MAX_PRODUCING_DEVICES` (4) producing Devices; when more types are active, CPU is kept and the
+ * remaining slots are picked deterministically from the rest by `rollFor("slot:<depth>:<kind>")`.
  */
 export function hardwareFor(depth: number): DeviceModel[] {
-  return PRODUCING_KINDS.flatMap((kind: ProducingKind) => {
+  const candidates = PRODUCING_KINDS.flatMap((kind: ProducingKind) => {
     const tier = tierFor(kind, depth);
     return tier === undefined ? [] : [modelAt(kind, tier, tierRoll(depth, kind))];
   });
+  if (candidates.length <= MAX_PRODUCING_DEVICES) return candidates;
+  const pinned = candidates.filter((m) => m.kind === 'cpu');
+  const need = Math.max(0, MAX_PRODUCING_DEVICES - pinned.length);
+  const kept = new Set(
+    candidates
+      .filter((m) => m.kind !== 'cpu')
+      .sort((a, b) => rollFor(`slot:${depth}:${a.kind}`) - rollFor(`slot:${depth}:${b.kind}`))
+      .slice(0, need)
+      .map((m) => m.kind),
+  );
+  return candidates.filter((m) => m.kind === 'cpu' || kept.has(m.kind));
 }
 
 /**
