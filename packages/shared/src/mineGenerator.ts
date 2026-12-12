@@ -1,14 +1,24 @@
 /**
- * MineGenerator: makes the Mine at a depth. `generateMine(depth)` is its interface; everything
- * else here (seeds, the per-rock curve picker, hole chance, loot kind, encrypted bit-rock and
- * Device placement) stays inside, so the generator can change without touching `@dmd/shared`.
- * Every random choice comes from the depth's seeded streams, never `Math.random`, the clock or
- * saved state. A change to what any depth generates bumps GENERATOR_VERSION (layout.ts).
+ * MineGenerator: makes the Mine at a depth. `generateMine(depth)` and `generateAuthoredMine(depth)`
+ * are its interfaces; everything else here (seeds, the per-rock curve picker, hole chance, loot
+ * kind, encrypted bit-rock and Device placement) stays inside, so the generator can change without
+ * touching `@dmd/shared`. Every random choice comes from the depth's seeded streams, never
+ * `Math.random`, the clock or saved state. A change to what any depth generates bumps
+ * GENERATOR_VERSION (layout.ts).
  */
 import { BUG_SPAWN, bugLevelFor, bugSpecies } from './bugs.ts';
-import { encryptedMedian, hardwareFor, placeOf, rockMedian, themeOfLan } from './lans.ts';
+import {
+  compileMine,
+  toAuthoredMine,
+  type AuthoredMine,
+  type Campaign,
+} from './campaigns.ts';
+import { CRON_CHIP, DUPLEX_CHIP } from './commPort.ts';
+import type { DeviceLadder } from './deviceLadders.ts';
 import { deviceModels, FORGE_ID } from './devices.ts';
 import { rockSize } from './digging.ts';
+import { currentConfig, LADDERS_IN_USE, withConfig, type GameConfig, type LadderInUse } from './gameConfig.ts';
+import { encryptedMedian, hardwareFor, placeOf, rockMedian, startTech, themeOfLan } from './lans.ts';
 import {
   buriedDeviceSize,
   deviceFootprint,
@@ -17,31 +27,30 @@ import {
   LAYOUT,
   MINE_HEIGHT,
   MINE_WIDTH,
+  mineSeed,
+  placeDevice,
   portSize,
   portWidth,
   rockLevelCounts,
+  themeSeed,
 } from './layout.ts';
 import {
   byteLoot,
   chipCount,
+  commPortTechChipsFor,
   encryptedBytes,
   encryptedChipCount,
   LOOT,
   mineChipPool,
-  commPortTechChipsFor,
   type LootKind,
 } from './loot.ts';
-import { CRON_CHIP, DUPLEX_CHIP } from './commPort.ts';
 import { mulberry32 } from './rng.ts';
-import type { Block, DeviceDef, DeviceRole, LevelTheme, Loot, MineDef, RockBlock } from './types.ts';
+import type { Theme } from './themes.ts';
+import type { Block, DeviceDef, LevelTheme, Loot, MineDef, RockBlock } from './types.ts';
 
 const W = MINE_WIDTH;
 const H = MINE_HEIGHT;
 
-/**
- * How the Mine is drawn: its LAN's Theme, with a Mine name and a palette (if the Theme has any)
- * picked from the Mine's own theme stream, so retuning the rest never renames a Mine.
- */
 function levelTheme(lan: number, seed: number): LevelTheme {
   const theme = themeOfLan(lan);
   const rand = mulberry32(themeSeed(seed));
@@ -51,11 +60,6 @@ function levelTheme(lan: number, seed: number): LevelTheme {
 }
 
 const idx = (x: number, y: number) => y * W + x;
-
-/** Seed of the Mine at `depth`: every random choice in it comes from mulberry32(seed). */
-function mineSeed(depth: number): number {
-  return (depth * 2654435761) >>> 0;
-}
 
 /**
  * Seed of the port's own random stream. Keeping the port's position apart means retuning holes,
@@ -79,11 +83,6 @@ function bugSeed(seed: number): number {
  */
 function encryptedSeed(seed: number): number {
   return seed ^ 0xc2b2ae35;
-}
-
-/** Seed of the Mine's theme stream: its name and palette. */
-function themeSeed(seed: number): number {
-  return seed ^ 0x27d4eb2f;
 }
 
 /** The Levels `rockLevelCounts(n, median)` hands out, one per rock, easiest first. */
@@ -117,23 +116,6 @@ function forkChipCount(roll: number): number {
  */
 function portX(seed: number, width: number): number {
   return Math.floor(mulberry32(portSeed(seed))() * (W - width + 1));
-}
-
-/**
- * Lay a Device's footprint into the grid. The collect and upgrade spots go in the column facing
- * the middle of the Mine (collect lowest, upgrade highest); the rest are label cells.
- */
-function placeDevice(blocks: Block[], d: DeviceDef) {
-  const inner = d.x === 0 ? d.x + d.w - 1 : d.x;
-  let label = 0;
-  for (let y = d.y; y < d.y + d.h; y++) {
-    for (let x = d.x; x < d.x + d.w; x++) {
-      let role: DeviceRole = 'label';
-      if (x === inner && y === d.y + d.h - 1) role = 'collect';
-      else if (x === inner && y === d.y) role = 'upgrade';
-      blocks[idx(x, y)] = { kind: 'device', device: d.id, role, label: role === 'label' ? label++ : -1 };
-    }
-  }
 }
 
 const pickWith = <T>(rand: () => number, xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
@@ -273,9 +255,6 @@ export function generateMine(depth: number): MineDef {
     }
   }
 
-  // Chips worth finding here: this Mine's producing Devices (most often), fork(), and Comm Port
-  // Technology chips. Encrypted bit-rocks and Bugs draw from them (mineChipPool), a producing
-  // Device's chip twice as likely as fork() or a Comm Port Technology chip.
   const deviceIds = hardware.map((d) => d.id);
   const commPortTechChips = commPortTechChipsFor(depth);
   const localChips = mineChipPool(depth);
@@ -319,10 +298,12 @@ export function generateMine(depth: number): MineDef {
   const second = distinct[1] ?? hardest;
 
   const here = new Set(deviceIds);
-  const otherChips = deviceModels().filter((m) => {
-    const local = hardware.find((d) => d.kind === m.kind);
-    return m.kind !== 'forge' && !here.has(m.id) && (!local || m.tier <= local.tier + LOOT.otherTierWindow);
-  }).map((m) => m.id);
+  const otherChips = deviceModels()
+    .filter((m) => {
+      const local = hardware.find((d) => d.kind === m.kind);
+      return m.kind !== 'forge' && !here.has(m.id) && (!local || m.tier <= local.tier + LOOT.otherTierWindow);
+    })
+    .map((m) => m.id);
 
   const modelChips = (chip: string, level: number): Loot => ({ kind: 'chip', chip, count: chipCount(level, rand()) });
   const rockLoot = (level: number): Loot => {
@@ -356,8 +337,7 @@ export function generateMine(depth: number): MineDef {
     rock.bug = { species: bugSpecies(level, bugRand()), level, chip: pickWith(bugRand, localChips) };
   }
 
-  // 9. Hardness: buried Devices use the second-hardest ordinary Level; the port the hardest. Bigger
-  //    masses hold proportionally more bytes, since more dwarves can dig them at once.
+  // 9. Hardness: buried Devices use the second-hardest ordinary Level; the port the hardest.
   for (const d of devices) {
     if (!d.buried) continue;
     d.level = second;
@@ -370,6 +350,7 @@ export function generateMine(depth: number): MineDef {
     width: pw,
     level: hardest,
     size: portSize(hardest, pw),
+    ...(place.last ? {} : { tech: startTech(depth) }),
   };
 
   return {
@@ -385,4 +366,73 @@ export function generateMine(depth: number): MineDef {
     exit,
     theme: levelTheme(place.lan, seed),
   };
+}
+
+/** Deterministically generates a Mine in the shared `AuthoredMine` format. */
+export function generateAuthoredMine(depth: number): AuthoredMine {
+  return toAuthoredMine(generateMine(depth), themeOfLan(placeOf(depth).lan));
+}
+
+function laddersForTheme(
+  theme: Theme,
+  base: GameConfig['ladders'],
+  allLadders?: ReadonlyMap<string, DeviceLadder>,
+): GameConfig['ladders'] {
+  if (!allLadders) return base;
+  const out: Partial<Record<LadderInUse, DeviceLadder>> = { ...base };
+  for (const type of LADDERS_IN_USE) {
+    const use = theme.devices[type];
+    if (!use) continue;
+    const found = allLadders.get(use.ladder);
+    if (found) out[type] = found;
+  }
+  return out as GameConfig['ladders'];
+}
+
+/**
+ * Resolves the Mine at 1-based `depth` in `campaign` in file order, compiling authored Mines and
+ * generating `mines: N` LANs using the Campaign's own LAN sequence and Theme ladders.
+ */
+export function campaignMine(
+  campaign: Campaign,
+  depth: number,
+  themes?: Readonly<Record<string, Theme>>,
+  allLadders?: ReadonlyMap<string, DeviceLadder>,
+): MineDef {
+  if (!Number.isInteger(depth) || depth < 1) {
+    throw new Error(`Campaign "${campaign.id}": depth must be a positive whole number, not ${depth}`);
+  }
+  let firstDepth = 1;
+  for (let lanIdx = 0; lanIdx < campaign.lans.length; lanIdx++) {
+    const lan = campaign.lans[lanIdx]!;
+    const length = typeof lan.mines === 'number' ? lan.mines : lan.mines.length;
+    if (depth < firstDepth + length) {
+      const lanIndex = depth - firstDepth;
+      const baseConfig = currentConfig();
+      const theme = themes?.[lan.theme] ?? baseConfig.themes[lan.theme];
+      if (!theme) throw new Error(`Campaign "${campaign.id}": unknown Theme "${lan.theme}"`);
+      if (Array.isArray(lan.mines)) {
+        return compileMine(lan.mines[lanIndex]!, { depth, lan: lanIdx, lanIndex, theme });
+      }
+      const nextConfig: GameConfig = {
+        ...baseConfig,
+        ladders: laddersForTheme(theme, baseConfig.ladders, allLadders),
+        themes: themes ? { ...baseConfig.themes, ...themes } : baseConfig.themes,
+        lans: campaign.lans.map((l) => ({ theme: l.theme, mines: typeof l.mines === 'number' ? l.mines : l.mines.length })),
+      };
+      return withConfig(nextConfig, () => generateMine(depth));
+    }
+    firstDepth += length;
+  }
+  throw new Error(`Campaign "${campaign.id}": depth ${depth} is past the end (${firstDepth - 1} Mines)`);
+}
+
+/** Resolves every Mine of `campaign` in file order. */
+export function campaignMines(
+  campaign: Campaign,
+  themes?: Readonly<Record<string, Theme>>,
+  allLadders?: ReadonlyMap<string, DeviceLadder>,
+): MineDef[] {
+  const total = campaign.lans.reduce((sum, l) => sum + (typeof l.mines === 'number' ? l.mines : l.mines.length), 0);
+  return Array.from({ length: total }, (_, k) => campaignMine(campaign, k + 1, themes, allLadders));
 }

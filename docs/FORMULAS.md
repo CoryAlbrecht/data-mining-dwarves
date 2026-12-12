@@ -459,7 +459,7 @@ bugSeed        = seed XOR 0x85EBCA6B              (Bugs, below)
 
 The port has its own stream, so retuning the generator never moves it. The encrypted bit-rocks
 have their own too, so retuning them never reshuffles holes, ordinary rocks or their loot. Any
-change to what a depth generates must bump `GENERATOR_VERSION` (now 19), because browsers and the service worker cache
+change to what a depth generates must bump `GENERATOR_VERSION` (now 20), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1–200 fails until it does.
 
@@ -563,6 +563,22 @@ Source: `BUG_SPAWN` and `BUGS` (the roster, fixed, not tunable) in
 | 7 | ⇶ Race Condition Tick, ⋕ Merge Conflict Crab | 5 |
 | 8 | ∿ Heisenbug Moth, ⩶ Dependency Hell Centipede | 5 |
 | 9 | ∅ Null Pointer Phantom, ∞ Infinite Loop Beetle | 6 |
+
+### Authored LANs and Tunables
+
+An authored LAN in a Campaign (`mines: [...]`, [`campaigns.ts`](../packages/shared/src/campaigns.ts))
+switches off only the **generation Tunables**:
+
+- Hole ratio, jitter, and side/fork placement (`LAYOUT.holesLow`, `LAYOUT.holesTop`,
+  `LAYOUT.jitterChance`, `LAYOUT.jitterRows`, `LAYOUT.forkLeftChance`, `LAYOUT.firstSideLeftChance`)
+- Rock and Encrypted curves (`ROCK_CURVE`)
+- Loot odds, chip stacks, and encrypted counts (`LOOT`)
+- Bug spawn counts and exclusion rows (`BUG_SPAWN.perMine`, `BUG_SPAWN.clearBottom`)
+- Hardware tier progression (`hardwareFor` / `startTech` from a Theme's ladder ranges)
+
+All live-play Tunables still apply when an authored Mine is compiled and played: **digging**
+(`DIG_CURVE`, `LAYOUT.multiRock`), **economy** (`ECONOMY`), **combat** (`COMBAT`, `BUG_SPAWN.chipsPerLevel`,
+`BUG_SPAWN.chipsBase`, `BUG_TURN`), **Comm ports** (`COMM_PORT`), and **time away** (`CLOCK`).
 
 ---
 

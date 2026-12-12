@@ -7,8 +7,9 @@
  * the stock file of the same name.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parse } from 'yaml';
+import { parseCampaign, validateCampaign, type Campaign, type ValidationResult } from '../campaigns.ts';
 import { checkLadders, parseLadder, type DeviceLadder } from '../deviceLadders.ts';
 import { THEME_FONTS_PATH, THEMES_CSS_PATH } from '../envScript.ts';
 import { LADDERS_IN_USE, type GameConfig, type LadderInUse } from '../gameConfig.ts';
@@ -23,6 +24,9 @@ export const DEVICES_SUBDIR = 'devices';
 
 /** Where the Theme files (`<id>.yaml` and `<id>.css`) sit inside a config directory. */
 export const THEMES_SUBDIR = 'themes';
+
+/** Where the Campaign files (`<id>.yaml`) sit inside a config directory. */
+export const CAMPAIGNS_SUBDIR = 'campaigns';
 
 /** Where the Themes' font files sit inside a config directory. */
 export const FONTS_SUBDIR = join(THEMES_SUBDIR, 'fonts');
@@ -93,13 +97,17 @@ function yamlOf(file: ConfigFile): unknown {
   }
 }
 
-/**
- * Reads, checks and hashes the config files of `dirs` (default: the stock ones and `env`'s
- * `CONFIG_DIR`). Every ladder and Theme file is checked, used or not; only the ones in use reach
- * the game and its hash: the Themes `procedural.yaml` lists, and the ladders and fonts they name.
- * Throws on the first bad file, naming it.
- */
-export function loadInstall(env: { CONFIG_DIR?: string } = {}, dirs: readonly string[] = configDirs(env)): Install {
+/** Loaded ladders, Themes and their backing files for `dirs`. */
+export interface LoadedConfigs {
+  ladderFiles: Map<string, ConfigFile>;
+  ladderByName: Map<string, DeviceLadder>;
+  themeFiles: Map<string, ConfigFile>;
+  cssFiles: Map<string, ConfigFile>;
+  fontFiles: Map<string, string>;
+  themes: Map<string, Theme>;
+}
+
+function loadLaddersAndThemes(dirs: readonly string[]): LoadedConfigs {
   const ladderFiles = filesIn(dirs, DEVICES_SUBDIR, '.yaml');
   const ladders = [...ladderFiles.values()].map((f) => [f.path, parseLadder(f.path, f.name, yamlOf(f))] as const);
   checkLadders(ladders);
@@ -117,6 +125,25 @@ export function loadInstall(env: { CONFIG_DIR?: string } = {}, dirs: readonly st
       if (!fontFiles.has(font.file)) throw new Error(`${file.path}: font "${font.file}" is not in ${FONTS_SUBDIR}/`);
     }
     themes.set(theme.id, theme);
+  }
+  return { ladderFiles, ladderByName, themeFiles, cssFiles, fontFiles, themes };
+}
+
+/**
+ * Reads, checks and hashes the config files of `dirs` (default: the stock ones and `env`'s
+ * `CONFIG_DIR`). Every ladder, Theme and Campaign file is checked, used or not; only the ones in
+ * use reach the game and its hash: the Themes `procedural.yaml` lists, and the ladders and fonts
+ * they name. Throws on the first bad file, naming it.
+ */
+export function loadInstall(env: { CONFIG_DIR?: string } = {}, dirs: readonly string[] = configDirs(env)): Install {
+  const { ladderFiles, ladderByName, themeFiles, cssFiles, fontFiles, themes } = loadLaddersAndThemes(dirs);
+
+  const campaignFiles = filesIn(dirs, CAMPAIGNS_SUBDIR, '.yaml');
+  const campaignIds = new Set(campaignFiles.keys());
+  for (const file of campaignFiles.values()) {
+    const campaign = parseCampaign(file.path, yamlOf(file), file.name);
+    const { errors } = validateCampaign(file.path, campaign, { themes, ladders: ladderByName, campaigns: campaignIds });
+    if (errors.length > 0) throw new Error(`${errors[0]!.where}: ${errors[0]!.message}`);
   }
 
   const proceduralPath = dirs.map((d) => join(d, PROCEDURAL_FILE)).filter((p) => existsSync(p)).at(-1);
@@ -178,6 +205,38 @@ export function loadInstall(env: { CONFIG_DIR?: string } = {}, dirs: readonly st
 /** The config the game runs on: `loadInstall`'s, without the Theme files the page loads. */
 export function loadConfig(env: { CONFIG_DIR?: string } = {}, dirs: readonly string[] = configDirs(env)): GameConfig {
   return loadInstall(env, dirs).config;
+}
+
+/**
+ * Loads all Device ladders, Themes and Campaign ids (not only those in `procedural.yaml`) so
+ * Campaigns can be validated or authored against any installed Theme, ladder or chained Campaign.
+ */
+export function loadCampaignContext(
+  env: { CONFIG_DIR?: string } = {},
+  dirs: readonly string[] = configDirs(env),
+): { themes: Map<string, Theme>; ladders: Map<string, DeviceLadder>; campaigns: Set<string>; config: GameConfig } {
+  const { ladderByName, themes } = loadLaddersAndThemes(dirs);
+  const campaigns = new Set(filesIn(dirs, CAMPAIGNS_SUBDIR, '.yaml').keys());
+  return { themes, ladders: ladderByName, campaigns, config: loadConfig(env, dirs) };
+}
+
+/** Reads, parses and validates a Campaign YAML file against the loaded Themes, ladders and Campaigns. */
+export function loadCampaignFile(
+  filePath: string,
+  ctx: { themes: ReadonlyMap<string, Theme>; ladders: ReadonlyMap<string, DeviceLadder>; campaigns?: ReadonlySet<string> } = loadCampaignContext(),
+): { campaign: Campaign; result: ValidationResult } {
+  const text = readFileSync(filePath, 'utf8');
+  const expectedId = filePath.endsWith('.yaml') ? basename(filePath, '.yaml') : undefined;
+  const campaign = parseCampaign(filePath, yamlOf({ path: filePath, name: filePath, text }), expectedId);
+  const campaigns = new Set(ctx.campaigns);
+  const siblingDir = dirname(filePath);
+  if (existsSync(siblingDir)) {
+    for (const entry of readdirSync(siblingDir)) {
+      if (entry.endsWith('.yaml')) campaigns.add(entry.slice(0, -'.yaml'.length));
+    }
+  }
+  const result = validateCampaign(filePath, campaign, { ...ctx, campaigns });
+  return { campaign, result };
 }
 
 /** Font Content-Types by file extension. */

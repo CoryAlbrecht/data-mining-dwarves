@@ -20,4 +20,5 @@ export * from './pace.ts';
 export * from './combat.ts';
 export * from './updates.ts';
 export * from './floater.ts';
-export { generateMine } from './mineGenerator.ts';
+export * from './campaigns.ts';
+export { campaignMine, campaignMines, generateAuthoredMine, generateMine } from './mineGenerator.ts';

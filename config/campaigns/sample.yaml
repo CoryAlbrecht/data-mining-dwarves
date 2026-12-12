@@ -1,0 +1,382 @@
+id: sample
+title: Sample Campaign
+description: A sample authored Campaign for testing and reference.
+version: 1
+lans:
+  - theme: VT-100
+    mines:
+      - name: The BASIC Basement
+        seed: 2654435761
+        grid: |-
+          #PP#####
+          rrerBBr.
+          eBrrrrrr
+          rer.rB.r
+          DD.rerrr
+          DD.re..r
+          rBre.rDD
+          DDer..DD
+          DD.B..re
+          rrr..rr.
+          r..r....
+          .rr.r.FF
+          ......FF
+          #####E##
+        cells:
+          0,0: { level: 5, loot: { kind: chip, chip: cpu:4004-cpu, count: 2 } }
+          1,0: { level: 6, loot: { kind: bytes, amount: 911 } }
+          2,0: { level: 6, loot: { kind: chip, chip: fork, count: 9, bytes: 1367 } }
+          3,0: { level: 5, loot: { kind: bytes, amount: 608 } }
+          4,0:
+            {
+              level: 4,
+              loot: { kind: chip, chip: fork, count: 1 },
+              bug: { type: timezone-gremlin, level: 4, chip: comm:serial-300 }
+            }
+          5,0:
+            {
+              level: 5,
+              loot: { kind: bytes, amount: 608 },
+              bug: { type: dangling-pointer-wasp, level: 5, chip: comm:serial-300 }
+            }
+          6,0: { level: 4, loot: { kind: bytes, amount: 405 } }
+          0,1: { level: 5, loot: { kind: chip, chip: fork, count: 8, bytes: 911 } }
+          1,1:
+            {
+              level: 4,
+              loot: { kind: chip, chip: fork, count: 1 },
+              bug: { type: timezone-gremlin, level: 4, chip: dram:1-kb-dram }
+            }
+          2,1: { level: 4, loot: { kind: bytes, amount: 405 } }
+          3,1: { level: 3, loot: { kind: bytes, amount: 270 } }
+          4,1: { level: 3, loot: { kind: chip, chip: dram:1-kb-dram, count: 1 } }
+          5,1: { level: 4, loot: { kind: bytes, amount: 405 } }
+          6,1: { level: 5, loot: { kind: bytes, amount: 608 } }
+          7,1: { level: 4, loot: { kind: bytes, amount: 405 } }
+          0,2: { level: 3, loot: { kind: bytes, amount: 270 } }
+          1,2: { level: 5, loot: { kind: chip, chip: fork, count: 8, bytes: 911 } }
+          2,2: { level: 3, loot: { kind: bytes, amount: 270 } }
+          4,2: { level: 4, loot: { kind: bytes, amount: 405 } }
+          5,2:
+            {
+              level: 4,
+              loot: { kind: chip, chip: cpu:4004-cpu, count: 1 },
+              bug: { type: timezone-gremlin, level: 4, chip: comm:serial-300 }
+            }
+          7,2: { level: 4, loot: { kind: bytes, amount: 405 } }
+          3,3: { level: 3, loot: { kind: bytes, amount: 270 } }
+          4,3: { level: 4, loot: { kind: chip, chip: cpu:4004-cpu, count: 7, bytes: 608 } }
+          5,3: { level: 3, loot: { kind: bytes, amount: 270 } }
+          6,3: { level: 3, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          7,3: { level: 3, loot: { kind: bytes, amount: 270 } }
+          3,4: { level: 3, loot: { kind: bytes, amount: 270 } }
+          4,4: { level: 4, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 7, bytes: 608 } }
+          7,4: { level: 3, loot: { kind: bytes, amount: 270 } }
+          0,5: { level: 2, loot: { kind: chip, chip: vram:256-kb-ega-vram, count: 1 } }
+          1,5:
+            {
+              level: 2,
+              loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 1 },
+              bug: { type: buffer-underrun-slug, level: 2, chip: cpu:4004-cpu }
+            }
+          2,5: { level: 3, loot: { kind: bytes, amount: 270 } }
+          3,5: { level: 3, loot: { kind: chip, chip: dram:1-kb-dram, count: 6, bytes: 405 } }
+          5,5: { level: 3, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 1 } }
+          2,6: { level: 3, loot: { kind: chip, chip: comm:serial-300, count: 6, bytes: 405 } }
+          3,6: { level: 3, loot: { kind: bytes, amount: 270 } }
+          3,7:
+            {
+              level: 2,
+              loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 1 },
+              bug: { type: off-by-one-gremlin, level: 2, chip: dram:1-kb-dram }
+            }
+          6,7: { level: 1, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          7,7: { level: 2, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 5, bytes: 270 } }
+          0,8: { level: 2, loot: { kind: chip, chip: dram:1-kb-dram, count: 1 } }
+          1,8: { level: 2, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 1 } }
+          2,8: { level: 2, loot: { kind: bytes, amount: 180 } }
+          5,8: { level: 2, loot: { kind: bytes, amount: 180 } }
+          6,8: { level: 2, loot: { kind: bytes, amount: 180 } }
+          0,9: { level: 1, loot: { kind: chip, chip: dram:1-kb-dram, count: 2 } }
+          3,9: { level: 2, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 1 } }
+          1,10: { level: 1, loot: { kind: bytes, amount: 120 } }
+          2,10: { level: 2, loot: { kind: bytes, amount: 180 } }
+          4,10: { level: 1, loot: { kind: bytes, amount: 120 } }
+        devices:
+          - { id: cpu:4004-cpu, x: 0, y: 3, w: 2, h: 2 }
+          - { id: storage:8-80-kb-floppy, x: 0, y: 6, w: 2, h: 2 }
+          - { id: dram:1-kb-dram, x: 6, y: 5, w: 2, h: 2 }
+        port: { kind: port, tech: comm:serial-300, x: 1, width: 2 }
+      - name: The BASIC Basement
+        seed: 1013904226
+        grid: |-
+          ##PP####
+          rrrrrBer
+          eBrrr.rr
+          rrr.rerr
+          rrrBreDD
+          errrBBDD
+          DD.er.rr
+          DDrre.DD
+          r...erDD
+          ...rrB.r
+          ........
+          r.r.r.FF
+          ......FF
+          #####E##
+        cells:
+          0,0: { level: 5, loot: { kind: chip, chip: dram:4-kb-dram, count: 2 } }
+          1,0: { level: 4, loot: { kind: bytes, amount: 446 } }
+          2,0: { level: 4, loot: { kind: chip, chip: duplex, count: 1 } }
+          3,0: { level: 3, loot: { kind: bytes, amount: 297 } }
+          4,0: { level: 5, loot: { kind: chip, chip: fork, count: 1 } }
+          5,0:
+            {
+              level: 5,
+              loot: { kind: chip, chip: cpu:4004-cpu, count: 2 },
+              bug: { type: 404-mantis, level: 5, chip: storage:8-80-kb-floppy }
+            }
+          6,0: { level: 6, loot: { kind: chip, chip: cpu:4004-cpu, count: 9, bytes: 1504 } }
+          7,0: { level: 5, loot: { kind: chip, chip: cpu:4004-cpu, count: 2 } }
+          0,1: { level: 5, loot: { kind: chip, chip: comm:serial-1200, count: 8, bytes: 1002 } }
+          1,1:
+            {
+              level: 4,
+              loot: { kind: chip, chip: vram:64-kb-vram, count: 1 },
+              bug: { type: timezone-gremlin, level: 4, chip: comm:serial-300 }
+            }
+          2,1: { level: 4, loot: { kind: chip, chip: comm:serial-1200, count: 1 } }
+          3,1: { level: 4, loot: { kind: chip, chip: comm:serial-1200, count: 1 } }
+          4,1: { level: 6, loot: { kind: chip, chip: dram:4-kb-dram, count: 2 } }
+          6,1: { level: 4, loot: { kind: bytes, amount: 446 } }
+          7,1: { level: 5, loot: { kind: chip, chip: dram:4-kb-dram, count: 3 } }
+          0,2: { level: 3, loot: { kind: bytes, amount: 297 } }
+          1,2: { level: 4, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 1 } }
+          2,2: { level: 4, loot: { kind: bytes, amount: 446 } }
+          4,2: { level: 4, loot: { kind: bytes, amount: 446 } }
+          5,2: { level: 5, loot: { kind: chip, chip: comm:serial-1200, count: 8, bytes: 1002 } }
+          6,2: { level: 3, loot: { kind: bytes, amount: 297 } }
+          7,2: { level: 4, loot: { kind: bytes, amount: 446 } }
+          0,3: { level: 3, loot: { kind: bytes, amount: 297 } }
+          1,3: { level: 3, loot: { kind: bytes, amount: 297 } }
+          2,3: { level: 3, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          3,3:
+            {
+              level: 3,
+              loot: { kind: chip, chip: fork, count: 1 },
+              bug: { type: endianness-crab, level: 3, chip: dram:4-kb-dram }
+            }
+          4,3: { level: 4, loot: { kind: bytes, amount: 446 } }
+          5,3: { level: 4, loot: { kind: chip, chip: fork, count: 7, bytes: 668 } }
+          0,4: { level: 4, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 7, bytes: 668 } }
+          1,4: { level: 3, loot: { kind: bytes, amount: 297 } }
+          2,4: { level: 3, loot: { kind: bytes, amount: 297 } }
+          3,4: { level: 2, loot: { kind: bytes, amount: 198 } }
+          4,4: { level: 3, loot: { kind: bytes, amount: 297 }, bug: { type: bit-rot-weevil, level: 3, chip: fork } }
+          5,4:
+            {
+              level: 2,
+              loot: { kind: chip, chip: vram:2-kb-vram, count: 1 },
+              bug: { type: buffer-underrun-slug, level: 2, chip: storage:8-80-kb-floppy }
+            }
+          3,5: { level: 3, loot: { kind: chip, chip: cpu:4004-cpu, count: 6, bytes: 446 } }
+          4,5: { level: 2, loot: { kind: bytes, amount: 198 } }
+          6,5: { level: 3, loot: { kind: bytes, amount: 297 } }
+          7,5: { level: 3, loot: { kind: chip, chip: dram:4-kb-dram, count: 1 } }
+          2,6: { level: 2, loot: { kind: chip, chip: dram:4-kb-dram, count: 1 } }
+          3,6: { level: 3, loot: { kind: bytes, amount: 297 } }
+          4,6: { level: 3, loot: { kind: chip, chip: fork, count: 6, bytes: 446 } }
+          0,7: { level: 2, loot: { kind: chip, chip: dram:4-kb-dram, count: 1 } }
+          4,7: { level: 2, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 5, bytes: 297 } }
+          5,7: { level: 2, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 2 } }
+          3,8: { level: 2, loot: { kind: bytes, amount: 198 } }
+          4,8: { level: 2, loot: { kind: chip, chip: storage:8-80-kb-floppy, count: 1 } }
+          5,8:
+            {
+              level: 1,
+              loot: { kind: chip, chip: comm:serial-300, count: 1 },
+              bug: { type: rubber-duck-herald, level: 1, chip: cpu:4004-cpu }
+            }
+          7,8: { level: 2, loot: { kind: bytes, amount: 198 } }
+          0,10: { level: 1, loot: { kind: bytes, amount: 132 } }
+          2,10: { level: 1, loot: { kind: chip, chip: vram:256-kb-ega-vram, count: 2 } }
+          4,10: { level: 1, loot: { kind: chip, chip: dram:1-kb-dram, count: 1 } }
+        devices:
+          - { id: dram:4-kb-dram, x: 0, y: 5, w: 2, h: 2 }
+          - { id: cpu:4004-cpu, x: 6, y: 3, w: 2, h: 2 }
+          - { id: storage:8-80-kb-floppy, x: 6, y: 6, w: 2, h: 2 }
+        port: { kind: port, tech: comm:serial-300, x: 2, width: 2 }
+      - name: C:\> The Shallow Cache
+        seed: 3668339987
+        grid: |-
+          #####PP#
+          er.BBrrr
+          Brrrrrer
+          rrrrerr.
+          DDerrBDD
+          DDe.rrDD
+          rr.er..r
+          DDe..rDD
+          DDrBerDD
+          ..rr..Br
+          ...rr..r
+          FF..r.r.
+          FF......
+          ##E#####
+        cells:
+          0,0: { level: 7, loot: { kind: chip, chip: dram:16-kb-dram, count: 10, bytes: 2481 } }
+          1,0: { level: 5, loot: { kind: chip, chip: comm:serial-300, count: 2 } }
+          3,0:
+            {
+              level: 5,
+              loot: { kind: chip, chip: vram:2-kb-vram, count: 3 },
+              bug: { type: 404-mantis, level: 5, chip: vram:2-kb-vram }
+            }
+          4,0:
+            {
+              level: 4,
+              loot: { kind: chip, chip: dram:16-kb-dram, count: 1 },
+              bug: { type: timezone-gremlin, level: 4, chip: vram:2-kb-vram }
+            }
+          5,0: { level: 5, loot: { kind: bytes, amount: 735 } }
+          6,0: { level: 5, loot: { kind: bytes, amount: 735 } }
+          7,0: { level: 5, loot: { kind: chip, chip: dram:16-kb-dram, count: 2 } }
+          0,1: { level: 6, loot: { kind: bytes, amount: 1103 }, bug: { type: memory-leak-leach, level: 6, chip: dram:16-kb-dram } }
+          1,1: { level: 4, loot: { kind: chip, chip: fork, count: 1 } }
+          2,1: { level: 4, loot: { kind: chip, chip: comm:serial-300, count: 2 } }
+          3,1: { level: 6, loot: { kind: bytes, amount: 1103 } }
+          4,1: { level: 4, loot: { kind: bytes, amount: 490 } }
+          5,1: { level: 4, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          6,1: { level: 6, loot: { kind: chip, chip: dram:16-kb-dram, count: 9, bytes: 1654 } }
+          7,1: { level: 5, loot: { kind: chip, chip: duplex, count: 1 } }
+          0,2: { level: 5, loot: { kind: chip, chip: dram:1-kb-dram, count: 2 } }
+          1,2: { level: 4, loot: { kind: bytes, amount: 490 } }
+          2,2: { level: 4, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          3,2: { level: 4, loot: { kind: bytes, amount: 490 } }
+          4,2: { level: 6, loot: { kind: chip, chip: cpu:4004-cpu, count: 9, bytes: 1654 } }
+          5,2: { level: 4, loot: { kind: bytes, amount: 490 } }
+          6,2: { level: 4, loot: { kind: chip, chip: storage:5.25-160-kb-floppy, count: 1 } }
+          2,3: { level: 5, loot: { kind: chip, chip: vram:2-kb-vram, count: 8, bytes: 1103 } }
+          3,3: { level: 3, loot: { kind: chip, chip: storage:8-250-kb-floppy, count: 1 } }
+          4,3: { level: 4, loot: { kind: chip, chip: dram:8-kb-dram, count: 1 } }
+          5,3: { level: 3, loot: { kind: bytes, amount: 327 }, bug: { type: bit-rot-weevil, level: 3, chip: comm:serial-300 } }
+          2,4: { level: 5, loot: { kind: chip, chip: cpu:4004-cpu, count: 8, bytes: 1103 } }
+          4,4: { level: 3, loot: { kind: bytes, amount: 327 } }
+          5,4: { level: 3, loot: { kind: bytes, amount: 327 } }
+          0,5: { level: 3, loot: { kind: bytes, amount: 327 } }
+          1,5: { level: 3, loot: { kind: bytes, amount: 327 } }
+          3,5: { level: 4, loot: { kind: chip, chip: cpu:4004-cpu, count: 7, bytes: 735 } }
+          4,5: { level: 3, loot: { kind: bytes, amount: 327 } }
+          7,5: { level: 3, loot: { kind: chip, chip: fork, count: 1 } }
+          2,6: { level: 4, loot: { kind: chip, chip: cpu:4004-cpu, count: 7, bytes: 735 } }
+          5,6: { level: 3, loot: { kind: chip, chip: storage:5.25-160-kb-floppy, count: 1 } }
+          2,7: { level: 3, loot: { kind: chip, chip: vram:2-kb-vram, count: 1 } }
+          3,7:
+            {
+              level: 3,
+              loot: { kind: chip, chip: duplex, count: 1 },
+              bug: { type: bit-rot-weevil, level: 3, chip: dram:16-kb-dram }
+            }
+          4,7: { level: 3, loot: { kind: chip, chip: dram:16-kb-dram, count: 6, bytes: 490 } }
+          5,7: { level: 2, loot: { kind: bytes, amount: 218 } }
+          2,8: { level: 2, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          3,8: { level: 2, loot: { kind: bytes, amount: 218 } }
+          6,8:
+            {
+              level: 2,
+              loot: { kind: chip, chip: cpu:4004-cpu, count: 1 },
+              bug: { type: buffer-underrun-slug, level: 2, chip: storage:5.25-160-kb-floppy }
+            }
+          7,8: { level: 1, loot: { kind: chip, chip: dram:16-kb-dram, count: 2 } }
+          3,9: { level: 2, loot: { kind: bytes, amount: 218 } }
+          4,9: { level: 2, loot: { kind: bytes, amount: 218 } }
+          7,9: { level: 2, loot: { kind: chip, chip: vram:2-kb-vram, count: 1 } }
+          4,10: { level: 1, loot: { kind: bytes, amount: 145 } }
+          6,10: { level: 1, loot: { kind: bytes, amount: 145 } }
+        devices:
+          - { id: cpu:4004-cpu, x: 0, y: 3, w: 2, h: 2 }
+          - { id: storage:5.25-160-kb-floppy, x: 0, y: 6, w: 2, h: 2 }
+          - { id: dram:16-kb-dram, x: 6, y: 3, w: 2, h: 2 }
+          - { id: vram:2-kb-vram, x: 6, y: 6, w: 2, h: 2 }
+        port: { kind: port, tech: comm:serial-300, x: 5, width: 2 }
+      - name: Legacy Code Caverns
+        seed: 2027808452
+        grid: |-
+          ######PP
+          rrrrBrer
+          errrr.B.
+          rr....er
+          DDBrerDD
+          DD.rreDD
+          reB....r
+          DDe...DD
+          DDr.e.DD
+          B.B..rr.
+          ...rr...
+          rr.rr.FF
+          ......FF
+          #####E##
+        cells:
+          0,0: { level: 5, loot: { kind: chip, chip: comm:serial-1200, count: 2 } }
+          1,0: { level: 5, loot: { kind: bytes, amount: 809 } }
+          2,0: { level: 5, loot: { kind: chip, chip: dram:8-kb-dram, count: 2 } }
+          3,0: { level: 5, loot: { kind: bytes, amount: 809 } }
+          4,0:
+            {
+              level: 6,
+              loot: { kind: chip, chip: cpu:4004-cpu, count: 2 },
+              bug: { type: memory-leak-leach, level: 6, chip: cpu:4004-cpu }
+            }
+          5,0: { level: 4, loot: { kind: bytes, amount: 539 } }
+          6,0: { level: 7, loot: { kind: chip, chip: comm:serial-300, count: 10, bytes: 2729 } }
+          7,0: { level: 4, loot: { kind: chip, chip: fork, count: 1 } }
+          0,1: { level: 6, loot: { kind: chip, chip: fork, count: 9, bytes: 1819 } }
+          1,1: { level: 5, loot: { kind: bytes, amount: 809 } }
+          2,1: { level: 6, loot: { kind: bytes, amount: 1213 } }
+          3,1: { level: 5, loot: { kind: chip, chip: fork, count: 1 } }
+          4,1: { level: 6, loot: { kind: chip, chip: cpu:4004-cpu, count: 2 } }
+          6,1:
+            {
+              level: 4,
+              loot: { kind: chip, chip: dram:1-kb-dram, count: 1 },
+              bug: { type: cache-miss-mole, level: 4, chip: storage:8-250-kb-floppy }
+            }
+          0,2: { level: 5, loot: { kind: bytes, amount: 809 } }
+          1,2: { level: 4, loot: { kind: bytes, amount: 539 } }
+          6,2: { level: 6, loot: { kind: chip, chip: fork, count: 9, bytes: 1819 } }
+          7,2: { level: 4, loot: { kind: chip, chip: fork, count: 1 } }
+          2,3: { level: 4, loot: { kind: bytes, amount: 539 }, bug: { type: timezone-gremlin, level: 4, chip: cpu:4004-cpu } }
+          3,3: { level: 4, loot: { kind: bytes, amount: 539 } }
+          4,3: { level: 5, loot: { kind: chip, chip: storage:8-250-kb-floppy, count: 8, bytes: 1213 } }
+          5,3: { level: 4, loot: { kind: chip, chip: duplex, count: 1 } }
+          3,4: { level: 3, loot: { kind: bytes, amount: 359 } }
+          4,4: { level: 3, loot: { kind: bytes, amount: 359 } }
+          5,4: { level: 5, loot: { kind: chip, chip: storage:8-250-kb-floppy, count: 8, bytes: 1213 } }
+          0,5: { level: 4, loot: { kind: chip, chip: dram:8-kb-dram, count: 1 } }
+          1,5: { level: 4, loot: { kind: chip, chip: dram:8-kb-dram, count: 7, bytes: 809 } }
+          2,5: { level: 3, loot: { kind: bytes, amount: 359 }, bug: { type: bit-rot-weevil, level: 3, chip: vram:2-kb-vram } }
+          7,5: { level: 4, loot: { kind: chip, chip: dram:8-kb-dram, count: 1 } }
+          2,6: { level: 4, loot: { kind: chip, chip: storage:8-250-kb-floppy, count: 7, bytes: 809 } }
+          2,7: { level: 3, loot: { kind: bytes, amount: 359 } }
+          4,7: { level: 3, loot: { kind: chip, chip: storage:8-250-kb-floppy, count: 6, bytes: 539 } }
+          0,8:
+            {
+              level: 3,
+              loot: { kind: chip, chip: fork, count: 1 },
+              bug: { type: bit-rot-weevil, level: 3, chip: vram:2-kb-vram }
+            }
+          2,8: { level: 2, loot: { kind: bytes, amount: 240 }, bug: { type: off-by-one-gremlin, level: 2, chip: dram:8-kb-dram } }
+          5,8: { level: 3, loot: { kind: bytes, amount: 359 } }
+          6,8: { level: 3, loot: { kind: bytes, amount: 359 } }
+          3,9: { level: 3, loot: { kind: bytes, amount: 359 } }
+          4,9: { level: 3, loot: { kind: bytes, amount: 359 } }
+          0,10: { level: 1, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          1,10: { level: 2, loot: { kind: chip, chip: dram:8-kb-dram, count: 1 } }
+          3,10: { level: 2, loot: { kind: bytes, amount: 240 } }
+          4,10: { level: 2, loot: { kind: bytes, amount: 240 } }
+        devices:
+          - { id: dram:8-kb-dram, x: 0, y: 3, w: 2, h: 2 }
+          - { id: vram:2-kb-vram, x: 0, y: 6, w: 2, h: 2 }
+          - { id: cpu:4004-cpu, x: 6, y: 3, w: 2, h: 2 }
+          - { id: storage:8-250-kb-floppy, x: 6, y: 6, w: 2, h: 2 }
+        port: { kind: usb, x: 6, width: 2 }

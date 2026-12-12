@@ -1,4 +1,5 @@
 import type { BugId } from './bugs.ts';
+import type { CommPortTechId } from './commPort.ts';
 
 /**
  * What breaking a bit-rock gives you. `chip` is any chip id (device model, Comm Port Technology, special).
@@ -82,6 +83,10 @@ export interface ExitDef {
   /** Hardness: the Mine's hardest rock Level. */
   level: number;
   size: number;
+  /** The Comm Port Technology this port starts at (port only; absent: startTech(depth)). */
+  tech?: CommPortTechId;
+  /** The Level this port starts at (port only; absent: 1). */
+  startLevel?: number;
 }
 
 /**

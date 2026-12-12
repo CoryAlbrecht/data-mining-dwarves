@@ -314,4 +314,24 @@ describe('loadConfig: Themes and LANs', () => {
       expect(load).toThrow(`${path}: devices.cpu uses ladder "CPU-x86", but Theme VT-100 uses "CPUs"`);
     });
   });
+
+  describe('campaigns', () => {
+    it('loads valid Campaigns (including style warnings) and refuses Campaigns with structural errors', () => {
+      mkdirSync(join(own, 'campaigns'), { recursive: true });
+      const sample = readFileSync(join(STOCK_CONFIG_DIR, 'campaigns', 'sample.yaml'), 'utf8');
+      // Style warning (off-curve rock Level 25) still loads without throwing.
+      const withWarning = sample.replace(/level: \d+,/, 'level: 25,');
+      expect(withWarning).not.toBe(sample);
+      putFile('campaigns', 'sample.yaml', withWarning);
+      expect(load).not.toThrow();
+
+      // Structural error (id mismatch or missing entry) throws naming the file.
+      const badId = putFile('campaigns', 'wrong-id.yaml', sample);
+      expect(load).toThrow(`${badId}: "id" ("sample") must match file name "wrong-id"`);
+
+      rmSync(badId);
+      const badGrid = putFile('campaigns', 'broken.yaml', sample.replace('id: sample', 'id: broken').replace('#####E##', '########'));
+      expect(load).toThrow(`${badGrid}: LAN #1: Mine #1: bottom wall must have exactly one Entry (E)`);
+    });
+  });
 });
