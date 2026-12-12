@@ -48,7 +48,7 @@ function playedMine(depth: number, withDef: boolean) {
   };
 }
 
-function saveWith(levels: ReturnType<typeof playedMine>[], format: unknown = 2) {
+function saveWith(levels: ReturnType<typeof playedMine>[], format: unknown = 3) {
   // 'none' leaves the field out, as saves from before save formats did.
   const formatField = format === 'none' ? {} : { format };
   return JSON.stringify({
@@ -125,7 +125,12 @@ describe('restoring played Mines', () => {
 });
 
 describe('a save in another format', () => {
-  it.each([['no format (from before save formats)', 'none'], ['an older format', 1], ['a newer format', 3]])(
+  it.each([
+    ['no format (from before save formats)', 'none'],
+    ['format 1 (an older format)', 1],
+    ['format 2 (pre-#208 format)', 2],
+    ['a newer format', 4],
+  ])(
     'with %s starts a fresh game with a one-line notice, and is overwritten in the current format',
     async (_, format) => {
       const store = new Map([[KEY, saveWith([playedMine(1, true), playedMine(2, true)], format)]]);
@@ -144,8 +149,90 @@ describe('a save in another format', () => {
     },
   );
 
+  it('rejects a format 2 save carrying a pre-#208 LevelTheme and saves back in format 3', async () => {
+    const mine = playedMine(1, true);
+    const { id: _id, font: _font, inks: _inks, ...restTheme } = mine.def!.theme;
+    const pre208Mine = {
+      ...mine,
+      def: {
+        ...mine.def!,
+        theme: { ...restTheme, style: 'crt', palette: { rock: '#14261a', rockDark: '#0b170f', accent: '#5dff7a' } },
+      },
+    };
+    const store = new Map([[KEY, saveWith([pre208Mine as unknown as ReturnType<typeof playedMine>], 2)]]);
+    const { persistence, world } = await pageLoad(store);
+    expect(server.asked).toEqual([1]);
+    expect(world.levels.value.map((l) => l.def.depth)).toEqual([1]);
+    expect(world.message.value).toBe(persistence.FRESH_START_NOTICE);
+
+    persistence.stopSaving(true);
+    const written = JSON.parse(store.get(KEY)!) as { format: number };
+    expect(written.format).toBe(3);
+  });
+
   it('says nothing when there was no save at all', async () => {
     const { persistence, world } = await pageLoad(new Map());
     expect(world.message.value).not.toBe(persistence.FRESH_START_NOTICE);
+  });
+});
+
+describe('a malformed save in the current format', () => {
+  type Mutator = (save: Record<string, unknown>) => void;
+
+  const baseSave = (): Record<string, unknown> => JSON.parse(saveWith([playedMine(1, true)], 3)) as Record<string, unknown>;
+  const firstLevel = (s: Record<string, unknown>) => (s.levels as Record<string, unknown>[])[0]!;
+  const firstDef = (s: Record<string, unknown>) => firstLevel(s).def as Record<string, unknown>;
+  const firstTheme = (s: Record<string, unknown>) => firstDef(s).theme as Record<string, unknown>;
+
+  const cases: [string, Mutator][] = [
+    [
+      'pre-#208 LevelTheme (style/palette instead of id/font/inks)',
+      (s) => {
+        const t = firstTheme(s);
+        delete t.id;
+        delete t.font;
+        delete t.inks;
+        t.style = 'crt';
+        t.palette = { rock: '#14261a', rockDark: '#0b170f', accent: '#5dff7a' };
+      },
+    ],
+    ['missing theme.inks', (s) => delete firstTheme(s).inks],
+    ['missing theme.font', (s) => delete firstTheme(s).font],
+    ['empty theme.font', (s) => (firstTheme(s).font = [])],
+    ['missing theme.id', (s) => delete firstTheme(s).id],
+    ['empty theme.id', (s) => (firstTheme(s).id = '')],
+    ['non-number bytes', (s) => (s.bytes = '100')],
+    ['non-array dwarves', (s) => (s.dwarves = {})],
+    ['non-record inventory', (s) => (s.inventory = [])],
+    ['missing lastSimulatedAt', (s) => delete s.lastSimulatedAt],
+    ['mismatched blocks length', (s) => (firstLevel(s).blocks as unknown[]).pop()],
+    ['mismatched devices length', (s) => (firstLevel(s).devices as unknown[]).pop()],
+    ['mismatched buffers length', (s) => (firstLevel(s).buffers as unknown[]).pop()],
+    ['mismatched deviceLevels length', (s) => (firstLevel(s).deviceLevels as unknown[]).pop()],
+    ['malformed Block', (s) => ((firstLevel(s).blocks as unknown[])[0] = { kind: 'rock' })],
+    ['malformed Dwarf', (s) => ((s.dwarves as Record<string, unknown>[])[0]!.pos = 'here')],
+    ['malformed DigState', (s) => (firstLevel(s).exit = { buried: 'yes', remaining: 10 })],
+    ['malformed CommPortState', (s) => (firstLevel(s).port = { tech: 123, level: 1, duplex: false, passed: 0 })],
+    ['malformed DeviceDef', (s) => ((firstDef(s).devices as Record<string, unknown>[])[0]!.w = 0)],
+    ['malformed ExitDef', (s) => ((firstDef(s).exit as Record<string, unknown>).kind = 'wormhole')],
+    ['malformed LevelGlyphs', (s) => delete (firstTheme(s).glyphs as Record<string, unknown>).wall],
+  ];
+
+  it.each(cases)('falls back to a fresh Mine 1 with notice on %s', async (_, mutate) => {
+    const raw = baseSave();
+    mutate(raw);
+    const store = new Map([[KEY, JSON.stringify(raw)]]);
+    const { persistence, world } = await pageLoad(store);
+
+    expect(server.asked).toEqual([1]);
+    expect(world.levels.value.map((l) => l.def.depth)).toEqual([1]);
+    expect(world.levelAt(1)!.def).toEqual(retuned(1));
+    expect(world.dwarves.value).toHaveLength(1);
+    expect(world.message.value).toBe(persistence.FRESH_START_NOTICE);
+
+    persistence.stopSaving(true);
+    const written = JSON.parse(store.get(KEY)!) as { format: number; levels: { def: MineDef }[] };
+    expect(written.format).toBe(persistence.SAVE_FORMAT);
+    expect(written.levels.map((l) => l.def.depth)).toEqual([1]);
   });
 });
