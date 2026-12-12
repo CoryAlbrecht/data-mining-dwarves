@@ -60,15 +60,26 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   3.2 → 4.9, then 3.6 → 7.4. The very first Mine already spreads over rock Levels 1–6, so its
   port and buried Devices take a long while for a lone L1 dwarf.
 - **Generator version:** Mines are cached forever on the player's device, under a URL and cache
-  name that include the generator's version and a hash of any tunable overrides and of the
-  config files in use (the Device ladders). Any change to what a depth generates bumps the version. The port's position has its own random stream, so retuning never
+  name that include the generator's version (`20`) and a hash of any tunable overrides and of the
+  config files in use (the Device ladders and Themes). Any change to what a depth generates bumps the version. The port's position has its own random stream, so retuning never
   moves it under a saved Mine.
-- **Played Mines keep what they were generated with.** The save holds each played Mine as it was
-  generated, alongside what has happened in it since, and restoring rebuilds it from the save
-  with no request to the server (so played Mines restore offline too). A change to the generator
-  or a tunable applies only to Mines not yet opened (a Mine opens when the port above the one
-  before it is broken through).
-- **Save format:** a save records its format. A save in any other format, older or newer, starts
+- **One Mine format and Campaigns:** the generator, player saves and authored Campaigns all share
+  one Mine format (`AuthoredMine`): a `grid` block (one line per row: `#` wall, `P` port, `E`
+  entry, `.` hole, `r` rock, `e` encrypted rock, `B` hidden Bug, `D` Device footprint, `F` fork()
+  spot), `cells` keyed by `x,y` (each rock's Level and loot, and each Bug's type, Level and chip),
+  the producing `devices` (each with optional starting `level`, default 1), the `port` (its
+  technology id and optional `level`, or `usb` on a LAN's last Mine), and an optional Mine `name`.
+  Campaign files live in `config/campaigns/<id>.yaml` with metadata (`id`, `title`, `description`,
+  integer `version`, optional `availableFrom`/`availableUntil`, optional `end`) and an ordered list
+  of LANs, each with a `theme`, optional `forkLevel` and `next`, and either `mines: N` (generated)
+  or `mines: [...]` (authored). For now the game still plays procedurally from
+  `config/procedural.yaml`; a Campaign picker, leaderboards and seasonal Campaigns come later.
+- **Played Mines keep what they were generated with.** The save holds each played Mine in the
+  shared Mine format alongside what has happened in it since, and restoring compiles it back from
+  the save with no request to the server (so played Mines restore offline too). A change to the
+  generator or a tunable applies only to Mines not yet opened (a Mine opens when the port above the
+  one before it is broken through).
+- **Save format:** a save records its format (`SAVE_FORMAT = 4`). A save in any other format, older or newer, starts
   a fresh game, with a one-line notice saying so. Saves are never converted between formats: the
   format changes only when a change leaves old saves unreadable, mostly during development.
 - **Placement:** ordinary rocks are sorted easiest at the bottom to hardest at the top, then each

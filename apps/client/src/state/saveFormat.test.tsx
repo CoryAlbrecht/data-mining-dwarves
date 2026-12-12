@@ -24,12 +24,12 @@ vi.mock('../api/client.ts', () => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /**
- * Frozen literal JSON snapshot of a SAVE_FORMAT = 3 save, written without calling any live
+ * Frozen literal JSON snapshot of a SAVE_FORMAT = 4 save, written without calling any live
  * fixture or generator. If a persisted field changes, this snapshot breaks unless SAVE_FORMAT is
  * bumped or backwards compatibility is preserved.
  */
-const FROZEN_SAVE_V3 = `{
-  "format": 3,
+const FROZEN_SAVE_V4 = `{
+  "format": 4,
   "bytes": 420,
   "lifetimeBytes": 900,
   "dwarves": [
@@ -53,58 +53,23 @@ const FROZEN_SAVE_V3 = `{
   "levels": [
     {
       "depth": 1,
-      "def": {
-        "depth": 1,
-        "lan": 0,
-        "lanIndex": 0,
+      "lan": 0,
+      "lanIndex": 0,
+      "themeId": "VT-100",
+      "mine": {
+        "name": "Mine 1",
         "seed": 1,
-        "width": 4,
-        "height": 4,
-        "entry": 1,
-        "blocks": [
-          { "kind": "rock", "level": 2, "size": 240, "remaining": 240, "loot": { "kind": "chip", "chip": "cpu:4004-cpu", "count": 2, "bytes": 40 }, "encrypted": true, "bug": { "species": "typo-locust", "level": 1, "chip": "cpu:4004-cpu" } },
-          { "kind": "rock", "level": 1, "size": 120, "remaining": 80, "loot": { "kind": "bytes", "amount": 50 } },
-          { "kind": "item", "loot": { "kind": "bytes", "amount": 25 } },
-          { "kind": "bug", "species": "typo-locust", "level": 1, "revealed": true, "stunned": false, "chip": "cpu:4004-cpu", "item": { "kind": "bytes", "amount": 15 } },
-          { "kind": "empty" },
-          { "kind": "empty" },
-          { "kind": "device", "device": 1, "role": "collect", "label": -1 },
-          { "kind": "device", "device": 1, "role": "label", "label": 0 },
-          { "kind": "empty" },
-          { "kind": "rock", "level": 1, "size": 120, "remaining": 120, "loot": { "kind": "bytes", "amount": 50 } },
-          { "kind": "empty" },
-          { "kind": "empty" },
-          { "kind": "empty" },
-          { "kind": "empty" },
-          { "kind": "device", "device": 0, "role": "collect", "label": -1 },
-          { "kind": "device", "device": 0, "role": "label", "label": 0 }
-        ],
+        "grid": "#PP#\\nerB.\\n..DD\\n.r..\\n..FF\\n#E##",
+        "cells": {
+          "0,0": { "level": 2, "loot": { "kind": "chip", "chip": "cpu:4004-cpu", "count": 2, "bytes": 40 } },
+          "1,0": { "level": 1, "loot": { "kind": "bytes", "amount": 50 } },
+          "2,0": { "level": 1, "loot": { "kind": "chip", "chip": "cpu:4004-cpu", "count": 1, "bytes": 15 }, "bug": { "type": "typo-locust", "level": 1, "chip": "cpu:4004-cpu" } },
+          "1,2": { "level": 1, "loot": { "kind": "bytes", "amount": 50 } }
+        },
         "devices": [
-          { "id": 0, "model": "fork", "x": 2, "y": 3, "w": 2, "h": 1, "buried": false, "level": 0, "size": 0 },
-          { "id": 1, "model": "cpu:4004-cpu", "x": 2, "y": 1, "w": 2, "h": 1, "buried": true, "level": 1, "size": 120, "startLevel": 1 }
+          { "id": "cpu:4004-cpu", "x": 2, "y": 1, "w": 2, "h": 1, "buriedLevel": 1 }
         ],
-        "exit": { "kind": "port", "x": 1, "width": 2, "level": 1, "size": 240 },
-        "theme": {
-          "id": "VT-100",
-          "name": "The BASIC Basement",
-          "font": ["VT323", "DMD Unifont", "Noto Emoji"],
-          "inks": { "normal": "#5dff7a", "bold": "#b8ffc6" },
-          "glyphs": {
-            "rock": ["▓", "▒", "░"],
-            "encrypted": [{ "ch": "╬", "ink": "bold" }, "┼", "·"],
-            "item": { "ch": "¤", "ink": "bold", "bg": "normal" },
-            "dwarf": ["☺", "☻", "☺", "☼"],
-            "wall": { "h": "═", "v": "║", "tl": "╔", "tr": "╗", "bl": "╚", "br": "╝" },
-            "gapL": "╡",
-            "gapR": "╞",
-            "portBuried": "▒",
-            "portOpen": " ",
-            "collect": "⇩",
-            "spawn": "+",
-            "upgrade": "⇧",
-            "bugs": { "typo-locust": "?" }
-          }
-        }
+        "port": { "kind": "port", "tech": "comm:serial-300", "x": 1, "width": 2, "buriedLevel": 1 }
       },
       "blocks": [
         { "kind": "rock", "level": 2, "size": 240, "remaining": 240, "loot": { "kind": "chip", "chip": "cpu:4004-cpu", "count": 2, "bytes": 40 }, "encrypted": true, "bug": { "species": "typo-locust", "level": 1, "chip": "cpu:4004-cpu" } },
@@ -128,7 +93,7 @@ const FROZEN_SAVE_V3 = `{
         { "buried": false, "remaining": 0 },
         { "buried": false, "remaining": 0 }
       ],
-      "exit": { "buried": true, "remaining": 240 },
+      "exit": { "buried": true, "remaining": 10 },
       "buffers": [0, 12],
       "automated": [1],
       "deviceLevels": [1, 2],
@@ -142,6 +107,7 @@ const RECORD_PATHS = new Set([
   'inventory',
   'levels[].def.theme.inks',
   'levels[].def.theme.glyphs.bugs',
+  'levels[].mine.cells',
 ]);
 
 function uniqueSortedShapes(items: unknown[]): unknown[] {
@@ -345,6 +311,66 @@ const SAVE_SHAPES: Record<number, unknown> = {
     ],
     lifetimeBytes: 'number',
   },
+  4: {
+    bytes: 'number',
+    dwarves: [
+      'array',
+      {
+        attacks: 'number',
+        depth: 'number',
+        goal: 'null',
+        id: 'number',
+        level: 'number',
+        path: ['array'],
+        pos: 'number',
+        target: 'number',
+      },
+    ],
+    dwarvesBought: 'number',
+    forkDepth: 'number',
+    forkLevel: 'number',
+    format: 'number',
+    inventory: { '<record>': ['number'] },
+    lastSimulatedAt: 'number',
+    levels: [
+      'array',
+      {
+        automated: ['array', 'number'],
+        blocks: ['array', ...BLOCK_SHAPES],
+        buffers: ['array', 'number'],
+        depth: 'number',
+        deviceLevels: ['array', 'number'],
+        devices: ['array', { buried: 'boolean', remaining: 'number' }],
+        exit: { buried: 'boolean', remaining: 'number' },
+        lan: 'number',
+        lanIndex: 'number',
+        mine: {
+          cells: {
+            '<record>': [
+              {
+                bug: { chip: 'string', level: 'number', type: 'string' },
+                level: 'number',
+                loot: { bytes: 'number', chip: 'string', count: 'number', kind: 'string' },
+              },
+              { level: 'number', loot: { amount: 'number', kind: 'string' } },
+              { level: 'number', loot: { chip: 'string', count: 'number', kind: 'string' } },
+            ],
+          },
+          devices: [
+            'array',
+            { buriedLevel: 'number', h: 'number', id: 'string', w: 'number', x: 'number', y: 'number' },
+          ],
+          grid: 'string',
+          name: 'string',
+          port: { buriedLevel: 'number', kind: 'string', tech: 'string', width: 'number', x: 'number' },
+          seed: 'number',
+        },
+        port: { duplex: 'boolean', level: 'number', passed: 'number', tech: 'string' },
+        themeId: 'string',
+      },
+    ],
+    lifetimeBytes: 'number',
+  },
 };
 
 let host: HTMLElement | undefined;
@@ -384,9 +410,9 @@ afterEach(() => {
 });
 
 describe('frozen SAVE_FORMAT snapshot', () => {
-  it('restores a literal SAVE_FORMAT=3 JSON snapshot and renders the Mine with Theme variables without throwing', async () => {
+  it('restores a literal SAVE_FORMAT=4 JSON snapshot and renders the Mine with Theme variables without throwing', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(1700000001000);
-    const store = new Map([[KEY, FROZEN_SAVE_V3]]);
+    const store = new Map([[KEY, FROZEN_SAVE_V4]]);
     const { world, host: el } = await bootApp(store);
 
     expect(server.asked).toEqual([]);
@@ -402,17 +428,13 @@ describe('frozen SAVE_FORMAT snapshot', () => {
     expect(el.querySelectorAll('.cell')).toHaveLength(16);
   });
 
-  it('falls back cleanly and renders Mine 1 when a format=3 save carries a pre-#208 LevelTheme', async () => {
+  it('falls back cleanly and renders Mine 1 when a format=4 save carries a pre-#209 MineDef shape', async () => {
     server.serve = async (depth) => generateMine(depth);
-    const parsed = JSON.parse(FROZEN_SAVE_V3) as Record<string, unknown>;
+    const parsed = JSON.parse(FROZEN_SAVE_V4) as Record<string, unknown>;
     const level = (parsed.levels as Record<string, unknown>[])[0]!;
-    const def = level.def as Record<string, unknown>;
-    const theme = def.theme as Record<string, unknown>;
-    delete theme.id;
-    delete theme.font;
-    delete theme.inks;
-    theme.style = 'crt';
-    theme.palette = { rock: '#14261a', rockDark: '#0b170f', accent: '#5dff7a' };
+    delete level.mine;
+    delete level.themeId;
+    level.def = generateMine(1);
 
     const store = new Map([[KEY, JSON.stringify(parsed)]]);
     const { persistence, world, host: el } = await bootApp(store);
@@ -501,25 +523,22 @@ describe('structural save-shape guard', () => {
   });
 
   it('remains unchanged across numeric balance changes while catching structural changes', () => {
-    const original = JSON.parse(FROZEN_SAVE_V3) as Record<string, unknown>;
-    const rebalanced = JSON.parse(FROZEN_SAVE_V3) as Record<string, unknown>;
+    const original = JSON.parse(FROZEN_SAVE_V4) as Record<string, unknown>;
+    const rebalanced = JSON.parse(FROZEN_SAVE_V4) as Record<string, unknown>;
     rebalanced.bytes = 999999;
     rebalanced.lastSimulatedAt = 1800000000000;
     const lvl = (rebalanced.levels as Record<string, unknown>[])[0]!;
-    const def = lvl.def as Record<string, unknown>;
-    def.seed = 42;
-    (def.exit as Record<string, unknown>).size = 5000;
+    const mine = lvl.mine as Record<string, unknown>;
+    mine.seed = 42;
+    (mine.port as Record<string, unknown>).buriedLevel = 5;
 
     expect(shapeOf(rebalanced)).toEqual(shapeOf(original));
 
-    // Removing or renaming a persisted field (e.g. LevelTheme pre-#208) changes the shape.
-    const broken = JSON.parse(FROZEN_SAVE_V3) as Record<string, unknown>;
-    const brokenTheme = ((broken.levels as Record<string, unknown>[])[0]!.def as Record<string, unknown>).theme as Record<string, unknown>;
-    delete brokenTheme.id;
-    delete brokenTheme.font;
-    delete brokenTheme.inks;
-    brokenTheme.style = 'crt';
-    brokenTheme.palette = { rock: '#000', rockDark: '#000', accent: '#0f0' };
+    // Removing or renaming a persisted field (e.g. mine/themeId -> def) changes the shape.
+    const broken = JSON.parse(FROZEN_SAVE_V4) as Record<string, unknown>;
+    const brokenLvl = (broken.levels as Record<string, unknown>[])[0]!;
+    delete brokenLvl.mine;
+    delete brokenLvl.themeId;
 
     expect(shapeOf(broken)).not.toEqual(shapeOf(original));
   });

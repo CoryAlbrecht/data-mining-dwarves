@@ -1,12 +1,13 @@
 import { rockSize } from './digging.ts';
 import { currentConfig, type GameConfig } from './gameConfig.ts';
 import { currentEnv, overridesHash, shortHash, tunable, type Env } from './tunables.ts';
+import type { Block, DeviceDef, DeviceRole } from './types.ts';
 
 /**
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 19;
+export const GENERATOR_VERSION = 20;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -134,6 +135,33 @@ export function deviceFootprint(lan: number): { w: number; h: number } {
 }
 
 export const FORK_FOOTPRINT = { w: 2, h: 2 } as const;
+
+/** Seed of the Mine at `depth`: every random choice in it comes from mulberry32(seed). */
+export function mineSeed(depth: number): number {
+  return (depth * 2654435761) >>> 0;
+}
+
+/** Seed of the Mine's theme stream: its name and palette. */
+export function themeSeed(seed: number): number {
+  return seed ^ 0x27d4eb2f;
+}
+
+/**
+ * Lay a Device's footprint into the grid. The collect and upgrade spots go in the column facing
+ * the middle of the Mine (collect lowest, upgrade highest); the rest are label cells.
+ */
+export function placeDevice(blocks: Block[], d: DeviceDef, width: number = MINE_WIDTH): void {
+  const inner = d.x === 0 ? d.x + d.w - 1 : d.x;
+  let label = 0;
+  for (let y = d.y; y < d.y + d.h; y++) {
+    for (let x = d.x; x < d.x + d.w; x++) {
+      let role: DeviceRole = 'label';
+      if (x === inner && y === d.y + d.h - 1) role = 'collect';
+      else if (x === inner && y === d.y) role = 'upgrade';
+      blocks[y * width + x] = { kind: 'device', device: d.id, role, label: role === 'label' ? label++ : -1 };
+    }
+  }
+}
 
 /** Binomial weights for Levels median−3 … median+3: a discrete bell curve, σ ≈ 1.22. */
 const BELL = [1, 6, 15, 20, 15, 6, 1];

@@ -26,6 +26,19 @@ npm test           # vitest across all workspaces
 npm run typecheck
 npm run build      # typecheck everything, then build the client PWA into apps/client/dist
 npm run fonts:unifont  # regenerate the Unifont chunks (needs Python: fonttools + brotli)
+npm run campaign -- <command>  # author and validate Campaign files in config/campaigns/
+```
+
+## Authoring Campaigns
+
+Campaign YAML files live in `config/campaigns/<id>.yaml`. The `campaign` CLI uses the shared
+generator and the same validation checks the server runs at startup:
+
+```sh
+npm run campaign -- new config/campaigns/my-run.yaml --theme VT-100 --mines 4 [--tunable LAYOUT.holesLow=0.4]
+npm run campaign -- add-mine config/campaigns/my-run.yaml [--tunable ...]
+npm run campaign -- render config/campaigns/my-run.yaml [mine]
+npm run campaign -- validate config/campaigns/my-run.yaml
 ```
 
 ## Running in production

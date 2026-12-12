@@ -1,3 +1,4 @@
+import { compileMine, currentConfig, themeOfLan, toAuthoredMine, type AuthoredMine } from '@dmd/shared';
 import { batch, effect } from '@preact/signals-react';
 import { ensureStartingDwarf, loadLevel, say } from './actions.ts';
 import { isValidSave } from './saveValidation.ts';
@@ -13,7 +14,7 @@ import {
   levels,
   lifetimeBytes,
   type Dwarf,
-  type SavedLevel,
+  type MineProgress,
 } from './world.ts';
 
 const KEY = 'dmd-save-v5'; // v5: walls, multi-cell Devices, holes
@@ -24,10 +25,18 @@ const KEY = 'dmd-save-v5'; // v5: walls, multi-cell Devices, holes
  * Saves are not converted between formats. A save with no format comes from before formats existed,
  * and counts as another format.
  */
-export const SAVE_FORMAT = 3; // 3: Theme config shape (id, font, inks, Glyph) (#208, #228)
+export const SAVE_FORMAT = 4; // 4: played Mines stored in the shared AuthoredMine format (#209)
 
 /** The line a player sees when their save was in another format and the game started afresh. */
 export const FRESH_START_NOTICE = 'Your save was from an older version of the game, so this is a fresh start.';
+
+/** A played Mine in the save: its AuthoredMine representation alongside the player's progress. */
+export interface SavedMineEntry extends MineProgress {
+  lan: number;
+  lanIndex: number;
+  themeId: string;
+  mine: AuthoredMine;
+}
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -39,7 +48,7 @@ export interface SaveFile {
   forkLevel: number;
   /** Depth of the Mine fork() is in. */
   forkDepth: number;
-  levels: SavedLevel[];
+  levels: SavedMineEntry[];
   /** Wall-clock time (ms) the saved game was simulated up to. */
   lastSimulatedAt: number;
 }
@@ -62,7 +71,10 @@ function write() {
     forkDepth: forkDepth.peek(),
     levels: levels.peek().map((l) => ({
       depth: l.def.depth,
-      def: l.def,
+      lan: l.def.lan,
+      lanIndex: l.def.lanIndex,
+      themeId: l.def.theme.id,
+      mine: toAuthoredMine(l.def, currentConfig().themes[l.def.theme.id]),
       blocks: l.blocks.peek(),
       devices: l.devices.peek(),
       exit: l.exit.peek(),
@@ -107,9 +119,16 @@ export async function initPersistence(): Promise<void> {
       forkLevel.value = save.forkLevel;
       forkDepth.value = save.forkDepth;
     });
-    // A played Mine is rebuilt from its saved MineDef; only one saved without it is refetched.
+    // A played Mine is rebuilt from its saved AuthoredMine with no request to the server.
+    const { themes } = currentConfig();
     for (const saved of [...save.levels].sort((a, b) => a.depth - b.depth)) {
-      if (!(await loadLevel(saved.depth, saved))) break;
+      const def = compileMine(saved.mine, {
+        depth: saved.depth,
+        lan: saved.lan,
+        lanIndex: saved.lanIndex,
+        theme: themes[saved.themeId] ?? themeOfLan(saved.lan),
+      });
+      if (!(await loadLevel(saved.depth, { ...saved, def }))) break;
     }
     lastSimulatedAt.value = save.lastSimulatedAt;
     advanceTo(Date.now());

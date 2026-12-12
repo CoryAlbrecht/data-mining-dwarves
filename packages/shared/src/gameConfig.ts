@@ -49,6 +49,17 @@ export function installConfig(config: GameConfig): void {
   g.__DMD_CONFIG__ = config;
 }
 
+/** Run `fn` with `config` temporarily installed as `currentConfig()`, restoring the prior config afterwards. */
+export function withConfig<T>(config: GameConfig, fn: () => T): T {
+  const prev = g.__DMD_CONFIG__;
+  g.__DMD_CONFIG__ = config;
+  try {
+    return fn();
+  } finally {
+    g.__DMD_CONFIG__ = prev;
+  }
+}
+
 /**
  * `derive(config)` for the current config, worked out once per config: a new `installConfig`
  * makes the next call work it out again.

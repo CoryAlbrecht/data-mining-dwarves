@@ -39,16 +39,20 @@ export interface Place {
   last: boolean;
 }
 
-export function placeOf(depth: number): Place {
+export function placeIn(lengths: readonly number[], depth: number): Place {
   let firstDepth = 1;
   for (let lan = 0; ; lan++) {
-    const length = lanLength(lan);
+    const length = lengths[Math.min(lan, lengths.length - 1)]!;
     if (depth < firstDepth + length) {
       const index = depth - firstDepth;
       return { lan, index, length, firstDepth, last: index === length - 1 };
     }
     firstDepth += length;
   }
+}
+
+export function placeOf(depth: number): Place {
+  return placeIn(currentConfig().lans.map((l) => l.mines), depth);
 }
 
 /** First global depth of a LAN. */
@@ -124,16 +128,24 @@ export const ROCK_CURVE = tunable('ROCK_CURVE', {
  * LAN; after Sneakernet the next LAN starts `ROCK_CURVE.handover` of the way up the
  * last one, since the player is rebuilding from one dwarf.
  */
-function climbingMedian(depth: number, first: number, perMine: number): number {
-  const { lan, index } = placeOf(depth);
+function climbingMedian(lengths: readonly number[], depth: number, first: number, perMine: number): number {
+  const { lan, index } = placeIn(lengths, depth);
   let start = first;
-  for (let c = 0; c < lan; c++) start += (lanLength(c) - 1) * perMine * ROCK_CURVE.handover;
+  for (let c = 0; c < lan; c++) {
+    const len = lengths[Math.min(c, lengths.length - 1)]!;
+    start += (len - 1) * perMine * ROCK_CURVE.handover;
+  }
   return start + index * perMine;
+}
+
+/** Median bit-rock Level of the Mine at `depth` in a Campaign whose LANs have `lengths`. */
+export function rockMedianIn(lengths: readonly number[], depth: number): number {
+  return climbingMedian(lengths, depth, ROCK_CURVE.firstMedian, ROCK_CURVE.perMine);
 }
 
 /** Median bit-rock Level of the Mine at `depth` (GLOSSARY.md: Rock curve). */
 export function rockMedian(depth: number): number {
-  return climbingMedian(depth, ROCK_CURVE.firstMedian, ROCK_CURVE.perMine);
+  return rockMedianIn(currentConfig().lans.map((l) => l.mines), depth);
 }
 
 /**
@@ -142,6 +154,7 @@ export function rockMedian(depth: number): number {
  */
 export function encryptedMedian(depth: number): number {
   return climbingMedian(
+    currentConfig().lans.map((l) => l.mines),
     depth,
     ROCK_CURVE.firstMedian + ROCK_CURVE.encryptedMedianAbove,
     ROCK_CURVE.perMine + ROCK_CURVE.encryptedPerMineAbove,

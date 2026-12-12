@@ -1,17 +1,16 @@
 import type {
+  AuthoredBug,
+  AuthoredCell,
+  AuthoredDevice,
+  AuthoredMine,
+  AuthoredPort,
   Block,
   CommPortState,
-  DeviceDef,
-  ExitDef,
-  Glyph,
   HiddenBug,
-  LevelGlyphs,
-  LevelTheme,
   Loot,
-  MineDef,
 } from '@dmd/shared';
-import type { SaveFile } from './persistence.ts';
-import type { DigState, Dwarf, SavedLevel } from './world.ts';
+import type { SaveFile, SavedMineEntry } from './persistence.ts';
+import type { DigState, Dwarf } from './world.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -26,37 +25,6 @@ const isRecordOf = <T>(v: unknown, check: (x: unknown) => x is T): v is Record<s
 
 const isArrayOf = <T>(v: unknown, check: (x: unknown) => x is T, minLen = 0): v is T[] =>
   Array.isArray(v) && v.length >= minLen && v.every(check);
-
-const WALL_KEYS = ['h', 'v', 'tl', 'tr', 'bl', 'br'] as const;
-
-function isGlyph(v: unknown): v is Glyph {
-  if (typeof v === 'string') return true;
-  if (!isRecord(v) || typeof v.ch !== 'string') return false;
-  return (v.ink === undefined || typeof v.ink === 'string') && (v.bg === undefined || typeof v.bg === 'string');
-}
-
-function isLevelGlyphs(v: unknown): v is LevelGlyphs {
-  if (!isRecord(v)) return false;
-  if (!isArrayOf(v.rock, isGlyph, 1) || !isArrayOf(v.encrypted, isGlyph, 1) || !isArrayOf(v.dwarf, isGlyph, 1)) {
-    return false;
-  }
-  const singles = [v.item, v.gapL, v.gapR, v.portBuried, v.portOpen, v.collect, v.spawn, v.upgrade];
-  if (!singles.every(isGlyph)) return false;
-  const wall = v.wall;
-  if (!isRecord(wall) || !WALL_KEYS.every((k) => isGlyph(wall[k]))) return false;
-  return v.bugs === undefined || isRecordOf(v.bugs, isGlyph);
-}
-
-function isLevelTheme(v: unknown): v is LevelTheme {
-  return (
-    isRecord(v) &&
-    isText(v.id) &&
-    isText(v.name) &&
-    isArrayOf(v.font, isText, 1) &&
-    isRecordOf(v.inks, (c): c is string => typeof c === 'string') &&
-    isLevelGlyphs(v.glyphs)
-  );
-}
 
 function isLoot(v: unknown): v is Loot {
   if (!isRecord(v)) return false;
@@ -106,55 +74,78 @@ function isBlock(v: unknown, deviceCount: number): v is Block {
   }
 }
 
-function isDeviceDef(v: unknown): v is DeviceDef {
+function isAuthoredBug(v: unknown): v is AuthoredBug {
+  return isRecord(v) && isText(v.type) && isNum(v.level) && isText(v.chip);
+}
+
+function isAuthoredCell(v: unknown): v is AuthoredCell {
   return (
     isRecord(v) &&
-    isInt(v.id, 0) &&
-    isText(v.model) &&
+    isNum(v.level) &&
+    isLoot(v.loot) &&
+    (v.bug === undefined || isAuthoredBug(v.bug))
+  );
+}
+
+function isAuthoredDevice(v: unknown): v is AuthoredDevice {
+  return (
+    isRecord(v) &&
+    isText(v.id) &&
     isInt(v.x) &&
     isInt(v.y) &&
     isInt(v.w, 1) &&
     isInt(v.h, 1) &&
-    typeof v.buried === 'boolean' &&
-    isNum(v.level) &&
-    isNum(v.size) &&
-    (v.startLevel === undefined || isNum(v.startLevel))
+    (v.level === undefined || isNum(v.level)) &&
+    (v.buriedLevel === undefined || isNum(v.buriedLevel))
   );
 }
 
-function isExitDef(v: unknown): v is ExitDef {
-  return (
-    isRecord(v) &&
-    (v.kind === 'port' || v.kind === 'usb') &&
-    isInt(v.x) &&
-    isInt(v.width, 1) &&
-    isNum(v.level) &&
-    isNum(v.size)
-  );
+function isAuthoredPort(v: unknown): v is AuthoredPort {
+  if (!isRecord(v) || !isInt(v.x) || !isInt(v.width, 1)) return false;
+  if (v.buriedLevel !== undefined && !isNum(v.buriedLevel)) return false;
+  if (v.kind === 'port') return isText(v.tech) && (v.level === undefined || isNum(v.level));
+  return v.kind === 'usb';
 }
 
-function isMineDef(v: unknown): v is MineDef {
-  if (!isRecord(v)) return false;
-  if (
-    !isInt(v.depth, 1) ||
-    !isInt(v.lan, 0) ||
-    !isInt(v.lanIndex, 0) ||
-    !isNum(v.seed) ||
-    !isInt(v.width, 1) ||
-    !isInt(v.height, 1) ||
-    !isInt(v.entry, 0) ||
-    v.entry >= v.width
-  ) {
-    return false;
+interface AuthoredMineDims {
+  width: number;
+  height: number;
+  deviceCount: number;
+}
+
+function parseValidAuthoredMine(v: unknown): AuthoredMineDims | null {
+  if (!isRecord(v)) return null;
+  if (v.name !== undefined && typeof v.name !== 'string') return null;
+  if (v.palette !== undefined && !isNum(v.palette)) return null;
+  if (v.seed !== undefined && !isNum(v.seed)) return null;
+  if (typeof v.grid !== 'string') return null;
+
+  const clean = v.grid.endsWith('\n') ? v.grid.slice(0, -1) : v.grid;
+  const lines = clean.split('\n');
+  if (lines.length < 3) return null;
+  const width = lines[0]!.length;
+  if (width < 1 || !lines.every((line) => line.length === width)) return null;
+  const bottom = lines[lines.length - 1]!;
+  if (!bottom.includes('E')) return null;
+
+  if (!isRecordOf(v.cells, isAuthoredCell)) return null;
+  if (!isArrayOf(v.devices, isAuthoredDevice)) return null;
+  if (!isAuthoredPort(v.port)) return null;
+
+  const rows = lines.slice(1, -1);
+  const height = rows.length;
+  let hasFork = false;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const ch = rows[y]![x];
+      if (ch === 'F') hasFork = true;
+      else if ((ch === 'r' || ch === 'e' || ch === 'B') && v.cells[`${x},${y}`] === undefined) {
+        return null;
+      }
+    }
   }
-  if (!isArrayOf(v.devices, isDeviceDef)) return false;
-  const devicesLen = v.devices.length;
-  return (
-    isArrayOf(v.blocks, (b): b is Block => isBlock(b, devicesLen)) &&
-    v.blocks.length === v.width * v.height &&
-    isExitDef(v.exit) &&
-    isLevelTheme(v.theme)
-  );
+
+  return { width, height, deviceCount: v.devices.length + (hasFork ? 1 : 0) };
 }
 
 function isDigState(v: unknown): v is DigState {
@@ -165,12 +156,16 @@ function isCommPortState(v: unknown): v is CommPortState {
   return isRecord(v) && isText(v.tech) && isNum(v.level) && typeof v.duplex === 'boolean' && isNum(v.passed);
 }
 
-function isSavedLevel(v: unknown): v is SavedLevel {
-  if (!isRecord(v) || !isInt(v.depth, 1) || !isMineDef(v.def) || v.def.depth !== v.depth) return false;
-  const nd = v.def.devices.length;
+function isSavedMineEntry(v: unknown): v is SavedMineEntry {
+  if (!isRecord(v) || !isInt(v.depth, 1) || !isInt(v.lan, 0) || !isInt(v.lanIndex, 0) || !isText(v.themeId)) {
+    return false;
+  }
+  const dims = parseValidAuthoredMine(v.mine);
+  if (!dims) return false;
+  const nd = dims.deviceCount;
   return (
     isArrayOf(v.blocks, (b): b is Block => isBlock(b, nd)) &&
-    v.blocks.length === v.def.width * v.def.height &&
+    v.blocks.length === dims.width * dims.height &&
     isArrayOf(v.devices, isDigState) &&
     v.devices.length === nd &&
     isDigState(v.exit) &&
@@ -214,6 +209,6 @@ export function isValidSave(value: unknown, expectedFormat: number): value is Sa
     isInt(value.forkDepth, 1) &&
     isRecordOf(value.inventory, isNum) &&
     isArrayOf(value.dwarves, isDwarf) &&
-    isArrayOf(value.levels, isSavedLevel)
+    isArrayOf(value.levels, isSavedMineEntry)
   );
 }
