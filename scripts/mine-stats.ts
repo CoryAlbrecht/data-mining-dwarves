@@ -19,7 +19,7 @@ export interface MineStats {
   /** Bugs hidden in the Mine's bit-rocks (counted among `rocks` too). */
   bugs: number;
   encrypted: number;
-  /** Producing Devices (CPU, DRAM, storage, VRAM) in the Mine. */
+  /** Producing Devices (CPU, DRAM, storage, VRAM, coprocessor) in the Mine. */
   devices: number;
   /** Chips for those Devices held by the Mine's bit-rocks and Bugs, per Device. */
   chipsPerDevice: number;

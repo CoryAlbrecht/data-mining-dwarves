@@ -711,7 +711,7 @@ Each Device ladder is one YAML file in `config/devices/`, read by
 `cpu`, `dram`, `storage`, `vram`, `coprocessor` or `comm`. A type may have many ladder files, but
 the game uses one per type, named in `LADDER_FILE_IN_USE`
 ([`gameConfig.ts`](../packages/shared/src/gameConfig.ts)) until Themes pick their own: `CPUs`,
-`DRAM`, `Storage`, `VRAM` and `CommPorts`. No coprocessor ladder is in use yet. fork() is not in a
+`DRAM`, `Storage`, `VRAM`, `Coprocessors` and `CommPorts`. fork() is not in a
 file: it stays in code.
 
 ```yaml
@@ -768,6 +768,7 @@ Buffer holds 300 s of its Device's output at every tier and Level.
 | DRAM | 0.6 | 12 |
 | Storage | 0.4 | 12 |
 | VRAM | 0.8 | 10 |
+| Coprocessor | 1 | 7 |
 | fork() | 0 (doesn't produce) | n/a |
 
 - A Device's Level belongs to **that Device in its Mine**, not to its model (ADR 0008): two
@@ -796,6 +797,9 @@ Buffer holds 300 s of its Device's output at every tier and Level.
 | 2 kB VRAM | 0 | 0.8 | 4.05 | 30.75 | 240 B |
 | 64 kB VRAM | 3 | 6.4 | 32.4 | 246.04 | 1,920 B |
 | 1 MB SVGA VRAM | 6 | 51.2 | 259.2 | 1,968.3 | 15,360 B |
+| 8087 FPU | 0 | 1 | 5.06 | 38.44 | 300 B |
+| 68881 FPU | 3 | 8 | 40.5 | 307.55 | 2,400 B |
+| GeForce 256 GPU | 6 | 64 | 324 | 2,460.38 | 19,200 B |
 
 ### Upgrade cost
 
@@ -833,9 +837,11 @@ Comm     = the port's starting Comm Port Technology, the same way
 ```
 
 The tier rises from `from` toward `to` over the LAN, so two Mines in a row may share one, and it
-never leaves the range. The loader refuses a Theme whose ladder file is missing or of another
-type, or whose range is outside the ladder's tiers. For now every Theme in use names the same
-ladder for a type.
+never leaves the range. A Mine holds at most `MAX_PRODUCING_DEVICES` = 4 producing Devices; when
+more types are active for a depth, CPU is kept and the remaining slots are picked deterministically
+from the rest by `rollFor("slot:<depth>:<type>")`. The loader refuses a Theme whose ladder file is
+missing or of another type, or whose range is outside the ladder's tiers. For now every Theme in use
+names the same ladder for a type.
 
 <!-- theme-tiers -->
 | Theme | Type | Ladder | Tiers | `firstMine` |
@@ -844,25 +850,27 @@ ladder for a type.
 | `VT-100` | DRAM | `DRAM` | 0–3 | 0 |
 | `VT-100` | Storage | `Storage` | 0–2 | 0 |
 | `VT-100` | VRAM | `VRAM` | 0–0 | 2 |
+| `VT-100` | Coprocessor | `Coprocessors` | 0–0 | 0 |
 | `VT-100` | Comm | `CommPorts` | 0–0 | 0 |
 | `classic` | CPU | `CPUs` | 2–7 | 0 |
 | `classic` | DRAM | `DRAM` | 2–9 | 0 |
 | `classic` | Storage | `Storage` | 1–7 | 0 |
 | `classic` | VRAM | `VRAM` | 0–4 | 0 |
+| `classic` | Coprocessor | `Coprocessors` | 0–6 | 0 |
 | `classic` | Comm | `CommPorts` | 1–3 | 0 |
 
 <!-- hardware -->
-| Depth | Place | CPU | DRAM | Storage | VRAM |
-| --- | --- | --- | --- | --- | --- |
-| 1 | LAN 1 #1 | 4004 CPU | 1 kB DRAM | 8″ 80 kB Floppy | n/a |
-| 3 | LAN 1 #3 | 4004 CPU | 16 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
-| 4 | LAN 1 #4 | 4004 CPU | 8 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
-| 5 | LAN 2 #1 | 8080 CPU | 16 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM |
-| 12 | LAN 2 #8 | 80486 CPU | 4 MB DRAM | 20 MB Hard Drive | 256 kB EGA VRAM |
-| 13 | LAN 3 #1 | 8080 CPU | 8 kB DRAM | 5¼″ 160 kB Floppy | 2 kB VRAM |
-| 17 | LAN 3 #5 | 8080 CPU | 16 kB DRAM | 5¼″ 360 kB Floppy | 2 kB VRAM |
-| 24 | LAN 3 #12 | 80286 CPU | 1 MB DRAM | 3½″ 1.44 MB Floppy | 16 kB CGA VRAM |
-| 28 | LAN 3 #16 | 80486 CPU | 16 MB DRAM | 10 MB Hard Drive | 256 kB EGA VRAM |
+| Depth | Place | CPU | DRAM | Storage | VRAM | Coprocessor |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | LAN 1 #1 | 4004 CPU | 1 kB DRAM | 8″ 80 kB Floppy | n/a | 8087 FPU |
+| 3 | LAN 1 #3 | 4004 CPU | n/a | 8″ 250 kB Floppy | 2 kB VRAM | 8087 FPU |
+| 4 | LAN 1 #4 | 4004 CPU | 8 kB DRAM | 8″ 250 kB Floppy | n/a | 8087 FPU |
+| 5 | LAN 2 #1 | 8080 CPU | 16 kB DRAM | n/a | 2 kB VRAM | 8087 FPU |
+| 12 | LAN 2 #8 | 80486 CPU | n/a | 20 MB Hard Drive | 256 kB EGA VRAM | GeForce 256 GPU (ladder end) |
+| 13 | LAN 3 #1 | 8080 CPU | n/a | 5¼″ 160 kB Floppy | 2 kB VRAM | 8087 FPU |
+| 17 | LAN 3 #5 | 8080 CPU | 16 kB DRAM | n/a | 2 kB VRAM | 80287 FPU |
+| 24 | LAN 3 #12 | 80286 CPU | n/a | 3½″ 1.44 MB Floppy | 16 kB CGA VRAM | Voodoo 3D GPU |
+| 28 | LAN 3 #16 | 80486 CPU | n/a | 10 MB Hard Drive | 256 kB EGA VRAM | Voodoo 3D GPU |
 
 ---
 

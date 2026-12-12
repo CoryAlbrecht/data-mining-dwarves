@@ -16,7 +16,7 @@ function padTo<T>(out: T[], cells: number, empty: () => T): T[] {
   return out.slice(0, cells);
 }
 
-const KIND: Record<DeviceKind, string> = { cpu: 'CPU', dram: 'RAM', storage: 'DISK', vram: 'VID', forge: 'fork' };
+const KIND: Record<DeviceKind, string> = { cpu: 'CPU', dram: 'RAM', storage: 'DISK', vram: 'VID', coprocessor: 'COPRO', forge: 'fork' };
 
 /** The space between a number and its byte unit, which model names on Device labels drop: `80 kB` → `80kB`. */
 const UNIT_SPACE = /(\d) ([kMGTPE]?B)\b/g;

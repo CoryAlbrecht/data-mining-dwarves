@@ -35,12 +35,14 @@ describe('LANs', () => {
     expect(themeOfLan(1).id).toBe('classic');
   });
 
-  it('starts on the 4004 CPU and the first Comm Port Technology, with no VRAM before Mine 3', () => {
+  it('starts on the 4004 CPU and the first Comm Port Technology, with no VRAM before Mine 3 and coprocessor from Mine 1', () => {
     expect(hardwareFor(1)[0]!.name).toBe('4004 CPU');
     expect(startTech(1)).toBe('comm:serial-300');
     expect(hardwareFor(2).some((m) => m.kind === 'vram')).toBe(false);
     expect(hardwareFor(3).some((m) => m.kind === 'vram')).toBe(true);
+    expect(hardwareFor(1).some((m) => m.kind === 'coprocessor')).toBe(true);
     expect(tierFor('vram', 2)).toBeUndefined();
+    expect(tierFor('vram', 3)).toBe(0);
   });
 });
 
@@ -81,7 +83,19 @@ describe('tierFor: a Theme picks the tiers its Mines draw from', () => {
     const { vram: _, ...devices } = stock.themes['VT-100']!.devices;
     const theme = { ...stock.themes['VT-100']!, devices };
     installConfig({ ...stock, themes: { 'VT-100': theme }, lans: [{ theme: 'VT-100', mines: 4 }] });
-    expect(hardwareFor(4).map((m) => m.kind)).toEqual(['cpu', 'dram', 'storage']);
+    expect(hardwareFor(4).map((m) => m.kind)).toEqual(['cpu', 'dram', 'storage', 'coprocessor']);
+  });
+
+  it('caps each Mine at 4 producing Devices, always keeping CPU and picking deterministically', () => {
+    const seen = new Set<string>();
+    for (let depth = 1; depth <= 200; depth++) {
+      const hw = hardwareFor(depth);
+      expect(hw.length).toBeLessThanOrEqual(4);
+      expect(hw.some((m) => m.kind === 'cpu')).toBe(true);
+      expect(hardwareFor(depth)).toEqual(hw);
+      for (const m of hw) seen.add(m.kind);
+    }
+    expect([...seen].sort()).toEqual(['coprocessor', 'cpu', 'dram', 'storage', 'vram']);
   });
 });
 

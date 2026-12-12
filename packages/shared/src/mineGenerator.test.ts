@@ -17,6 +17,7 @@ import {
   LAYOUT,
   LOOT,
   MAX_BUG_LEVEL,
+  MAX_PRODUCING_DEVICES,
   MINE_HEIGHT,
   MINE_WIDTH,
   mineChipPool,
@@ -69,6 +70,7 @@ const FINGERPRINTS: Record<number, string> = {
   18: 'df799f0af52be29ad9590018d1446d678c34f840a6a4b2377df5a71a97bacef8',
   19: '45415f6e6ed9bffc26eafb2bb89256ae134c68c01aeea8e5905da09baba7e050',
   20: 'dec1c7c1d6577cef48936be9e70721e492377831c750109698738c6421487fa6',
+  21: '6774de6bbf62013605ede2fcba551bf5b4508a9f4078741633ff43be2a7af2e1',
 };
 
 /**
@@ -112,8 +114,8 @@ describe('generateMine', () => {
     const mine = MINES[0]!;
     const counts = new Map<number, number>();
     for (const b of mine.blocks) if (b.kind === 'rock' && !b.encrypted) counts.set(b.level, (counts.get(b.level) ?? 0) + 1);
-    // The Rock curve over the 41 ordinary rocks left after holes, Devices and the 8 encrypted bit-rocks.
-    expect(Object.fromEntries([...counts].sort(([a], [b]) => a - b))).toEqual({ 1: 4, 2: 10, 3: 13, 4: 9, 5: 4, 6: 1 });
+    // The Rock curve over the 37 ordinary rocks left after holes, Devices and the 8 encrypted bit-rocks.
+    expect(Object.fromEntries([...counts].sort(([a], [b]) => a - b))).toEqual({ 1: 4, 2: 9, 3: 11, 4: 9, 5: 3, 6: 1 });
     expect(mine.exit.level).toBe(6);
     const buried = mine.devices.filter((d) => d.buried);
     expect(buried.length).toBeGreaterThan(0);
@@ -483,11 +485,18 @@ describe('Mine limits (DESIGN.md)', () => {
   it.each(LADDERS_IN_USE)("Devices: every %s is on a tier of its LAN's Theme's range", (kind) => {
     for (const mines of BY_LAN) {
       const { use, tiers } = tiersOf(mines, kind);
+      let seen = 0;
       tiers.forEach((tier, index) => {
         if (!use || index < (use.firstMine ?? 0)) return expect(tier, `${kind}, LAN ${mines[0]!.lan + 1}, Mine ${index + 1}`).toBeUndefined();
+        if (kind === 'cpu' || kind === 'comm') {
+          expect(tier, `${kind}, LAN ${mines[0]!.lan + 1}, Mine ${index + 1}`).toBeDefined();
+        }
+        if (tier === undefined) return;
+        seen++;
         expect(tier).toBeGreaterThanOrEqual(use.tiers[0]);
         expect(tier).toBeLessThanOrEqual(use.tiers[1]);
       });
+      if (use && mines.length - (use.firstMine ?? 0) >= 4) expect(seen, `${kind}, LAN ${mines[0]!.lan + 1}`).toBeGreaterThan(0);
     }
   });
 
@@ -496,16 +505,17 @@ describe('Mine limits (DESIGN.md)', () => {
       const { use, tiers } = tiersOf(mines, kind);
       if (!use) continue;
       const first = use.firstMine ?? 0;
-      const present = tiers.slice(first) as number[];
-      const [from, to] = use.tiers;
       // The sample may end partway through its last LAN: the line runs over the whole LAN.
       const steps = lanLength(mines[0]!.lan) - 1 - first;
-      present.forEach((tier, k) => {
-        const line = steps > 0 ? from + ((to - from) * k) / steps : from;
+      const present: number[] = [];
+      tiers.slice(first).forEach((tier, k) => {
+        if (tier === undefined) return;
+        present.push(tier);
+        const line = steps > 0 ? use.tiers[0] + ((use.tiers[1] - use.tiers[0]) * k) / steps : use.tiers[0];
         expect(Math.abs(tier - Math.round(line)), `${kind}, LAN ${mines[0]!.lan + 1}, Mine ${first + k + 1}`).toBeLessThanOrEqual(1);
       });
       // Rises overall: a whole LAN's second half sits higher, on average, than its first.
-      if (mines.length === lanLength(mines[0]!.lan) && present.length >= 4 && to > from) {
+      if (mines.length === lanLength(mines[0]!.lan) && present.length >= 4 && use.tiers[1] > use.tiers[0]) {
         const half = Math.floor(present.length / 2);
         expect(mean(present.slice(-half))).toBeGreaterThan(mean(present.slice(0, half)));
       }
@@ -515,7 +525,21 @@ describe('Mine limits (DESIGN.md)', () => {
   it("VRAM: first appears in the VT-100 LAN's 3rd Mine (its Theme's firstMine)", () => {
     expect(themeOfLan(0).devices.vram?.firstMine).toBe(2);
     for (const mine of MINES.slice(0, 2)) expect(modelOf(mine, 'vram')).toBeUndefined();
-    for (const mine of MINES.slice(2)) expect(modelOf(mine, 'vram')).toBeDefined();
+    expect(MINES.slice(2).some((m) => modelOf(m, 'vram') !== undefined)).toBe(true);
+  });
+
+  it('Every Mine has at most MAX_PRODUCING_DEVICES (4) producing Devices, always includes CPU, and includes coprocessors', () => {
+    let withCopro = 0;
+    let coproChips = 0;
+    for (const mine of MINES) {
+      const producing = producingModels(mine);
+      expect(producing.size).toBeLessThanOrEqual(MAX_PRODUCING_DEVICES);
+      expect(modelOf(mine, 'cpu')).toBeDefined();
+      if (modelOf(mine, 'coprocessor')) withCopro++;
+      coproChips += countChips(mine, (chip) => chip.startsWith('coprocessor:')).all;
+    }
+    expect(withCopro).toBeGreaterThan(0);
+    expect(coproChips).toBeGreaterThan(0);
   });
 });
 
