@@ -459,7 +459,7 @@ bugSeed        = seed XOR 0x85EBCA6B              (Bugs, below)
 
 The port has its own stream, so retuning the generator never moves it. The encrypted bit-rocks
 have their own too, so retuning them never reshuffles holes, ordinary rocks or their loot. Any
-change to what a depth generates must bump `GENERATOR_VERSION` (now 18), because browsers and the service worker cache
+change to what a depth generates must bump `GENERATOR_VERSION` (now 19), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1–200 fails until it does.
 

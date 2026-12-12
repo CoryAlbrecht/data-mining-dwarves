@@ -159,9 +159,8 @@ function placeEncrypted(
   blocks: readonly (Block | null)[],
   count: number,
   rand: () => number,
-  maxPerRow: number = LOOT.encrypted.maxPerRow,
-  clearBottom: number = LOOT.encrypted.clearBottom,
 ): number[] {
+  const { maxPerRow, clearBottom } = LOOT.encrypted;
   const eligibleRows = Math.max(0, H - clearBottom);
   const maxAllowed = eligibleRows * Math.max(0, maxPerRow);
   if (count > maxAllowed) {
