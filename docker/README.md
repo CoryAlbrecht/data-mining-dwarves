@@ -18,22 +18,29 @@ in one read/write volume at `/config`. Everything used to build the image lives 
 From the repo root:
 
 ```sh
+npm run docker:build
+# or directly:
 docker build -f docker/Dockerfile -t data-mining-dwarves .
 ```
 
 ## Run
 
-With Compose, from the repo root:
+With Compose (or the `npm run docker:*` shortcuts), from the repo root:
 
 ```sh
 mkdir -p docker/config && sudo chown 1000:1000 docker/config
-docker compose -f docker/compose.yaml up -d --build
+npm run docker:start        # docker compose -f docker/compose.yaml up -d
+npm run docker:stop         # docker compose -f docker/compose.yaml down (keeps /config)
 ```
 
-That serves the game on <http://localhost:8787/>. `DWARVES_PORT=9000` picks another host port,
-`DWARVES_CONFIG=/srv/dwarves` another settings directory, and `DWARVES_UID` / `DWARVES_GID` the
-user the server runs as (see below). The container restarts unless you stop it
-(`restart: unless-stopped`), and Docker marks it unhealthy when `/api/health` stops answering.
+Or with `--build` to rebuild first: `docker compose -f docker/compose.yaml up -d --build`
+(or `npm run docker:start -- --build`).
+
+That serves the game on <http://localhost:8787/>. `DWARVES_PORT=9000` picks another host port
+(e.g. `DWARVES_PORT=9000 npm run docker:start`), `DWARVES_CONFIG=/srv/dwarves` another settings
+directory, and `DWARVES_UID` / `DWARVES_GID` the user the server runs as (see below). The container
+restarts unless you stop it (`restart: unless-stopped`), and Docker marks it unhealthy when
+`/api/health` stops answering.
 
 Without Compose:
 

@@ -43,7 +43,7 @@ npm run campaign -- validate config/campaigns/my-run.yaml
 
 ## Running in production
 
-The canonical way to host it is the Docker image: build, run, settings and HTTPS are in
+The canonical way to host it is the Docker image (`npm run docker:build`, `npm run docker:start`, `npm run docker:stop`): build, run, settings and HTTPS are in
 [docker/README.md](docker/README.md). Without Docker:
 
 ```sh
