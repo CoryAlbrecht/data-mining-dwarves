@@ -90,13 +90,36 @@ export function startTicks(pid: number): number | null {
   }
 }
 
+/** Process state character from /proc/<pid>/stat (e.g. 'R', 'S', 'Z', 'X'), or null if it's gone. */
+export function procState(pid: number): string | null {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+    return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const survivors = (sid: number) => spawnSync('pgrep', ['-s', String(sid)], { encoding: 'utf8' }).stdout.trim();
+
+/** Live (non-zombie) process IDs still in session `sid`. */
+export function sessionSurvivors(sid: number): number[] {
+  const out = spawnSync('pgrep', ['-s', String(sid)], { encoding: 'utf8' }).stdout.trim();
+  if (!out) return [];
+  return out
+    .split('\n')
+    .map(Number)
+    .filter((pid) => {
+      if (!Number.isInteger(pid) || pid <= 0) return false;
+      const state = procState(pid);
+      return state !== null && state !== 'Z' && state !== 'X';
+    });
+}
 
 /** Wait up to 3 s for every process of a session to exit; true if they all did. */
 async function waitGone(sid: number): Promise<boolean> {
-  for (let t = 0; t < 30 && survivors(sid); t++) await sleep(100);
-  return !survivors(sid);
+  for (let t = 0; t < 30 && sessionSurvivors(sid).length > 0; t++) await sleep(100);
+  return sessionSurvivors(sid).length === 0;
 }
 
 /**
@@ -115,11 +138,12 @@ export async function stopCopy(runDir: string, id: string): Promise<void> {
   const leader = startTicks(copy.sid);
   // Leader gone: its session number stays reserved while any member lives, so signalling is safe.
   const ours = leader === null || leader === copy.started;
-  if (ours && survivors(copy.sid)) {
+  if (ours && sessionSurvivors(copy.sid).length > 0) {
     spawnSync('pkill', ['-TERM', '-s', String(copy.sid)]);
     if (!(await waitGone(copy.sid))) spawnSync('pkill', ['-KILL', '-s', String(copy.sid)]);
     if (!(await waitGone(copy.sid))) {
-      throw new Error(`copy ${id} still has processes: ${survivors(copy.sid).replace(/\n/g, ' ')}`);
+      const left = sessionSurvivors(copy.sid);
+      throw new Error(`copy ${id} still has processes: ${left.join(' ')}`);
     }
   }
   for (const path of Object.values(copyPaths(runDir, id))) {

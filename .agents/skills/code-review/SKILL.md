@@ -29,7 +29,7 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
+1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.): fetch the originating issue(s) once here via the tracker workflow and hold their full text to pass to both the Spec and Acceptance subagents, so offline/sandboxed subagents never attempt network calls and issues are not fetched twice.
 2. A path the user passed as an argument.
 3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
@@ -73,14 +73,14 @@ Issue the three sub-agent calls together, in the foreground, and aggregate the r
 **Spec sub-agent prompt** should include:
 
 - The diff command and commit list.
-- The path or fetched contents of the spec.
+- The path or fetched text of the spec from step 2.
 - The attachment paths, if any.
 - The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
 
 **Acceptance sub-agent prompt** should include:
 
 - The diff command and commit list (or the list of new files).
-- The ticket references, to fetch with the tracker workflow, so it reads each ticket's acceptance criteria itself.
+- The full fetched text of each originating ticket/issue from step 2 (do not tell the subagent to fetch them itself).
 - The attachment paths, if any, with this line: "Read each attachment and judge what it shows. Whether it is uploaded to GitHub is outside this review: a criterion that asks for it to be attached passes when the file shows what the criterion asks."
 - The check results, if the caller supplied them: each verify command's result and the head SHA they ran on.
 - The brief: "For every acceptance criterion of every ticket, give PASS or FAIL with the evidence (file and line, a test name, or a command you ran and its output). When check results are supplied and their head SHA matches `git rev-parse HEAD`, cite them as evidence and run only what a criterion needs beyond them; otherwise run the repo's verify commands. A criterion you can't check from here is FAIL with the reason. Under 400 words."
