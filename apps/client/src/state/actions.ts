@@ -137,15 +137,14 @@ function grantLoot(loot: Loot, lead = 'Picked up') {
 }
 
 /**
- * Free walkable cell nearest the cells `from` (by walking distance from any of them; ties go to the
- * lowest cell index), or null. A start cell counts when it is itself free: pass a Device's
- * Footprint to find the cell beside it.
+ * Free walkable cell nearest `from` (by walking distance; ties go to the lowest cell index),
+ * or null. `from` itself counts when it is free.
  */
-function nearestFree(lvl: LevelState, from: number[]): number | null {
+function nearestFree(lvl: LevelState, from: number): number | null {
   const { width, height, depth } = lvl.def;
   const blocks = lvl.blocks.value;
   const isFree = (c: number) => isWalkable(blocks[c]) && !dwarfAt(depth, c);
-  let layer = from;
+  let layer = [from];
   const seen = new Set(layer);
   while (layer.length) {
     const free = layer.filter(isFree).sort((a, b) => a - b);
@@ -592,7 +591,7 @@ function loseLevel(id: number): string {
   if (above) above.port.value = { ...above.port.value, passed: Math.max(0, above.port.value.passed - 1) };
   const first = levels.value[0];
   if (dwarves.value.length > 0 || !first) return ' It crashed! (Core dumped.)';
-  const pos = nearestFree(first, [arrivalCell(first.def)]) ?? arrivalCell(first.def);
+  const pos = nearestFree(first, arrivalCell(first.def)) ?? arrivalCell(first.def);
   dwarves.value = [{ id: d.id + 1, level: 1, depth: first.def.depth, pos, target: null, ...STOP }];
   selectedDwarf.value = d.id + 1;
   return ` It crashed! A fresh L1 dwarf reboots at Mine ${first.def.depth}'s Entry.`;
@@ -738,13 +737,12 @@ export function automate(depth: number, id: number) {
 }
 
 /**
- * fork(): buy a dwarf at fork()'s Level. It appears on the free cell nearest fork(), which is in
- * the Mine at forkDepth.
+ * fork(): buy a dwarf at fork()'s Level. It appears on the free cell nearest the Entry in
+ * fork()'s Mine (at forkDepth).
  */
 export function buyDwarf(depth: number) {
   const lvl = levelAt(depth);
-  const fork = lvl && forkId(lvl.def);
-  if (!lvl || fork === undefined) return;
+  if (!lvl || forkId(lvl.def) === undefined) return;
   if (depth !== forkDepth.value) {
     say(`fork() has moved on to Mine ${forkDepth.value}. Buy dwarves there.`);
     return;
@@ -754,9 +752,9 @@ export function buyDwarf(depth: number) {
     say(`A new dwarf costs ${formatBytes(price)}. Keep digging!`);
     return;
   }
-  const spot = nearestFree(lvl, footprint(lvl.def, fork));
+  const spot = nearestFree(lvl, arrivalCell(lvl.def));
   if (spot === null) {
-    say('No room next to fork() for a new dwarf. Move someone out of the way.');
+    say('No room near the Entry for a new dwarf. Move someone out of the way.');
     return;
   }
   const level = forkLevel.value;

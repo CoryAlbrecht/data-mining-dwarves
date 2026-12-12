@@ -640,16 +640,33 @@ describe('fork() travels with the dwarves (ADR 0008)', () => {
     expect(W.dialogSubject.value).toBeNull();
   });
 
-  it('new dwarves appear on the free cell next to the current fork(), at its Level', () => {
+  it("new dwarves appear on the free cell nearest the Entry in fork()'s Mine, at its Level", () => {
     W.bytes.value = 1000;
     A.buyDwarf(1);
-    // 10, 11 and 13 are all next to fork(): the lowest cell index wins.
-    expect(dwarves.value.at(-1)).toMatchObject({ depth: 1, pos: 10, level: 1 });
+    // Entry is under column 1 -> arrivalCell 13 (bottom row, right by the Entry).
+    expect(dwarves.value.at(-1)).toMatchObject({ depth: 1, pos: 13, level: 1 });
     through(1);
     W.forkLevel.value = 3;
-    dwarves.value = [...dwarves.value, dwarf(9, 1, 10, 2)];
+    // Dwarf 1 is on cell 13 in Mine 2: neighbors are 9 and 12; lowest cell index (9) wins.
     A.buyDwarf(2);
-    expect(dwarves.value.at(-1)).toMatchObject({ depth: 2, pos: 11, level: 3 });
+    expect(dwarves.value.at(-1)).toMatchObject({ depth: 2, pos: 9, level: 3 });
+    // Now 13 and 9 are occupied: 12 (bottom row) is the next free neighbor.
+    A.buyDwarf(2);
+    expect(dwarves.value.at(-1)).toMatchObject({ depth: 2, pos: 12, level: 3 });
+  });
+
+  it('refuses to sell a dwarf before taking bytes when no free cell is reachable from the Entry', () => {
+    W.bytes.value = 1000;
+    const lvl = levelAt(1)!;
+    // Block the Entry (13) and its neighbors (9, 12) with rocks.
+    A.setBlock(lvl, 13, rock());
+    A.setBlock(lvl, 9, rock());
+    A.setBlock(lvl, 12, rock());
+    const before = dwarves.value.length;
+    A.buyDwarf(1);
+    expect(dwarves.value).toHaveLength(before);
+    expect(W.bytes.value).toBe(1000);
+    expect(message.value).toBe('No room near the Entry for a new dwarf. Move someone out of the way.');
   });
 
   it('sells no dwarf from a Mine it has left', () => {
