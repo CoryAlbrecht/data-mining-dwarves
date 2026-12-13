@@ -56,12 +56,12 @@ describe('portLabels', () => {
   });
 
   it('adds the speed, drawn small, on a 4-wide port', () => {
-    // Gigabit is tier 12: at Level 3, capacity floor(17 / 2) = 8 and Bandwidth floor(13 · 1.25²) = 20.
+    // Gigabit is tier 6: at Level 3, capacity floor(11 / 2) = 5 and Bandwidth floor(7 · 1.25²) = 10.
     expect(portLabels(port({ tech: 'comm:gigabit', level: 3, passed: 2 }), 4)).toEqual([
       smallLabel('GbE'),
       smallLabel('1 Gbps'),
-      bigLabel('2/8'),
-      bigLabel('≤L20'),
+      bigLabel('2/5'),
+      bigLabel('≤L10'),
     ]);
   });
 

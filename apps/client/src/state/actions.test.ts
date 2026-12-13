@@ -467,6 +467,7 @@ describe('Comm port in the top Wall', () => {
 
   it('passes a dwarf only if its Level is within the Bandwidth and the port has room', () => {
     openTopRow();
+    levelAt(1)!.port.value = { tech: 'comm:serial-300', level: 1, duplex: false, passed: 0 };
     levelAt(1)!.exit.value = { buried: false, remaining: 0 };
     A.setBlock(levelAt(1)!, 3, empty());
     dwarves.value = [dwarf(1, 2, 1), dwarf(2, 1, 2), dwarf(3, 1, 3)];
@@ -484,7 +485,7 @@ describe('Comm port in the top Wall', () => {
   it('passes an L2 dwarf once a 300 bps port reaches Level 5 (Bandwidth L2, room for 3)', () => {
     openTopRow();
     levelAt(1)!.exit.value = { buried: false, remaining: 0 };
-    levelAt(1)!.port.value = { ...levelAt(1)!.port.value, level: 4 };
+    levelAt(1)!.port.value = { tech: 'comm:serial-300', level: 4, duplex: false, passed: 0 };
     dwarves.value = [dwarf(1, 2, 1)];
     A.moveDwarf(1, 'up');
     expect(get(1)!.depth).toBe(1);
@@ -508,6 +509,7 @@ describe('Comm port in the top Wall', () => {
   });
 
   it('upgrading raises the Level; rewiring to the next technology resets it to Level 1', () => {
+    levelAt(1)!.port.value = { tech: 'comm:serial-300', level: 1, duplex: false, passed: 0 };
     inventory.value = { 'comm:serial-300': 10, 'comm:serial-1200': 2 };
     A.upgradeCommPort(1);
     expect(levelAt(1)!.port.value.level).toBe(2);

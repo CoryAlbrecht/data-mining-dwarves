@@ -3,31 +3,27 @@ type: coprocessor
 baseFillRate: 1 # B/s at tier 0, Level 1
 baseBuffer: 300 # B at tier 0, Level 1: 300 s of output
 devices:
+  - id: coprocessor:8231-fpu
+    name: "8231 FPU"
+    pun: "Floats like a butterfly, rounds like a bee."
+    tier: 2
+  - id: coprocessor:8231A-fpu
+    name: "8231A FPU"
+    pun: "Floats like a butterfly, rounds like a bee."
+    tier: 3
   - id: coprocessor:8087-fpu
     name: "8087 FPU"
     pun: "Floats like a butterfly, rounds like a bee."
-    tier: 0
+    tier: 4
   - id: coprocessor:80287-fpu
     name: "80287 FPU"
     pun: "Protected mode math, unprotected puns."
-    tier: 1
+    tier: 5
   - id: coprocessor:80387-fpu
     name: "80387 FPU"
     pun: "Thirty-two bits of pure sine."
-    tier: 2
-  - id: coprocessor:68881-fpu
-    name: "68881 FPU"
-    pun: "Transcendental, even in a cave."
-    tier: 3
+    tier: 6
   - id: coprocessor:weitek-3167
     name: "Weitek 3167 FPU"
     pun: "Abacus on overclock."
-    tier: 4
-  - id: coprocessor:voodoo-gpu
-    name: "Voodoo 3D GPU"
-    pun: "Pass-through magic, no hex required."
-    tier: 5
-  - id: coprocessor:geforce-256
-    name: "GeForce 256 GPU"
-    pun: "Transforms and lights the dark."
     tier: 6

@@ -55,18 +55,26 @@ describe('Comm Port Technologies', () => {
     expect(chipName('comm:gigabit')).toBe('Gigabit Ethernet chip');
   });
 
-  it('rewire through every technology in order, then stop', () => {
+  it('rewire through every tier in order, then stop', () => {
     const walked = [commPortTechs()[0]!.id];
     for (let t = nextCommPortTech(walked[0]!); t; t = nextCommPortTech(t.id)) walked.push(t.id);
-    expect(walked).toEqual(commPortTechs().map((t) => t.id));
-    expect(commPortTier('comm:gigabit')).toBe(12);
-    expect(commPortTechAt(99)).toBe('comm:gigabit');
+    expect(walked.map(commPortTier)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(walked.at(-1)).toBe('comm:serial-115200');
+    expect(commPortTier('comm:gigabit')).toBe(6);
+    expect(commPortTechAt(99)).toBe('comm:serial-115200');
   });
 
-  it("start each Mine at a technology from its Theme's Comm tiers: 300 bps on LAN 1, 1200–9600 bps on LAN 2", () => {
-    expect([1, 2, 3, 4].map(startTech)).toEqual(Array(4).fill('comm:serial-300'));
-    const lan2 = new Set([5, 6, 7, 8, 9, 10, 11, 12].map(startTech));
-    expect([...lan2].every((t) => ['comm:serial-1200', 'comm:serial-2400', 'comm:serial-9600'].includes(t))).toBe(true);
+  it("start each Mine at a technology from its Theme's Comm tiers", () => {
+    for (const d of [1, 2, 3, 4]) {
+      const tier = commPortTier(startTech(d));
+      expect(tier).toBeGreaterThanOrEqual(0);
+      expect(tier).toBeLessThanOrEqual(5);
+    }
+    for (const d of [5, 6, 7, 8, 9, 10, 11, 12]) {
+      const tier = commPortTier(startTech(d));
+      expect(tier).toBeGreaterThanOrEqual(1);
+      expect(tier).toBeLessThanOrEqual(3);
+    }
   });
 });
 

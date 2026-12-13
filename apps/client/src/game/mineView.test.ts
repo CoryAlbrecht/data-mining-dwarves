@@ -377,6 +377,7 @@ describe('portView', () => {
 
   it('draws an open Comm port', () => {
     const lvl = makeLevelState(fixture());
+    lvl.port.value = { ...lvl.port.value, tech: 'comm:serial-300' };
     lvl.exit.value = { buried: false, remaining: 0 };
     expect(portView(lvl, 2)).toEqual({
       glyph: '', tiny: null, title: 'Comm port', classes: ['wall', 'wall-port', 'wall-port-open'], label: bigLabel('0/1', '≤L1'),
@@ -385,6 +386,7 @@ describe('portView', () => {
 
   it('labels a dug-out 2-wide Comm port with its technology, then in use/Comm port capacity stacked over Bandwidth', () => {
     const lvl = makeLevelState(fixture());
+    lvl.port.value = { ...lvl.port.value, tech: 'comm:serial-300' };
     lvl.exit.value = { buried: false, remaining: 0 };
     expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([smallLabel('RS-232', '300 bps'), bigLabel('0/1', '≤L1')]);
     expect(portView(lvl, 1).glyph).toBe('');
@@ -395,6 +397,7 @@ describe('portView', () => {
     const def = fixture();
     def.exit = { ...def.exit, x: 0, width };
     const lvl = makeLevelState(def);
+    lvl.port.value = { ...lvl.port.value, tech: 'comm:serial-300' };
     lvl.exit.value = { buried: false, remaining: 0 };
     return lvl;
   }
@@ -424,16 +427,16 @@ describe('portView', () => {
       'RS-232 300 bps ≤L1',
       'RS-232 1200 bps ≤L2',
       'RS-232 2400 bps ≤L3',
+      '1Mb ETH ≤L3',
       'RS-232 9600 bps ≤L4',
+      'TOKEN ≤L4',
       'RS-232 19.2 kbps ≤L5',
+      '10BASE-T ≤L5',
       'RS-232 38.4 kbps ≤L6',
+      'FAST ETH ≤L6',
       'RS-232 57.6 kbps ≤L7',
+      'GbE ≤L7',
       'RS-232 115.2 kbps ≤L8',
-      '1Mb ETH ≤L9',
-      'TOKEN ≤L10',
-      '10BASE-T ≤L11',
-      'FAST ETH ≤L12',
-      'GbE ≤L13',
     ]);
   });
 
