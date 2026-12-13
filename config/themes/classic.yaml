@@ -40,5 +40,5 @@ devices:
   dram: { ladder: DRAM, tiers: [2, 9] }
   storage: { ladder: Storage, tiers: [1, 7] }
   vram: { ladder: VRAM, tiers: [0, 4] }
-  coprocessor: { ladder: Coprocessors, tiers: [0, 6] }
+  coprocessor: { ladder: Coprocessors, tiers: [2, 6], firstMine: 2 }
   comm: { ladder: CommPorts, tiers: [1, 3] }

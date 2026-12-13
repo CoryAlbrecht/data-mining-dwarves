@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { commPortTier } from './commPort.ts';
 import { currentConfig, installConfig, type GameConfig } from './gameConfig.ts';
 import {
   encryptedMedian,
@@ -35,14 +36,18 @@ describe('LANs', () => {
     expect(themeOfLan(1).id).toBe('classic');
   });
 
-  it('starts on the 4004 CPU and the first Comm Port Technology, with no VRAM before Mine 3 and coprocessor from Mine 1', () => {
-    expect(hardwareFor(1)[0]!.name).toBe('4004 CPU');
-    expect(startTech(1)).toBe('comm:serial-300');
+  it('draws Mine 1 CPU and Comm from VT-100 tiers, with no VRAM or coprocessor before Mine 3', () => {
+    expect(hardwareFor(1)[0]!.kind).toBe('cpu');
+    expect(hardwareFor(1)[0]!.tier).toBeLessThanOrEqual(4);
+    expect(commPortTier(startTech(1))).toBeLessThanOrEqual(5);
     expect(hardwareFor(2).some((m) => m.kind === 'vram')).toBe(false);
     expect(hardwareFor(3).some((m) => m.kind === 'vram')).toBe(true);
-    expect(hardwareFor(1).some((m) => m.kind === 'coprocessor')).toBe(true);
+    expect(hardwareFor(2).some((m) => m.kind === 'coprocessor')).toBe(false);
+    expect(hardwareFor(3).some((m) => m.kind === 'coprocessor')).toBe(true);
     expect(tierFor('vram', 2)).toBeUndefined();
     expect(tierFor('vram', 3)).toBe(0);
+    expect(tierFor('coprocessor', 2)).toBeUndefined();
+    expect(tierFor('coprocessor', 3)).toBeGreaterThanOrEqual(2);
   });
 });
 

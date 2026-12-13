@@ -251,9 +251,9 @@ describe('loadConfig: Themes and LANs', () => {
     });
 
     it('a tier range outside its ladder, or backwards', () => {
-      const path = putTheme('VT-100', vt100('dram: { ladder: DRAM, tiers: [0, 3] }', 'dram: { ladder: DRAM, tiers: [0, 12] }'), false);
+      const path = putTheme('VT-100', vt100('dram: { ladder: DRAM, tiers: [0, 5] }', 'dram: { ladder: DRAM, tiers: [0, 12] }'), false);
       expect(load).toThrow(`${path}: devices.dram: tiers [0, 12] are outside ladder "DRAM", whose tiers run 0–11`);
-      putTheme('VT-100', vt100('dram: { ladder: DRAM, tiers: [0, 3] }', 'dram: { ladder: DRAM, tiers: [3, 0] }'), false);
+      putTheme('VT-100', vt100('dram: { ladder: DRAM, tiers: [0, 5] }', 'dram: { ladder: DRAM, tiers: [3, 0] }'), false);
       expect(load).toThrow(`${path}: devices.dram: "tiers" must be [from, to]`);
     });
 
@@ -278,7 +278,7 @@ describe('loadConfig: Themes and LANs', () => {
     });
 
     it('a missing Comm ladder, an unknown Device type and an unknown field', () => {
-      const path = putTheme('VT-100', vt100('  comm: { ladder: CommPorts, tiers: [0, 0] }\n', ''), false);
+      const path = putTheme('VT-100', vt100('  comm: { ladder: CommPorts, tiers: [0, 5] }\n', ''), false);
       expect(load).toThrow(`${path}: devices: missing required field "comm"`);
       putTheme('VT-100', vt100('  cpu:', '  gpu: { ladder: CPUs, tiers: [0, 0] }\n  cpu:'), false);
       expect(load).toThrow(`${path}: devices: unknown field "gpu"`);

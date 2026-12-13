@@ -45,30 +45,30 @@ devices:
   - id: comm:ethernet-1m
     name: "1 Mb Ethernet"
     pun: "Thick cable, thicker skin."
-    tier: 8
+    tier: 2
     speed: "1 Mbps"
     label: "1Mb ETH"
   - id: comm:token-ring-2m
     name: "2 Mb Token Ring"
     pun: "Wait your turn. Then wait some more."
-    tier: 9
+    tier: 3
     speed: "2 Mbps"
     label: "TOKEN"
   - id: comm:ethernet-10m
     name: "10BASE-T Ethernet"
     pun: "Twisted pair, straight talk."
-    tier: 10
+    tier: 4
     speed: "10 Mbps"
     label: "10BASE-T"
   - id: comm:fast-ethernet
     name: "Fast Ethernet"
     pun: "Fast by name, collision-free by switch."
-    tier: 11
+    tier: 5
     speed: "100 Mbps"
     label: "FAST ETH"
   - id: comm:gigabit
     name: "Gigabit Ethernet"
     pun: "A gig a second. The band can't keep up."
-    tier: 12
+    tier: 6
     speed: "1 Gbps"
     label: "GbE"

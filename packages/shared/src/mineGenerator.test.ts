@@ -71,6 +71,7 @@ const FINGERPRINTS: Record<number, string> = {
   19: '45415f6e6ed9bffc26eafb2bb89256ae134c68c01aeea8e5905da09baba7e050',
   20: 'dec1c7c1d6577cef48936be9e70721e492377831c750109698738c6421487fa6',
   21: '6774de6bbf62013605ede2fcba551bf5b4508a9f4078741633ff43be2a7af2e1',
+  22: '39d414f297f32dc54025951454560739aefd86d9998e8df80f08d07899465ac5',
 };
 
 /**
@@ -114,8 +115,8 @@ describe('generateMine', () => {
     const mine = MINES[0]!;
     const counts = new Map<number, number>();
     for (const b of mine.blocks) if (b.kind === 'rock' && !b.encrypted) counts.set(b.level, (counts.get(b.level) ?? 0) + 1);
-    // The Rock curve over the 37 ordinary rocks left after holes, Devices and the 8 encrypted bit-rocks.
-    expect(Object.fromEntries([...counts].sort(([a], [b]) => a - b))).toEqual({ 1: 4, 2: 9, 3: 11, 4: 9, 5: 3, 6: 1 });
+    // The Rock curve over the 41 ordinary rocks left after holes, Devices and the 8 encrypted bit-rocks.
+    expect(Object.fromEntries([...counts].sort(([a], [b]) => a - b))).toEqual({ 1: 4, 2: 10, 3: 13, 4: 9, 5: 4, 6: 1 });
     expect(mine.exit.level).toBe(6);
     const buried = mine.devices.filter((d) => d.buried);
     expect(buried.length).toBeGreaterThan(0);

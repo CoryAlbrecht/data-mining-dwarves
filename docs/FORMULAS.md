@@ -766,9 +766,9 @@ Buffer holds 300 s of its Device's output at every tier and Level.
 | --- | --- | --- |
 | CPU | 1 | 12 |
 | DRAM | 0.6 | 12 |
-| Storage | 0.4 | 12 |
+| Storage | 0.4 | 13 |
 | VRAM | 0.8 | 10 |
-| Coprocessor | 1 | 7 |
+| Coprocessor | 1 | 6 |
 | fork() | 0 (doesn't produce) | n/a |
 
 - A Device's Level belongs to **that Device in its Mine**, not to its model (ADR 0008): two
@@ -793,13 +793,13 @@ Buffer holds 300 s of its Device's output at every tier and Level.
 | 640 kB DRAM | 6 | 38.4 | 194.4 | 1,476.23 | 11,520 B |
 | 8″ 80 kB Floppy | 0 | 0.4 | 2.03 | 15.38 | 120 B |
 | 5¼″ 360 kB Floppy | 3 | 3.2 | 16.2 | 123.02 | 960 B |
-| 10 MB Hard Drive | 6 | 25.6 | 129.6 | 984.15 | 7,680 B |
+| 3½″ 1.44 MB Floppy | 6 | 25.6 | 129.6 | 984.15 | 7,680 B |
 | 2 kB VRAM | 0 | 0.8 | 4.05 | 30.75 | 240 B |
 | 64 kB VRAM | 3 | 6.4 | 32.4 | 246.04 | 1,920 B |
 | 1 MB SVGA VRAM | 6 | 51.2 | 259.2 | 1,968.3 | 15,360 B |
-| 8087 FPU | 0 | 1 | 5.06 | 38.44 | 300 B |
-| 68881 FPU | 3 | 8 | 40.5 | 307.55 | 2,400 B |
-| GeForce 256 GPU | 6 | 64 | 324 | 2,460.38 | 19,200 B |
+| 8231 FPU | 0 | 4 | 20.25 | 153.77 | 1,200 B |
+| 8231A FPU | 3 | 8 | 40.5 | 307.55 | 2,400 B |
+| 80387 FPU | 6 | 64 | 324 | 2,460.38 | 19,200 B |
 
 ### Upgrade cost
 
@@ -846,31 +846,31 @@ names the same ladder for a type.
 <!-- theme-tiers -->
 | Theme | Type | Ladder | Tiers | `firstMine` |
 | --- | --- | --- | --- | --- |
-| `VT-100` | CPU | `CPUs` | 0–0 | 0 |
-| `VT-100` | DRAM | `DRAM` | 0–3 | 0 |
-| `VT-100` | Storage | `Storage` | 0–2 | 0 |
+| `VT-100` | CPU | `CPUs` | 0–4 | 0 |
+| `VT-100` | DRAM | `DRAM` | 0–5 | 0 |
+| `VT-100` | Storage | `Storage` | 0–4 | 0 |
 | `VT-100` | VRAM | `VRAM` | 0–0 | 2 |
-| `VT-100` | Coprocessor | `Coprocessors` | 0–0 | 0 |
-| `VT-100` | Comm | `CommPorts` | 0–0 | 0 |
+| `VT-100` | Coprocessor | `Coprocessors` | 2–4 | 2 |
+| `VT-100` | Comm | `CommPorts` | 0–5 | 0 |
 | `classic` | CPU | `CPUs` | 2–7 | 0 |
 | `classic` | DRAM | `DRAM` | 2–9 | 0 |
 | `classic` | Storage | `Storage` | 1–7 | 0 |
 | `classic` | VRAM | `VRAM` | 0–4 | 0 |
-| `classic` | Coprocessor | `Coprocessors` | 0–6 | 0 |
+| `classic` | Coprocessor | `Coprocessors` | 2–6 | 2 |
 | `classic` | Comm | `CommPorts` | 1–3 | 0 |
 
 <!-- hardware -->
 | Depth | Place | CPU | DRAM | Storage | VRAM | Coprocessor |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | LAN 1 #1 | 4004 CPU | 1 kB DRAM | 8″ 80 kB Floppy | n/a | 8087 FPU |
-| 3 | LAN 1 #3 | 4004 CPU | n/a | 8″ 250 kB Floppy | 2 kB VRAM | 8087 FPU |
-| 4 | LAN 1 #4 | 4004 CPU | 8 kB DRAM | 8″ 250 kB Floppy | n/a | 8087 FPU |
-| 5 | LAN 2 #1 | 8080 CPU | 16 kB DRAM | n/a | 2 kB VRAM | 8087 FPU |
-| 12 | LAN 2 #8 | 80486 CPU | n/a | 20 MB Hard Drive | 256 kB EGA VRAM | GeForce 256 GPU (ladder end) |
-| 13 | LAN 3 #1 | 8080 CPU | n/a | 5¼″ 160 kB Floppy | 2 kB VRAM | 8087 FPU |
-| 17 | LAN 3 #5 | 8080 CPU | 16 kB DRAM | n/a | 2 kB VRAM | 80287 FPU |
-| 24 | LAN 3 #12 | 80286 CPU | n/a | 3½″ 1.44 MB Floppy | 16 kB CGA VRAM | Voodoo 3D GPU |
-| 28 | LAN 3 #16 | 80486 CPU | n/a | 10 MB Hard Drive | 256 kB EGA VRAM | Voodoo 3D GPU |
+| 1 | LAN 1 #1 | 8008 CPU | 1 kB DRAM | 8″ 80 kB Floppy | n/a | n/a |
+| 3 | LAN 1 #3 | 8086 CPU | n/a | 5¼″ 360 kB Floppy | 2 kB VRAM | 8231 FPU |
+| 4 | LAN 1 #4 | 8086 CPU | 64 kB DRAM | 5¼″ 360 kB Floppy | n/a | 8231A FPU |
+| 5 | LAN 2 #1 | 8080 CPU | 16 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM | n/a |
+| 12 | LAN 2 #8 | 80486 CPU | n/a | 10 MB Hard Drive | 256 kB EGA VRAM | Weitek 3167 FPU (ladder end) |
+| 13 | LAN 3 #1 | 8080 CPU | 8 kB DRAM | 5¼″ 160 kB Floppy | 2 kB VRAM | n/a |
+| 17 | LAN 3 #5 | 8080 CPU | 16 kB DRAM | n/a | 2 kB VRAM | 8231 FPU |
+| 24 | LAN 3 #12 | 80286 CPU | n/a | 3½″ 720 kB Floppy | 16 kB CGA VRAM | 80387 FPU (ladder end) |
+| 28 | LAN 3 #16 | 80486 CPU | n/a | 3½″ 1.44 MB Floppy | 256 kB EGA VRAM | 80287 FPU |
 
 ---
 
@@ -913,16 +913,16 @@ that comes back up through the Entry (with duplex) frees its place.
 | 0 | 300 bps Serial Port | 1 | 2 | 2 | 3 | 3 | 4 | 5 | 6 |
 | 1 | 1200 bps Serial Port | 2 | 2 | 3 | 3 | 4 | 4 | 5 | 6 |
 | 2 | 2400 bps Serial Port | 2 | 3 | 3 | 4 | 4 | 5 | 6 | 7 |
+| 2 | 1 Mb Ethernet | 2 | 3 | 3 | 4 | 4 | 5 | 6 | 7 |
 | 3 | 9600 bps Serial Port | 3 | 3 | 4 | 4 | 5 | 5 | 6 | 7 |
+| 3 | 2 Mb Token Ring | 3 | 3 | 4 | 4 | 5 | 5 | 6 | 7 |
 | 4 | 19.2 kbps Serial Port | 3 | 4 | 4 | 5 | 5 | 6 | 7 | 8 |
+| 4 | 10BASE-T Ethernet | 3 | 4 | 4 | 5 | 5 | 6 | 7 | 8 |
 | 5 | 38.4 kbps Serial Port | 4 | 4 | 5 | 5 | 6 | 6 | 7 | 8 |
+| 5 | Fast Ethernet | 4 | 4 | 5 | 5 | 6 | 6 | 7 | 8 |
 | 6 | 57.6 kbps Serial Port | 4 | 5 | 5 | 6 | 6 | 7 | 8 | 9 |
+| 6 | Gigabit Ethernet | 4 | 5 | 5 | 6 | 6 | 7 | 8 | 9 |
 | 7 | 115.2 kbps Serial Port | 5 | 5 | 6 | 6 | 7 | 7 | 8 | 9 |
-| 8 | 1 Mb Ethernet | 5 | 6 | 6 | 7 | 7 | 8 | 9 | 10 |
-| 9 | 2 Mb Token Ring | 6 | 6 | 7 | 7 | 8 | 8 | 9 | 10 |
-| 10 | 10BASE-T Ethernet | 6 | 7 | 7 | 8 | 8 | 9 | 10 | 11 |
-| 11 | Fast Ethernet | 7 | 7 | 8 | 8 | 9 | 9 | 10 | 11 |
-| 12 | Gigabit Ethernet | 7 | 8 | 8 | 9 | 9 | 10 | 11 | 12 |
 
 ### Bandwidth
 
@@ -932,16 +932,16 @@ that comes back up through the Entry (with duplex) frees its place.
 | 0 | 300 bps Serial Port | 1 | 1 | 1 | 1 | 2 | 3 | 4 | 7 |
 | 1 | 1200 bps Serial Port | 2 | 2 | 3 | 3 | 4 | 6 | 9 | 14 |
 | 2 | 2400 bps Serial Port | 3 | 3 | 4 | 5 | 7 | 9 | 14 | 22 |
+| 2 | 1 Mb Ethernet | 3 | 3 | 4 | 5 | 7 | 9 | 14 | 22 |
 | 3 | 9600 bps Serial Port | 4 | 5 | 6 | 7 | 9 | 12 | 19 | 29 |
+| 3 | 2 Mb Token Ring | 4 | 5 | 6 | 7 | 9 | 12 | 19 | 29 |
 | 4 | 19.2 kbps Serial Port | 5 | 6 | 7 | 9 | 12 | 15 | 23 | 37 |
+| 4 | 10BASE-T Ethernet | 5 | 6 | 7 | 9 | 12 | 15 | 23 | 37 |
 | 5 | 38.4 kbps Serial Port | 6 | 7 | 9 | 11 | 14 | 18 | 28 | 44 |
+| 5 | Fast Ethernet | 6 | 7 | 9 | 11 | 14 | 18 | 28 | 44 |
 | 6 | 57.6 kbps Serial Port | 7 | 8 | 10 | 13 | 17 | 21 | 33 | 52 |
+| 6 | Gigabit Ethernet | 7 | 8 | 10 | 13 | 17 | 21 | 33 | 52 |
 | 7 | 115.2 kbps Serial Port | 8 | 10 | 12 | 15 | 19 | 24 | 38 | 59 |
-| 8 | 1 Mb Ethernet | 9 | 11 | 14 | 17 | 21 | 27 | 42 | 67 |
-| 9 | 2 Mb Token Ring | 10 | 12 | 15 | 19 | 24 | 30 | 47 | 74 |
-| 10 | 10BASE-T Ethernet | 11 | 13 | 17 | 21 | 26 | 33 | 52 | 81 |
-| 11 | Fast Ethernet | 12 | 15 | 18 | 23 | 29 | 36 | 57 | 89 |
-| 12 | Gigabit Ethernet | 13 | 16 | 20 | 25 | 31 | 39 | 61 | 96 |
 
 ### Comm Port Technologies
 
@@ -951,16 +951,16 @@ that comes back up through the Entry (with duplex) frees its place.
 | 0 | 300 bps Serial Port | 300 bps | `comm:serial-300` |
 | 1 | 1200 bps Serial Port | 1200 bps | `comm:serial-1200` |
 | 2 | 2400 bps Serial Port | 2400 bps | `comm:serial-2400` |
+| 2 | 1 Mb Ethernet | 1 Mbps | `comm:ethernet-1m` |
 | 3 | 9600 bps Serial Port | 9600 bps | `comm:serial-9600` |
+| 3 | 2 Mb Token Ring | 2 Mbps | `comm:token-ring-2m` |
 | 4 | 19.2 kbps Serial Port | 19.2 kbps | `comm:serial-19200` |
+| 4 | 10BASE-T Ethernet | 10 Mbps | `comm:ethernet-10m` |
 | 5 | 38.4 kbps Serial Port | 38.4 kbps | `comm:serial-38400` |
+| 5 | Fast Ethernet | 100 Mbps | `comm:fast-ethernet` |
 | 6 | 57.6 kbps Serial Port | 57.6 kbps | `comm:serial-57600` |
+| 6 | Gigabit Ethernet | 1 Gbps | `comm:gigabit` |
 | 7 | 115.2 kbps Serial Port | 115.2 kbps | `comm:serial-115200` |
-| 8 | 1 Mb Ethernet | 1 Mbps | `comm:ethernet-1m` |
-| 9 | 2 Mb Token Ring | 2 Mbps | `comm:token-ring-2m` |
-| 10 | 10BASE-T Ethernet | 10 Mbps | `comm:ethernet-10m` |
-| 11 | Fast Ethernet | 100 Mbps | `comm:fast-ethernet` |
-| 12 | Gigabit Ethernet | 1 Gbps | `comm:gigabit` |
 
 ```
 new port         = technology startTech(c), Level 1, no duplex
