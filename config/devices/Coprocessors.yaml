@@ -5,11 +5,11 @@ baseBuffer: 300 # B at tier 0, Level 1: 300 s of output
 devices:
   - id: coprocessor:8231-fpu
     name: "8231 FPU"
-    pun: "Floats like a butterfly, rounds like a bee."
+    pun: "Slide rule with a clock pin."
     tier: 2
   - id: coprocessor:8231A-fpu
     name: "8231A FPU"
-    pun: "Floats like a butterfly, rounds like a bee."
+    pun: "Same math, twice the haste."
     tier: 3
   - id: coprocessor:8087-fpu
     name: "8087 FPU"

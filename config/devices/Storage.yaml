@@ -21,7 +21,7 @@ devices:
     tier: 3
   - id: storage:3.5-400-kb-floppy
     name: "3½″ 400 kB Floppy"
-    pun: "Hard case, still floppy."
+    pun: "Pocket-sized, single-sided."
     tier: 4
   - id: storage:3.5-720-kb-floppy
     name: "3½″ 720 kB Floppy"
