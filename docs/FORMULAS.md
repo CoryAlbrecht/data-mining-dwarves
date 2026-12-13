@@ -18,9 +18,9 @@ Every formula and tunable number in the game, as the code has it today. Terms ar
   producing Devices, chips per producing Device, byte-loot share, byte loot per bytes rock and
   fork() chips (from every source). Use it before and after any generation change, and for every
   number a ticket promises.
-- **Time a Mine** with `npm run pace-sim -- [from] [to] [--strategy name] [--log]` (default
-  depth 1, all three strategies): how long an active player takes to dig out each Mine's port, and
-  the dwarves on hand then. See [Pace simulator](#pace-simulator).
+- **Time a Mine** with `npm run pace-sim -- [from] [to] [--strategy name] [--seeds N] [--log]`
+  (default depth 1, all three strategies, 10 combat seeds): how long an active player takes to play
+  each Mine in a continuous chain from `from` to `to`. See [Pace simulator](#pace-simulator).
 
 Notation: `^` is a power, `·` is multiplication, `U(a–b)` is a uniform random draw between a and b,
 and `ceil`, `floor`, `round` round as usual. "Depth" is a Mine's global number, counted from 1. "LAN 1"
@@ -1022,24 +1022,35 @@ Bytes are displayed with 1024-based units (`1536 → "1.5 kB"`), in
 
 ### Pace simulator
 
-`npm run pace-sim` ([`scripts/pace-sim.ts`](../scripts/pace-sim.ts)) plays a Mine as an active
-player would and reports how long the port took to dig out. It runs the real client game loop and
-actions in Node, on Mines from the server's generator, in fixed `CLOCK.tickMs` steps, so a run is
-deterministic for a depth and a set of overrides. Each Mine starts fresh: one L1 dwarf, no bytes
-or chips, every Device at Level 1. A run stops at the cap below and reports "did not finish". The
-target for Mine 1 is about 60 minutes, ending with two L3 dwarves or one L4; the simulator reports
-numbers and doesn't check them against it.
+`npm run pace-sim` ([`scripts/pace-sim.ts`](../scripts/pace-sim.ts)) plays Mines `from..to` as a
+continuous chain per strategy, using the real client game loop and actions in Node, on Mines from
+the server's generator, in fixed `CLOCK.tickMs` steps. Each strategy starts fresh on `from` (one
+L1 dwarf, no bytes or chips, `fork()` and every Device at Level 1) and carries dwarves, bytes,
+chips, `fork()` Level, and `dwarvesBought` across Mines. `--seeds N` (default `10`) runs each
+chain over deterministic combat seeds `mulberry32(def.seed + k)` (`k = 0 .. N - 1`). Each Mine
+stops at `PACE_SIM.capSeconds` ("did not finish") or if permanently stuck behind a Comm port, which
+stops that seed's chain. The target for Mine 1 is about 60 minutes, ending with two L3 dwarves or
+one L4; the simulator reports numbers and doesn't check them against it.
 
 The player does one thing at a time while the game keeps ticking, each taking the time below, and
 always does the first thing it can, in this order:
 
-1. send idle dwarves to work, strongest first, by the strategy;
+1. send idle dwarves in the deepest Mine to work, strongest first, by the strategy;
 2. merge two idle dwarves of the same Level (one walks onto the other);
 3. fork() a dwarf whenever it can afford one;
-4. collect a Buffer that is full, or that pays for the next fork();
+4. collect a Buffer that is full, or that pays for the next fork(), across any Mine in the current LAN;
 5. tap an Item to pick it up;
-6. upgrade a Device with chips: fork() first, then the highest-output Device. Port upgrades,
+6. upgrade a Device with chips: fork() first, then the highest-output Device;
+7. once a Comm port is uncovered, apply affordable Comm port rewires (preferred) or upgrades.
    Duplex and cron jobs are skipped.
+
+When a Comm port (`exit.kind === 'port'`) is uncovered and `depth < to`, the simulator snapshots
+the dwarves on hand, applies affordable rewires/upgrades, and walks the strongest fitting dwarves
+(within Bandwidth and Capacity) through `stepIntoExit()` into `depth + 1`. If zero dwarves fit, it
+keeps playing until one crosses, `PACE_SIM.capSeconds` is hit, or the Mine is permanently stuck (no
+rocks, Bugs, or Items remain and `fork()` Level exceeds Bandwidth). When a USB port
+(`exit.kind === 'usb'`) is uncovered, it calls `sneakernet(depth)` if `depth < to`, or stops if
+`depth === to`.
 
 An action takes effect when the player starts it; its time is how long before the player can start
 the next one. A dwarf is idle when it is neither walking nor mining what the player last sent it
@@ -1072,9 +1083,12 @@ deterministic):
 | Keep a moved-aside dwarf off its target | 30 s | `PACE_SIM.benchMs` in `packages/shared/src/pace.ts` |
 | Stop a run ("did not finish") after | 4 h of game time | `PACE_SIM.capSeconds` in `packages/shared/src/pace.ts` |
 
-Output is one row per depth and strategy: the time to the port (`mm:ss`), the dwarves on hand,
-dwarves bought from fork(), bytes earned, and how busy the player was (share of the time spent
-doing things). `--log` adds a timeline of forks, merges, upgrades and Devices uncovered.
+Output is a compact Markdown table (one row per depth and strategy: Port time with mean and min–max
+range plus DNF count when `seeds > 1`, Fights, Crashes, Levels lost, Bought, Bytes earned, and
+Busy %), followed by total chain time per strategy and a per-depth/strategy breakdown of dwarf Levels
+at port uncover, Comm port tech/Level and upgrade/rewire status, dwarves sent through, and chip
+upgrades per Device. `--log` prints seed 0's timeline of forks, merges, crashes, upgrades, and
+Devices uncovered.
 
 ---
 
