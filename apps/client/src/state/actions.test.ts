@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUG_TURN, dwarfPrice, FLOATER, getDeviceModel, mineChipPool, type Block } from '@dmd/shared';
+import type { CombatEvent } from './actions.ts';
 import { empty, fixture, forkFixture, rock } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
@@ -1228,5 +1229,36 @@ describe('dwarves and Bugs fight', () => {
     expect(W.floaters.value).toHaveLength(1);
     tick(0.1);
     expect(W.floaters.value).toHaveLength(0);
+  });
+
+  it('reports fight outcomes to the combat observer, including level loss, crash, and last-dwarf reboot', () => {
+    const events: CombatEvent[] = [];
+    A.setCombatObserver((e) => events.push(e));
+    try {
+      A.setBlock(levelAt(1)!, 4, { ...BUG, level: 2 });
+      dwarves.value = [dwarf(1, 2, 8), dwarf(2, 1, 11)];
+      dice(...HOLD, ...FUMBLE, 4, 20, 1);
+      A.moveDwarf(1, 'up'); // L2 vs L2 hold
+      A.moveDwarf(1, 'up'); // L2 vs L2 fumbles -> -1 Lv (no crash)
+      A.moveDwarf(1, 'up'); // L1 vs L2 wins (20+1 > 1+2) -> Bug defeated
+
+      A.setBlock(levelAt(1)!, 4, BUG);
+      dice(...FUMBLE);
+      A.moveDwarf(1, 'up'); // L1 dwarf crashes, dwarf 2 still alive -> no reboot
+
+      A.setBlock(levelAt(1)!, 10, BUG);
+      dice(...FUMBLE);
+      A.moveDwarf(2, 'left'); // last L1 dwarf crashes -> reboot
+
+      expect(events).toEqual([
+        { attacker: 'dwarf', result: 'hold', dwarfLostLevel: false, crashed: false, rebooted: false },
+        { attacker: 'dwarf', result: 'fumble', dwarfLostLevel: true, crashed: false, rebooted: false },
+        { attacker: 'dwarf', result: 'win', dwarfLostLevel: false, crashed: false, rebooted: false },
+        { attacker: 'dwarf', result: 'fumble', dwarfLostLevel: true, crashed: true, rebooted: false },
+        { attacker: 'dwarf', result: 'fumble', dwarfLostLevel: true, crashed: true, rebooted: true },
+      ]);
+    } finally {
+      A.setCombatObserver(null);
+    }
   });
 });

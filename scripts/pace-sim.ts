@@ -1,23 +1,27 @@
 /**
- * Pace simulator: how long a Mine takes for an active player, without an hour of real play.
+ * Pace simulator: how long Mines take for an active player, without hours of real play.
  *
- *   npm run pace-sim                                   Mine 1, all four strategies
- *   npm run pace-sim -- 1 4                            Mines 1–4
- *   npm run pace-sim -- 1 1 --strategy port-rush --log one strategy, with a timeline
+ *   npm run pace-sim                                        Mine 1, all three strategies (10 seeds)
+ *   npm run pace-sim -- 1 4                                 Mines 1–4 as a continuous chain
+ *   npm run pace-sim -- 1 1 --strategy port-rush --seeds 1 --log  one strategy, 1 seed, with timeline
  *
- * It drives the real client game loop (`tick()`) and actions in Node, on Mines from the server's
- * generator, in fixed CLOCK.tickMs steps, with fight dice seeded from the Mine's seed, so a run is
- * deterministic for a depth and a config. Each Mine starts fresh: one L1 dwarf, no bytes or chips, fork() and every Device at Level 1. A run ends when the
- * port is dug out, or after PACE_SIM.capSeconds of game time ("did not finish").
+ * Each strategy plays Mines `from..to` as a continuous chain in Node using the real client game
+ * loop (`tick()`) and actions, in fixed CLOCK.tickMs steps, with fight dice seeded as
+ * `mulberry32(def.seed + k)` for `k = 0 .. seeds - 1`. It carries dwarves, bytes, chips, `fork()`
+ * Level, and `dwarvesBought` forward, rewires/upgrades Comm ports and walks fitting dwarves into
+ * `depth + 1` (and calls `sneakernet` across USB ports). A Mine ends when its port is dug out (and
+ * crossed if before `to`), after PACE_SIM.capSeconds ("did not finish"), or if permanently stuck
+ * behind a Comm port.
  *
  * The simulated player does one thing at a time while the game keeps ticking, and each thing costs
  * time (PACE_SIM). It always takes the first thing it can do, in this order:
- *   1. send idle dwarves to work (by the strategy below)
+ *   1. send idle dwarves in the deepest Mine to work (by the strategy below)
  *   2. merge two idle dwarves of the same Level: one walks onto the other
  *   3. fork() a dwarf, whenever it can afford one
- *   4. collect a Buffer that is full, or that pays for the next fork()
+ *   4. collect a Buffer that is full, or that pays for the next fork() (across this LAN's Mines)
  *   5. tap Items to pick them up
  *   6. upgrade a Device with chips: fork() first, then the highest-output Device
+ *   7. once a Comm port is uncovered, rewire (preferred) or upgrade it when affordable
  * A dwarf is idle when it is not walking and not mining what the player last sent it to. A dwarf
  * that has gone on to mine whatever is next to it, as the game does, still counts as idle.
  *
@@ -41,6 +45,9 @@ import {
   bufferCap,
   chipsToUpgrade,
   CLOCK,
+  commPortBandwidthOf,
+  commPortCapacityOf,
+  commPortTech,
   deviceRate,
   dwarfPrice,
   ECONOMY,
@@ -50,7 +57,9 @@ import {
   getDeviceModel,
   mulberry32,
   neighbor,
+  nextCommPortTech,
   PACE_SIM,
+  type CommPortTechId,
   type MineDef,
 } from '@dmd/shared';
 import { formatBytes } from '../apps/client/src/game/format.ts';
@@ -67,22 +76,46 @@ export interface PaceEvent {
   text: string;
 }
 
+export interface PortReport {
+  kind: 'port' | 'usb';
+  tech: CommPortTechId;
+  level: number;
+  upgraded: boolean;
+  rewired: boolean;
+}
+
 export interface PaceResult {
   depth: number;
   strategy: Strategy;
-  /** Was the port dug out before the cap? */
+  /** Was the port dug out (and crossed if before the end of the chain) before the cap / stuck? */
   finished: boolean;
-  /** Game seconds until the port was dug out (or the cap). */
+  /** Was the Mine permanently stuck behind a Comm port (no fitting dwarves, forkLevel > bandwidth, no rocks/Bugs)? */
+  stuck: boolean;
+  /** Game seconds until the port was dug out (or the cap / stuck). */
   seconds: number;
-  /** Levels of the dwarves on hand at the end, highest first. */
+  /** Levels of the dwarves on hand at the end of this Mine, highest first. */
   dwarves: number[];
-  /** Dwarves bought from fork(). */
+  /** Levels of the dwarves on hand when the port was uncovered, highest first. */
+  uncoverDwarves: number[];
+  /** Levels of the dwarves sent through the Comm port into depth + 1, highest first. */
+  sentThrough: number[];
+  /** Port state after any affordable rewires/upgrades at uncover (or at end if DNF). */
+  port: PortReport;
+  /** Chip upgrades per Device in this Mine, keyed by Device display name. */
+  deviceUpgrades: Record<string, number>;
+  /** Dwarves bought from fork() in this Mine. */
   bought: number;
-  /** Every byte earned in the Mine, spent or not. */
+  /** Every byte earned in this Mine, spent or not. */
   bytesEarned: number;
   /** Share of the time the player spent doing things, 0–1. */
   busy: number;
-  /** Forks, merges and Devices uncovered, in order. */
+  /** Total resolved fights in this Mine. */
+  fights: number;
+  /** Total dwarf crashes in this Mine (including last-dwarf reboots). */
+  crashes: number;
+  /** Total dwarf Levels lost in this Mine (including crashes). */
+  levelsLost: number;
+  /** Forks, merges, crashes, Devices uncovered, etc., in order. */
   events: PaceEvent[];
 }
 
@@ -90,40 +123,90 @@ const DIRS = ['up', 'left', 'down', 'right'] as const;
 const { EXIT } = W;
 
 /**
- * Put the game in the state of a fresh start on Mine `def`. The Mine is served in place of the
- * server's (the game asks for the next Mine once the port is dug out): only `def` itself loads.
+ * Put the game in the state of a fresh start on `defs[0]`, with `fetchMine` serving any Mine in
+ * `defs` (refusing depths outside the chain).
  *
  * The sim runs the client's own code under tsx, where Vite's `import.meta.env` is undefined, so it
  * starts the simulation the way main.tsx does, with explicit adapters: real-time speed, a
- * production build, and a Mine fetch that serves only `def`. Once the port is dug out, `dig`
- * asks for the next Mine, this adapter refuses it, and `loadLevel` reports the failure. The
- * "runs under tsx" test in pace-sim.test.ts fails if client code on this path reads
- * `import.meta.env` again.
+ * production build, and a Mine fetch that serves only `defs`. The "runs under tsx" test in
+ * pace-sim.test.ts fails if client code on this path reads `import.meta.env` again.
  */
-async function serveAndStart(def: MineDef) {
+async function serveAndStart(defs: MineDef[]) {
+  const byDepth = new Map(defs.map((d) => [d.depth, d]));
+  const first = defs[0]!;
   initSimulation({
     speed: 1,
     dev: false,
     fetchMine: async (depth) => {
-      if (depth !== def.depth) throw new Error(`The pace simulator plays only Mine ${def.depth}.`);
+      const def = byDepth.get(depth);
+      if (!def) throw new Error(`The pace simulator has no Mine ${depth}.`);
       return def;
     },
   });
   resetTimers();
-  A.startFresh(def);
-  if (!(await A.loadLevel(def.depth))) throw new Error(`Could not load Mine ${def.depth}.`);
+  A.startFresh(first);
+  if (!(await A.loadLevel(first.depth))) throw new Error(`Could not load Mine ${first.depth}.`);
 }
 
 /** Play Mine `def` as an active player with `strategy`, and report how long the port took. */
-export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceResult> {
-  await serveAndStart(def);
-  A.setCombatRandom(mulberry32(def.seed));
+export async function simulate(def: MineDef, strategy: Strategy, seedOffset = 0): Promise<PaceResult> {
+  const results = await simulateChain([def], strategy, seedOffset);
+  return results[0]!;
+}
+
+/**
+ * Play a continuous chain of Mines `defs` (`from..to`) as an active player with `strategy` and
+ * combat dice offset `seedOffset`. Stops the chain if a Mine hits `PACE_SIM.capSeconds` or gets
+ * permanently stuck behind a Comm port.
+ */
+export async function simulateChain(defs: MineDef[], strategy: Strategy, seedOffset = 0): Promise<PaceResult[]> {
+  await serveAndStart(defs);
+  const results: PaceResult[] = [];
+  try {
+    for (let idx = 0; idx < defs.length; idx++) {
+      const r = await playMineInChain(defs[idx]!, strategy, seedOffset, idx === defs.length - 1);
+      results.push(r);
+      if (!r.finished) break;
+    }
+  } finally {
+    A.setCombatObserver(null);
+  }
+  return results;
+}
+
+async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: number, isLast: boolean): Promise<PaceResult> {
+  A.setCombatRandom(mulberry32(def.seed + seedOffset));
   const lvl = W.levelAt(def.depth)!;
   const { width, height, depth } = def;
   const cells = width * height;
   const events: PaceEvent[] = [];
   let tMs = 0;
   const log = (text: string) => events.push({ t: tMs / 1000, text });
+
+  const startBytes = W.lifetimeBytes.value;
+  const startBought = W.dwarvesBought.value;
+  let fights = 0;
+  let crashes = 0;
+  let levelsLost = 0;
+  let tickCrashes = 0;
+  let tickReboots = 0;
+  let tickLevelsLost = 0;
+  A.setCombatObserver((e) => {
+    fights++;
+    if (e.dwarfLostLevel) {
+      levelsLost++;
+      tickLevelsLost++;
+    }
+    if (e.crashed) {
+      crashes++;
+      tickCrashes++;
+    }
+    if (e.rebooted) tickReboots++;
+  });
+
+  const deviceUpgrades: Record<string, number> = {};
+  let portUpgraded = false;
+  let portRewired = false;
 
   /** What the player last sent each dwarf to mine: a cell or EXIT. */
   const assignment = new Map<number, number>();
@@ -394,16 +477,18 @@ export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceRe
         return PACE_SIM.forkMs;
       }
     }
-    // 4. Collect a full Buffer, or one that pays for the next fork().
-    for (const [id, dd] of def.devices.entries()) {
-      const model = getDeviceModel(dd.model);
-      if (model.fillRate === 0 || lvl.devices.value[id]?.buried || lvl.automated.value.includes(id)) continue;
-      const buf = lvl.buffers.value[id] ?? 0;
-      const full = buf >= bufferCap(model, W.deviceLevel(lvl, id)) - 1e-9;
-      const paysFork = forkReady() && W.bytes.value < price && W.bytes.value + buf >= price;
-      if ((full || paysFork) && buf >= ECONOMY.minCollect) {
-        A.collect(depth, id);
-        return PACE_SIM.collectMs;
+    // 4. Collect a full Buffer, or one that pays for the next fork(), across this LAN's Mines.
+    for (const l of W.levels.value) {
+      for (const [id, dd] of l.def.devices.entries()) {
+        const model = getDeviceModel(dd.model);
+        if (model.fillRate === 0 || l.devices.value[id]?.buried || l.automated.value.includes(id)) continue;
+        const buf = l.buffers.value[id] ?? 0;
+        const full = buf >= bufferCap(model, W.deviceLevel(l, id)) - 1e-9;
+        const paysFork = forkReady() && W.bytes.value < price && W.bytes.value + buf >= price;
+        if ((full || paysFork) && buf >= ECONOMY.minCollect) {
+          A.collect(l.def.depth, id);
+          return PACE_SIM.collectMs;
+        }
       }
     }
     // 5. Pick up Items.
@@ -423,11 +508,44 @@ export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceRe
       const level = W.deviceLevel(lvl, id);
       if ((W.inventory.value[m] ?? 0) < chipsToUpgrade(level)) continue;
       A.upgradeDevice(depth, id);
-      log(`upgraded ${getDeviceModel(m).name} to Level ${level + 1}`);
+      const name = getDeviceModel(m).name;
+      deviceUpgrades[name] = (deviceUpgrades[name] ?? 0) + 1;
+      log(`upgraded ${name} to Level ${level + 1}`);
+      return PACE_SIM.upgradeMs;
+    }
+    // 7. Once the Comm port is uncovered, apply affordable rewire (preferred) or upgrade.
+    if (!lvl.exit.value.buried && def.exit.kind === 'port') {
+      const took = applyOnePortUpgrade();
+      if (took) return took;
+    }
+    return 0;
+  }
+
+  /** Apply one affordable Comm port rewire (preferred) or upgrade, returning its action cost or 0. */
+  function applyOnePortUpgrade(): number {
+    const port = lvl.port.value;
+    const next = nextCommPortTech(port.tech);
+    if (next && (W.inventory.value[next.id] ?? 0) >= chipsToUpgrade(1)) {
+      A.rewireCommPort(depth);
+      portRewired = true;
+      log(`rewired Comm port to ${next.name} (Level 1)`);
+      return PACE_SIM.upgradeMs;
+    }
+    if ((W.inventory.value[port.tech] ?? 0) >= chipsToUpgrade(port.level)) {
+      A.upgradeCommPort(depth);
+      portUpgraded = true;
+      log(`upgraded ${commPortTech(port.tech).name} to Level ${port.level + 1}`);
       return PACE_SIM.upgradeMs;
     }
     return 0;
   }
+
+  const canAffordPortUpgrade = () => {
+    const port = lvl.port.value;
+    const next = nextCommPortTech(port.tech);
+    if (next && (W.inventory.value[next.id] ?? 0) >= chipsToUpgrade(1)) return true;
+    return (W.inventory.value[port.tech] ?? 0) >= chipsToUpgrade(port.level);
+  };
 
   /** Can `walker` get next to cell `c` (around other dwarves, and around `blocked`)? */
   function canWalkBeside(walker: W.Dwarf, c: number, blocked?: number): boolean {
@@ -436,48 +554,201 @@ export async function simulate(def: MineDef, strategy: Strategy): Promise<PaceRe
   }
 
   const tickMs = CLOCK.tickMs;
+  const capMs = PACE_SIM.capSeconds * 1000;
   let busyUntil = 0;
   let busyMs = 0;
-  while (lvl.exit.value.buried && tMs < PACE_SIM.capSeconds * 1000) {
-    while (busyUntil <= tMs) {
-      const took = act();
-      if (!took) break;
-      // Freed up during the last tick: the next thing started then, not at this tick.
-      const start = busyUntil > tMs - tickMs ? busyUntil : tMs;
-      busyUntil = start + took;
-      busyMs += took;
+
+  function stepTick(runActions: boolean) {
+    if (runActions) {
+      while (busyUntil <= tMs) {
+        const took = act();
+        if (!took) break;
+        // Freed up during the last tick: the next thing started then, not at this tick.
+        const start = busyUntil > tMs - tickMs ? busyUntil : tMs;
+        busyUntil = start + took;
+        busyMs += took;
+      }
     }
     const before = here().map((d) => d.level);
     const buried = lvl.devices.value.map((s) => s.buried);
+    tickCrashes = 0;
+    tickReboots = 0;
+    tickLevelsLost = 0;
     tick(tickMs / 1000);
     tMs += tickMs;
     const after = here().map((d) => d.level);
-    if (after.length < before.length) log(`merged → ${after.length} dwarves: ${levelsText(after)}`);
+    if (tickCrashes > 0) {
+      const rebootNote = tickReboots > 0 ? ` — rebooted L1 at Entry` : '';
+      log(`crashed (${tickCrashes})${rebootNote} → ${after.length} dwarves: ${levelsText(after)}`);
+    } else if (tickLevelsLost > 0) {
+      log(`lost ${tickLevelsLost} Level(s) → ${levelsText(after)}`);
+    }
+    const nonCrashDrops = before.length - after.length - tickCrashes;
+    if (nonCrashDrops > 0) log(`merged → ${after.length} dwarves: ${levelsText(after)}`);
     lvl.devices.value.forEach((s, id) => {
       if (buried[id] && !s.buried) log(`uncovered ${getDeviceModel(def.devices[id]!.model).name}`);
     });
   }
-  const finished = !lvl.exit.value.buried;
-  if (finished) log('dug out the port');
-  // Let the next Mine's load (refused above) settle before anything else runs.
+
+  // If the previous Mine ended with a last-dwarf reboot in an earlier Mine, walk that dwarf down if needed.
+  while (lvl.exit.value.buried && tMs < capMs) stepTick(true);
+
+  const portUncovered = !lvl.exit.value.buried;
+  const uncoverSeconds = tMs / 1000;
+  const uncoverDwarves = here().map((d) => d.level).sort((a, b) => b - a);
+  if (portUncovered) log('dug out the port');
+
+  // Let any async loadLevel(depth + 1) triggered by uncovering the Comm port settle.
   await new Promise((resolve) => setTimeout(resolve, 0));
+
+  let stuck = false;
+  let finished = portUncovered;
+
+  if (portUncovered && def.exit.kind === 'port') {
+    while (canAffordPortUpgrade()) {
+      const took = applyOnePortUpgrade();
+      if (!took) break;
+      busyMs += took;
+    }
+    if (!isLast) {
+      const isStuckNow = () => {
+        const bw = commPortBandwidthOf(lvl.port.value);
+        return (
+          lvl.port.value.passed === 0 &&
+          here().every((d) => d.level > bw) &&
+          !canAffordPortUpgrade() &&
+          W.forkLevel.value > bw &&
+          lvl.blocks.value.every((b) => b.kind !== 'rock' && b.kind !== 'bug' && b.kind !== 'item')
+        );
+      };
+
+      // If zero dwarves fit, keep playing until at least one fits, cap is hit, or permanently stuck.
+      while (tMs < capMs && here().every((d) => d.level > commPortBandwidthOf(lvl.port.value))) {
+        if (isStuckNow()) {
+          stuck = true;
+          finished = false;
+          log('stuck behind Comm port: no fitting dwarves, fork() > Bandwidth, no rocks/Bugs left');
+          break;
+        }
+        stepTick(true);
+      }
+
+      if (!stuck && tMs < capMs) {
+        if (!W.levelAt(depth + 1)) await A.loadLevel(depth + 1);
+        const nextLvl = W.levelAt(depth + 1);
+        const bw = commPortBandwidthOf(lvl.port.value);
+        const cap = commPortCapacityOf(lvl.port.value);
+        let idleCrossTicks = 0;
+        while (nextLvl && lvl.port.value.passed < cap && tMs < capMs) {
+          const fitting = here().filter((d) => d.level <= bw).sort((a, b) => b.level - a.level || a.id - b.id);
+          if (!fitting.length) break;
+
+          // Clear the arrival cell in depth + 1 if a previously crossed dwarf is standing on it.
+          const arrive = W.arrivalCell(nextLvl.def);
+          const blocker = W.dwarfAt(depth + 1, arrive);
+          if (blocker && blocker.path.length === 0) {
+            const freeNeighbor = DIRS.map((dir) => neighbor(arrive, dir, nextLvl.def.width, nextLvl.def.height)).find(
+              (n): n is number => n !== null && W.isWalkable(nextLvl.blocks.value[n]) && !W.dwarfAt(depth + 1, n),
+            );
+            if (freeNeighbor !== undefined) A.walkTo(blocker.id, depth + 1, freeNeighbor);
+          }
+
+          const d = fitting[0]!;
+          if (W.underExit(def, d.pos)) {
+            const out = A.stepIntoExit(d.id);
+            if (out === 'moved') {
+              busyMs += PACE_SIM.sendMs;
+              idleCrossTicks = 0;
+              continue;
+            }
+          } else if (d.path.length === 0) {
+            A.walkTo(d.id, depth, EXIT);
+            if (dwarfById(d.id)?.path.length) {
+              busyMs += PACE_SIM.sendMs;
+              idleCrossTicks = 0;
+            } else {
+              // If another dwarf is standing under the exit, step it aside to a free neighbor.
+              const exitOccupant = here().find((o) => o.id !== d.id && W.underExit(def, o.pos) && o.path.length === 0);
+              const aside =
+                exitOccupant &&
+                neighbors(exitOccupant.pos).find((n) => W.isWalkable(lvl.blocks.value[n]) && !W.dwarfAt(depth, n) && !W.underExit(def, n));
+              if (exitOccupant && aside !== undefined) {
+                A.walkTo(exitOccupant.id, depth, aside);
+                idleCrossTicks = 0;
+              } else {
+                idleCrossTicks++;
+                if (idleCrossTicks > 10) break;
+              }
+            }
+          } else {
+            idleCrossTicks = 0;
+          }
+          stepTick(false);
+        }
+        if (lvl.port.value.passed === 0) {
+          finished = false;
+          if (isStuckNow()) stuck = true;
+        }
+      } else if (!stuck) {
+        finished = false;
+      }
+    }
+  } else if (portUncovered && def.exit.kind === 'usb' && !isLast) {
+    // Walk a dwarf under the USB port if none is already there, then sneakernet to depth + 1.
+    while (tMs < capMs && !here().some((d) => W.underExit(def, d.pos))) {
+      const d = [...here()].sort((a, b) => b.level - a.level || a.id - b.id)[0];
+      if (!d) break;
+      if (d.path.length === 0) {
+        A.walkTo(d.id, depth, EXIT);
+        if (!dwarfById(d.id)?.path.length) break;
+        busyMs += PACE_SIM.sendMs;
+      }
+      stepTick(false);
+    }
+    if (here().some((d) => W.underExit(def, d.pos))) {
+      await A.sneakernet(depth);
+      log(`sneakernet to Mine ${depth + 1}`);
+    } else {
+      finished = false;
+    }
+  }
+
   // Busy time up to the end of the run: an action still under way at the end counts only so far.
   const busyInRun = busyMs - Math.max(0, busyUntil - tMs);
+  const port = lvl.port.value;
+  const sentThrough = W.dwarves.value
+    .filter((d) => d.depth === depth + 1)
+    .map((d) => d.level)
+    .sort((a, b) => b - a);
   return {
     depth,
     strategy,
     finished,
-    seconds: tMs / 1000,
+    stuck,
+    seconds: finished ? uncoverSeconds : tMs / 1000,
     dwarves: here().map((d) => d.level).sort((a, b) => b - a),
-    bought: W.dwarvesBought.value,
-    bytesEarned: W.lifetimeBytes.value,
-    busy: tMs ? busyInRun / tMs : 0,
+    uncoverDwarves,
+    sentThrough,
+    port: {
+      kind: def.exit.kind,
+      tech: port.tech,
+      level: port.level,
+      upgraded: portUpgraded,
+      rewired: portRewired,
+    },
+    deviceUpgrades,
+    bought: W.dwarvesBought.value - startBought,
+    bytesEarned: W.lifetimeBytes.value - startBytes,
+    busy: tMs ? Math.min(1, busyInRun / tMs) : 0,
+    fights,
+    crashes,
+    levelsLost,
     events,
   };
 }
 
 function levelsText(levels: number[]): string {
-  return [...levels].sort((a, b) => b - a).map((l) => `L${l}`).join(' ');
+  return levels.length ? [...levels].sort((a, b) => b - a).map((l) => `L${l}`).join(' ') : 'none';
 }
 
 /** 3725 → "62:05". */
@@ -486,18 +757,61 @@ export function clockText(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** One Markdown table row per result. */
+function meanOf(xs: number[]): number {
+  return xs.reduce((a, b) => a + b, 0) / xs.length;
+}
+
+function countText(xs: number[]): string {
+  const m = meanOf(xs);
+  return Number.isInteger(m) ? String(m) : m.toFixed(1);
+}
+
+function portSummaryText(runs: PaceResult[]): string {
+  if (runs.length === 1) {
+    const r = runs[0]!;
+    if (r.finished) return clockText(r.seconds);
+    return r.stuck ? `stuck (${clockText(r.seconds)})` : `did not finish (${clockText(r.seconds)})`;
+  }
+  const finished = runs.filter((r) => r.finished);
+  const dnf = runs.length - finished.length;
+  if (!finished.length) {
+    const stuckCount = runs.filter((r) => r.stuck).length;
+    const label = stuckCount === runs.length ? 'stuck' : 'did not finish';
+    return `${label} (${dnf}/${runs.length} DNF)`;
+  }
+  const times = finished.map((r) => r.seconds);
+  const range = `${clockText(Math.min(...times))}–${clockText(Math.max(...times))}`;
+  const dnfPart = dnf > 0 ? `, ${dnf}/${runs.length} DNF` : '';
+  return `${clockText(meanOf(times))} (${range}${dnfPart})`;
+}
+
+function portDetailText(p: PortReport): string {
+  if (p.kind === 'usb') return 'USB port';
+  const name = commPortTech(p.tech).name;
+  const changes: string[] = [];
+  if (p.rewired) changes.push('rewired');
+  if (p.upgraded) changes.push('upgraded');
+  const suffix = changes.length ? ` (${changes.join(', ')})` : '';
+  return `${name} L${p.level}${suffix}`;
+}
+
+const TABLE_HEADER = ['Depth', 'Strategy', 'Port', 'Fights', 'Crashes', 'Levels lost', 'Bought', 'Bytes earned', 'Busy'];
+const TABLE_ALIGN = ['---:', '---', '---:', '---:', '---:', '---:', '---:', '---:', '---:'];
+const mdLine = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`;
+
+/** One Markdown table row per single-run result. */
 export function resultRows(results: PaceResult[]): string[] {
-  const line = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`;
   return [
-    line(['Depth', 'Strategy', 'Port', 'Dwarves', 'Bought', 'Bytes earned', 'Busy']),
-    line(['---:', '---', '---:', '---', '---:', '---:', '---:']),
+    mdLine(TABLE_HEADER),
+    mdLine(TABLE_ALIGN),
     ...results.map((r) =>
-      line([
+      mdLine([
         r.depth,
         r.strategy,
-        r.finished ? clockText(r.seconds) : `did not finish (${clockText(r.seconds)})`,
-        levelsText(r.dwarves),
+        portSummaryText([r]),
+        r.fights,
+        r.crashes,
+        r.levelsLost,
         r.bought,
         formatBytes(r.bytesEarned),
         `${Math.round(r.busy * 100)}%`,
@@ -506,10 +820,95 @@ export function resultRows(results: PaceResult[]): string[] {
   ];
 }
 
-/** `[from] [to] [--strategy name] [--log]`. */
-export function parseArgs(args: string[]): { from: number; to: number; strategies: Strategy[]; log: boolean } {
+/**
+ * Aggregate multi-seed chains (each `PaceResult[]` is one seed's chain for one strategy) into the
+ * compact main Markdown table, total chain time summary per strategy, and per-depth/strategy
+ * breakdown block.
+ */
+export function formatSummary(chains: PaceResult[][]): string[] {
+  if (!chains.length) return [];
+  const byStrategy = new Map<Strategy, PaceResult[][]>();
+  for (const chain of chains) {
+    const s = chain[0]?.strategy;
+    if (!s) continue;
+    const list = byStrategy.get(s) ?? [];
+    list.push(chain);
+    byStrategy.set(s, list);
+  }
+
+  const depths = [...new Set(chains.flat().map((r) => r.depth))].sort((a, b) => a - b);
+  const strategies = [...byStrategy.keys()];
+  const lines: string[] = [mdLine(TABLE_HEADER), mdLine(TABLE_ALIGN)];
+  const breakdowns: string[] = [];
+
+  for (const depth of depths) {
+    for (const strategy of strategies) {
+      const runs = (byStrategy.get(strategy) ?? []).flatMap((c) => c.filter((r) => r.depth === depth));
+      if (!runs.length) continue;
+      lines.push(
+        mdLine([
+          depth,
+          strategy,
+          portSummaryText(runs),
+          countText(runs.map((r) => r.fights)),
+          countText(runs.map((r) => r.crashes)),
+          countText(runs.map((r) => r.levelsLost)),
+          countText(runs.map((r) => r.bought)),
+          formatBytes(meanOf(runs.map((r) => r.bytesEarned))),
+          `${Math.round(meanOf(runs.map((r) => r.busy)) * 100)}%`,
+        ]),
+      );
+
+      const sample = runs[0]!;
+      const upgradeTotals = new Map<string, number>();
+      for (const r of runs) {
+        for (const [name, count] of Object.entries(r.deviceUpgrades)) {
+          upgradeTotals.set(name, (upgradeTotals.get(name) ?? 0) + count);
+        }
+      }
+      const upgradeParts = [...upgradeTotals.entries()].map(([name, total]) => {
+        const avg = total / runs.length;
+        return `${name} ×${Number.isInteger(avg) ? avg : avg.toFixed(1)}`;
+      });
+      const seedNote = runs.length > 1 ? ` (seed 0 of ${runs.length})` : '';
+      breakdowns.push(
+        `Mine ${depth} (${strategy}):`,
+        `  Uncover dwarves${seedNote}: ${levelsText(sample.uncoverDwarves)}`,
+        `  Port${seedNote}: ${portDetailText(sample.port)}`,
+        `  Sent through${seedNote}: ${levelsText(sample.sentThrough)}`,
+        `  Device upgrades: ${upgradeParts.length ? upgradeParts.join(', ') : 'none'}`,
+      );
+    }
+  }
+
+  lines.push('');
+  for (const strategy of strategies) {
+    const sChains = byStrategy.get(strategy) ?? [];
+    const expectedDepths = depths.length;
+    const completed = sChains.filter((c) => c.length === expectedDepths && c.every((r) => r.finished));
+    const totals = completed.map((c) => c.reduce((sum, r) => sum + r.seconds, 0));
+    if (!totals.length) {
+      lines.push(`Total chain time (${strategy}): did not finish (${sChains.length}/${sChains.length} DNF)`);
+    } else if (sChains.length === 1) {
+      lines.push(`Total chain time (${strategy}): ${clockText(totals[0]!)}`);
+    } else {
+      const dnf = sChains.length - completed.length;
+      const dnfPart = dnf > 0 ? `, ${dnf}/${sChains.length} DNF` : '';
+      lines.push(
+        `Total chain time (${strategy}): ${clockText(meanOf(totals))} (${clockText(Math.min(...totals))}–${clockText(Math.max(...totals))}${dnfPart})`,
+      );
+    }
+  }
+
+  if (breakdowns.length) lines.push('', ...breakdowns);
+  return lines;
+}
+
+/** `[from] [to] [--strategy name] [--seeds N] [--log]`. */
+export function parseArgs(args: string[]): { from: number; to: number; strategies: Strategy[]; seeds: number; log: boolean } {
   const nums: number[] = [];
   let strategies: Strategy[] = [...STRATEGIES];
+  let seeds = 10;
   let log = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
@@ -518,31 +917,37 @@ export function parseArgs(args: string[]): { from: number; to: number; strategie
       const s = args[++i];
       if (!STRATEGIES.includes(s as Strategy)) throw new Error(`--strategy must be one of ${STRATEGIES.join(', ')}`);
       strategies = [s as Strategy];
+    } else if (a === '--seeds') {
+      const raw = args[++i];
+      if (!raw || !/^[1-9]\d*$/.test(raw)) throw new Error('--seeds must be a positive integer');
+      seeds = Number(raw);
     } else if (/^\d+$/.test(a)) nums.push(Number(a));
-    else throw new Error(`Unknown argument ${a}. Usage: npm run pace-sim -- [from] [to] [--strategy name] [--log]`);
+    else throw new Error(`Unknown argument ${a}. Usage: npm run pace-sim -- [from] [to] [--strategy name] [--seeds N] [--log]`);
   }
   const from = nums[0] ?? 1;
-  return { from, to: nums[1] ?? from, strategies, log };
+  return { from, to: nums[1] ?? from, strategies, seeds, log };
 }
 
 async function main() {
   assertKnownOverrides();
   installConfig(loadConfig(process.env));
-  const { from, to, strategies, log } = parseArgs(process.argv.slice(2));
-  const results: PaceResult[] = [];
-  for (let depth = from; depth <= to; depth++) {
-    const def = generateMine(depth);
-    for (const strategy of strategies) {
-      const r = await simulate(def, strategy);
-      results.push(r);
-      if (log) {
-        console.log(`Mine ${depth}, ${strategy}:`);
-        for (const e of r.events) console.log(`  ${clockText(e.t).padStart(6)}  ${e.text}`);
-        console.log('');
+  const { from, to, strategies, seeds, log } = parseArgs(process.argv.slice(2));
+  const defs = Array.from({ length: to - from + 1 }, (_, i) => generateMine(from + i));
+  const allChains: PaceResult[][] = [];
+  for (const strategy of strategies) {
+    for (let k = 0; k < seeds; k++) {
+      const chain = await simulateChain(defs, strategy, k);
+      allChains.push(chain);
+      if (log && k === 0) {
+        for (const r of chain) {
+          console.log(`Mine ${r.depth}, ${strategy} (seed 0):`);
+          for (const e of r.events) console.log(`  ${clockText(e.t).padStart(6)}  ${e.text}`);
+          console.log('');
+        }
       }
     }
   }
-  for (const row of resultRows(results)) console.log(row);
+  for (const line of formatSummary(allChains)) console.log(line);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

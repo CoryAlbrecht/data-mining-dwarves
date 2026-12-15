@@ -552,6 +552,21 @@ export function setCombatRandom(rng: () => number) {
   combatRandom = rng;
 }
 
+export interface CombatEvent {
+  attacker: 'dwarf' | 'bug';
+  result: 'win' | 'hold' | 'fumble';
+  dwarfLostLevel: boolean;
+  crashed: boolean;
+  rebooted: boolean;
+}
+
+let combatObserver: ((event: CombatEvent) => void) | null = null;
+
+/** Observe each resolved fight (for telemetry / pace-sim); pass null to clear. */
+export function setCombatObserver(observer: ((event: CombatEvent) => void) | null) {
+  combatObserver = observer;
+}
+
 let nextFloater = 1;
 
 /** Float `text` over a cell of the Mine at `depth`: a Floater, for FLOATER.seconds. */
@@ -579,22 +594,22 @@ function defeatBug(lvl: LevelState, cell: number, level: number): { chips: numbe
  * is freed and it is no longer selected. If it was the last dwarf anywhere, a free L1 dwarf boots
  * up at the Entry of the LAN's first Mine. Returns what to add to the status message.
  */
-function loseLevel(id: number): string {
+function loseLevel(id: number): { message: string; crashed: boolean; rebooted: boolean } {
   const d = getDwarf(id)!;
   if (d.level > 1) {
     updateDwarf(id, { level: d.level - 1 });
-    return '';
+    return { message: '', crashed: false, rebooted: false };
   }
   dwarves.value = dwarves.value.filter((x) => x.id !== id);
   if (selectedDwarf.value === id) selectedDwarf.value = null;
   const above = levelAt(d.depth - 1);
   if (above) above.port.value = { ...above.port.value, passed: Math.max(0, above.port.value.passed - 1) };
   const first = levels.value[0];
-  if (dwarves.value.length > 0 || !first) return ' It crashed! (Core dumped.)';
+  if (dwarves.value.length > 0 || !first) return { message: ' It crashed! (Core dumped.)', crashed: true, rebooted: false };
   const pos = nearestFree(first, arrivalCell(first.def)) ?? arrivalCell(first.def);
   dwarves.value = [{ id: d.id + 1, level: 1, depth: first.def.depth, pos, target: null, ...STOP }];
   selectedDwarf.value = d.id + 1;
-  return ` It crashed! A fresh L1 dwarf reboots at Mine ${first.def.depth}'s Entry.`;
+  return { message: ` It crashed! A fresh L1 dwarf reboots at Mine ${first.def.depth}'s Entry.`, crashed: true, rebooted: true };
 }
 
 /**
@@ -615,6 +630,7 @@ function fight(lvl: LevelState, id: number, cell: number, attacker: 'dwarf' | 'b
   if (result === 'hold') {
     float(depth, byDwarf ? cell : d.pos, 'Hold');
     say(byDwarf ? `The ${name} holds off ${yours}.` : `${capital(yours)} holds off the ${name}.`);
+    combatObserver?.({ attacker, result, dwarfLostLevel: false, crashed: false, rebooted: false });
     return;
   }
   if (result === 'fumble') float(depth, byDwarf ? d.pos : cell, 'Fumble! −1 Lv');
@@ -623,18 +639,22 @@ function fight(lvl: LevelState, id: number, cell: number, attacker: 'dwarf' | 'b
     if (result === 'fumble' && bug.level > 1) {
       setBlock(lvl, cell, { ...bug, level: bug.level - 1 });
       say(`The ${name} trips over its own stack trace: down to L${bug.level - 1}.`);
+      combatObserver?.({ attacker, result, dwarfLostLevel: false, crashed: false, rebooted: false });
       return;
     }
     const { chips, chip } = defeatBug(lvl, cell, bug.level);
     float(depth, cell, `+${chips} chips`);
     const paid = `+${chips} × ${chipName(chip)}`;
     say(result === 'win' ? `${capital(yours)} squashed the ${name}! ${paid}.` : `The ${name} segfaults on its own attack! ${paid}.`);
+    combatObserver?.({ attacker, result, dwarfLostLevel: false, crashed: false, rebooted: false });
     return;
   }
   // The dwarf loses: beaten by the Bug, or fumbling its own attack.
   if (result === 'win') float(depth, d.pos, '−1 Lv');
   const lead = result === 'win' ? `The ${name} bites ${yours}: −1 Lv.` : `${capital(yours)} fumbles against the ${name}: −1 Lv.`;
-  say(lead + loseLevel(id));
+  const loss = loseLevel(id);
+  say(lead + loss.message);
+  combatObserver?.({ attacker, result, dwarfLostLevel: true, crashed: loss.crashed, rebooted: loss.rebooted });
 }
 
 function capital(s: string): string {
