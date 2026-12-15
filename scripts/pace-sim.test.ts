@@ -263,6 +263,48 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
     expect(r.chipsGained['1200 bps Serial Port chip']).toBeGreaterThanOrEqual(1);
   });
 
+  it('attacks a reachable revealed Bug immediately even when off the port-rush path', async () => {
+    vi.stubEnv('DMD_PACE_SIM__CAP_SECONDS', '5');
+    vi.resetModules();
+    const capped = await import('./pace-sim.ts');
+    const m1 = fixture();
+    // Cell 29 is bottom-right (reachable via 27 -> 28), off the port-rush path (27 -> 26 -> 20 -> 14 -> 8 -> 2).
+    m1.blocks[29] = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'cpu:4004-cpu' };
+
+    const r = await capped.simulate(m1, 'port-rush', 0);
+    expect(r.fights).toBeGreaterThan(0);
+    expect(r.chipsGained['4004 CPU chip']).toBeGreaterThanOrEqual(2);
+  });
+
+  it('installs cron job chips on the highest-output uncovered non-automated Device and records chipsUsed', async () => {
+    const m1 = fixture();
+    // Uncover the 4004 CPU at (4, 1) so it is eligible for automation, and drop a cron job chip on cell 14.
+    m1.devices[1] = { id: 1, model: 'cpu:4004-cpu', x: 4, y: 1, w: 2, h: 1, buried: false, level: 1, size: 0 };
+    m1.blocks[14] = { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'chip', chip: 'cron', count: 1 } };
+
+    const r = await sim.simulate(m1, 'port-rush', 0);
+    expect(r.chipsGained['cron job']).toBe(1);
+    expect(r.chipsUsed['cron job']).toBe(1);
+    expect(r.events.some((e) => e.text.includes('automated 4004 CPU'))).toBe(true);
+  });
+
+  it('records Comm port rewire and upgrade chip costs in chipsUsed', async () => {
+    const m1 = fixture();
+    // Port-rush path is 27 -> 26 -> 20 -> 14 -> 8 -> 2 -> EXIT; Mine 1 starts at 1200 bps, so 2400 bps rewires it.
+    m1.blocks[14] = { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'chip', chip: 'comm:serial-2400', count: 2 } };
+
+    const r = await sim.simulate(m1, 'port-rush', 0);
+    expect(r.port.rewired).toBe(true);
+    expect(r.chipsUsed['2400 bps Serial Port chip']).toBe(2);
+
+    // Also verify upgrade-only case: 2 × 1200 bps chips upgrade L1 -> L2.
+    const m2 = fixture();
+    m2.blocks[14] = { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'chip', chip: 'comm:serial-1200', count: 2 } };
+    const r2 = await sim.simulate(m2, 'port-rush', 0);
+    expect(r2.port.upgraded).toBe(true);
+    expect(r2.chipsUsed['1200 bps Serial Port chip']).toBe(2);
+  });
+
   it('sorts main table and per-Mine breakdown by strategy then depth, and reports seed and averaged chipsGained', () => {
     const base = (overrides: Partial<PaceResult>): PaceResult => ({
       depth: 1,

@@ -51,6 +51,7 @@ import {
   commPortCapacityFor,
   commPortCapacityOf,
   commPortTech,
+  CRON_CHIP,
   deviceRate,
   dwarfPrice,
   ECONOMY,
@@ -243,7 +244,12 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
     const b = lvl.blocks.value[c];
     return b?.kind === 'device' ? b.device : null;
   };
-  const stillMinable = (target: number) => (target === EXIT ? lvl.exit.value.buried : W.isMinable(lvl, target));
+  const isRevealedBug = (c: number) => {
+    const b = lvl.blocks.value[c];
+    return b?.kind === 'bug' && b.revealed;
+  };
+  const stillMinable = (target: number) =>
+    target === EXIT ? lvl.exit.value.buried : W.isMinable(lvl, target) || isRevealedBug(target);
   /** Are `a` and `b` the same thing to mine (any two cells of one Device count)? */
   const sameTarget = (a: number | null, b: number) =>
     a === b || (a !== null && a !== EXIT && b !== EXIT && deviceAt(b) !== null && deviceAt(a) === deviceAt(b));
@@ -386,11 +392,24 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
         return o.id !== d.id && a !== undefined && a !== EXIT && deviceAt(a) === null && working(o) ? [a] : [];
       }),
     );
+    const bugs: { target: number; d: number }[] = [];
+    for (let c = 0; c < cells; c++) {
+      if (!isRevealedBug(c) || claimed.has(c)) continue;
+      const ds = neighbors(c).flatMap((n) => (dist.has(n) ? [dist.get(n)!] : []));
+      if (ds.length) bugs.push({ target: c, d: Math.min(...ds) });
+    }
+    const bugTargets = bugs.sort((a, b) => a.d - b.d || a.target - b.target).map((b) => b.target);
     const portRush = () => towardTargets(dist, claimed, new Set([EXIT])) ?? nearestTargets(dist, claimed);
-    if (strategy === 'nearest') return nearestTargets(dist, claimed);
-    if (strategy === 'port-rush') return portRush();
-    const buried = new Set(Array.from({ length: cells }, (_, c) => c).filter((c) => deviceAt(c) !== null && W.isMinable(lvl, c)));
-    return (buried.size && towardTargets(dist, claimed, buried)) || portRush();
+    let rest: number[];
+    if (strategy === 'nearest') {
+      rest = nearestTargets(dist, claimed);
+    } else if (strategy === 'port-rush') {
+      rest = portRush();
+    } else {
+      const buried = new Set(Array.from({ length: cells }, (_, c) => c).filter((c) => deviceAt(c) !== null && W.isMinable(lvl, c)));
+      rest = (buried.size && towardTargets(dist, claimed, buried)) || portRush();
+    }
+    return [...bugTargets, ...rest];
   }
 
   /** Is `target` one that dwarf `id` was moved off to make room, and must leave alone for now? */
@@ -407,10 +426,11 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
         assignment.set(d.id, target); // already on it: nothing to do
         return 0;
       }
+      const fightsBefore = fights;
       A.walkTo(d.id, depth, target);
-      const after = dwarfById(d.id)!;
-      if (after.path.length > 0 || sameTarget(after.target, target)) {
-        assignment.set(d.id, target);
+      const after = dwarfById(d.id);
+      if ((after && (after.path.length > 0 || sameTarget(after.target, target))) || fights > fightsBefore) {
+        if (after && (after.path.length > 0 || sameTarget(after.target, target))) assignment.set(d.id, target);
         return PACE_SIM.sendMs;
       }
     }
@@ -537,6 +557,27 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
       log(`upgraded ${name} to Level ${level + 1}`);
       return PACE_SIM.upgradeMs;
     }
+    // 6b. Install cron job chips on the highest-output uncovered, non-automated Device across this LAN's Mines.
+    if ((W.inventory.value[CRON_CHIP] ?? 0) >= 1) {
+      let best: { depth: number; id: number; name: string; rate: number } | null = null;
+      for (const l of W.levels.value) {
+        for (const [id, dd] of l.def.devices.entries()) {
+          const model = getDeviceModel(dd.model);
+          if (model.fillRate === 0 || l.devices.value[id]?.buried || l.automated.value.includes(id)) continue;
+          const rate = deviceRate(model, W.deviceLevel(l, id));
+          if (!best || rate > best.rate || (rate === best.rate && (l.def.depth < best.depth || (l.def.depth === best.depth && id < best.id)))) {
+            best = { depth: l.def.depth, id, name: model.name, rate };
+          }
+        }
+      }
+      if (best) {
+        A.automate(best.depth, best.id);
+        const cName = chipName(CRON_CHIP);
+        chipsUsed[cName] = (chipsUsed[cName] ?? 0) + 1;
+        log(`automated ${best.name} (Mine ${best.depth})`);
+        return PACE_SIM.upgradeMs;
+      }
+    }
     // 7. Once the Comm port is uncovered, apply affordable rewire (preferred) or upgrade.
     if (!lvl.exit.value.buried && def.exit.kind === 'port') {
       const took = applyOnePortUpgrade();
@@ -549,15 +590,21 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
   function applyOnePortUpgrade(): number {
     const port = lvl.port.value;
     const next = nextCommPortTech(port.tech);
-    if (next && (W.inventory.value[next.id] ?? 0) >= chipsToUpgrade(1)) {
+    const rewireCost = chipsToUpgrade(1);
+    if (next && (W.inventory.value[next.id] ?? 0) >= rewireCost) {
       A.rewireCommPort(depth);
       portRewired = true;
+      const cName = chipName(next.id);
+      chipsUsed[cName] = (chipsUsed[cName] ?? 0) + rewireCost;
       log(`rewired Comm port to ${next.name} (Level 1)`);
       return PACE_SIM.upgradeMs;
     }
-    if ((W.inventory.value[port.tech] ?? 0) >= chipsToUpgrade(port.level)) {
+    const upgradeCost = chipsToUpgrade(port.level);
+    if ((W.inventory.value[port.tech] ?? 0) >= upgradeCost) {
       A.upgradeCommPort(depth);
       portUpgraded = true;
+      const cName = chipName(port.tech);
+      chipsUsed[cName] = (chipsUsed[cName] ?? 0) + upgradeCost;
       log(`upgraded ${commPortTech(port.tech).name} to Level ${port.level + 1}`);
       return PACE_SIM.upgradeMs;
     }
