@@ -317,8 +317,8 @@ and `rockLevelCounts` in [`layout.ts`](../packages/shared/src/layout.ts).
 
 ```
 start(0)    = 3
-start(c+1)  = start(c) + (lanLength(c) − 1) · 0.25 · 0.25
-rockMedian  = start(c) + index · 0.25
+start(c+1)  = start(c) + (lanLength(c) − 1) · 1 · 0.25
+rockMedian  = start(c) + index · 1
 ```
 
 The handover adds up: each LAN's start = the previous start + a quarter of the previous
@@ -339,8 +339,8 @@ and per-Mine rise. Both are offsets above the Rock curve's, so they follow any o
 the handover is shared.
 
 ```
-eFirst          = firstMedian + encryptedMedianAbove  = 3 + 1      = 4
-ePer            = perMine + encryptedPerMineAbove     = 0.25 + 0.1 = 0.35
+eFirst          = firstMedian + encryptedMedianAbove  = 3 + 2.5    = 5.5
+ePer            = perMine + encryptedPerMineAbove     = 1 + 0.1    = 1.1
 start(0)        = eFirst
 start(c+1)      = start(c) + (lanLength(c) − 1) · ePer · 0.25
 encryptedMedian = start(c) + index · ePer
@@ -374,7 +374,7 @@ w(L)  = (1 − share) · BELL centred on low  +  share · BELL centred on low+1
 - For `n` rocks, each Level gets `floor(w(L) · n)` rocks, and the leftover rocks go to the
   Levels with the largest remainders, so the counts add up to exactly `n`.
 - The encrypted bit-rocks take their own Levels first, from the Encrypted curve: the same
-  `rockLevelCounts` over `LOOT.encrypted.perMine = 8` rocks at `encryptedMedian(depth)`
+  `rockLevelCounts` over `LOOT.encrypted.perMine = 16` rocks at `encryptedMedian(depth)`
   ([§6](#encrypted-bit-rocks)). The Rock curve then shares Levels among whatever cells are left
   after holes, Devices and the encrypted bit-rocks (Bugs hide in rocks, so they take none), so
   its counts hold exactly for the ordinary rocks.
@@ -667,7 +667,7 @@ fork(), duplex, cron  = always 1 in an ordinary bit-rock
 ### Encrypted bit-rocks
 
 ```
-LOOT.encrypted.perMine         = 8 in every Mine (max (MINE_HEIGHT − clearBottom) · maxPerRow = 40)
+LOOT.encrypted.perMine         = 16 in every Mine (max (MINE_HEIGHT − clearBottom) · maxPerRow = 40)
 LOOT.encrypted.maxPerRow       = 4 max encrypted bit-rocks per row
 LOOT.encrypted.clearBottom     = 2 bottom rows kept clear of encrypted bit-rocks
 LOOT.encrypted.chipsAboveLevel = 3 chips added to the rock's Level
@@ -687,7 +687,7 @@ Levels, cells and chip picks all come from the encrypted stream, `mulberry32(enc
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chips | 4 | 6 | 8 | 10 | 13 | 18 | 23 |
 
-The Encrypted curve sits a Level above the Rock curve and climbs faster, so the top encrypted
+The Encrypted curve starts 2.5 Levels above the Rock curve and climbs faster, so the top encrypted
 bit-rocks can be harder than the port. An encrypted bit-rock holds its chips and its bytes
 together: breaking it leaves one item, and stepping onto it picks up both.
 
