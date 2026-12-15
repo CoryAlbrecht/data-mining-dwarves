@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Block, MineDef } from '@dmd/shared';
+import type { PaceResult } from './pace-sim.ts';
 
 /**
  * A small hand-built 6×5 Mine (row-major cell numbers):
@@ -244,5 +245,85 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
     expect(text).toContain('Port (seed 0 of 2):');
     expect(text).toContain('Sent through (seed 0 of 2):');
     expect(text).toContain('Device upgrades:');
+  });
+
+  it('records def.seed and chipsGained from both Item pickups and Bug defeats', async () => {
+    const m1 = fixture();
+    m1.seed = 5;
+    // Cell 14 (on port-rush path 27->26->20->14->8->2) has 1200-bps chips;
+    // stepping onto 14 attacks the stunned L1 Bug at cell 13 (4004 CPU chips).
+    m1.blocks[13] = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'cpu:4004-cpu' };
+    m1.blocks[14] = { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'chip', chip: 'comm:serial-1200', count: 1 } };
+
+    const r = await sim.simulate(m1, 'port-rush', 0);
+    expect(r.seed).toBe(5);
+    expect(r.chipsGained['4004 CPU chip']).toBeGreaterThanOrEqual(2);
+    expect(r.chipsGained['1200 bps Serial Port chip']).toBeGreaterThanOrEqual(1);
+  });
+
+  it('sorts main table and per-Mine breakdown by strategy then depth, and reports seed and averaged chipsGained', () => {
+    const base = (overrides: Partial<PaceResult>): PaceResult => ({
+      depth: 1,
+      seed: 101,
+      strategy: 'nearest',
+      finished: true,
+      stuck: false,
+      seconds: 60,
+      dwarves: [2],
+      uncoverDwarves: [2],
+      sentThrough: [2],
+      port: { kind: 'port', tech: 'comm:serial-300', level: 1, upgraded: false, rewired: false },
+      deviceUpgrades: {},
+      chipsGained: {},
+      bought: 1,
+      bytesEarned: 100,
+      busy: 0.1,
+      fights: 0,
+      crashes: 0,
+      levelsLost: 0,
+      events: [],
+      ...overrides,
+    });
+
+    const chains: PaceResult[][] = [
+      // Pass port-rush before nearest to verify canonical STRATEGIES order.
+      [
+        base({ depth: 1, seed: 101, strategy: 'port-rush', chipsGained: { 'fork() chip': 2, '4004 CPU chip': 1 } }),
+        base({ depth: 2, seed: 202, strategy: 'port-rush', chipsGained: { 'fork() chip': 4 } }),
+      ],
+      [
+        base({ depth: 1, seed: 101, strategy: 'port-rush', chipsGained: { 'fork() chip': 1 } }),
+        base({ depth: 2, seed: 202, strategy: 'port-rush', chipsGained: {} }),
+      ],
+      [
+        base({ depth: 1, seed: 101, strategy: 'nearest', chipsGained: {} }),
+        base({ depth: 2, seed: 202, strategy: 'nearest', chipsGained: { '1200 bps Serial Port chip': 3 } }),
+      ],
+    ];
+
+    const lines = sim.formatSummary(chains);
+    const tableRows = lines.filter((l) => l.startsWith('| ') && !l.startsWith('| Depth') && !l.startsWith('| ---:'));
+    expect(tableRows.map((l) => l.split('|').slice(1, 3).map((s) => s.trim()))).toEqual([
+      ['1', 'nearest'],
+      ['2', 'nearest'],
+      ['1', 'port-rush'],
+      ['2', 'port-rush'],
+    ]);
+
+    const breakdownHeaders = lines.filter((l) => l.startsWith('Mine '));
+    expect(breakdownHeaders).toEqual([
+      'Mine 1 (nearest, seed 101):',
+      'Mine 2 (nearest, seed 202):',
+      'Mine 1 (port-rush, seed 101):',
+      'Mine 2 (port-rush, seed 202):',
+    ]);
+
+    const chipLines = lines.filter((l) => l.startsWith('  Chips gained:'));
+    expect(chipLines).toEqual([
+      '  Chips gained: none',
+      '  Chips gained: 1200 bps Serial Port chip ×3',
+      '  Chips gained: fork() chip ×1.5, 4004 CPU chip ×0.5',
+      '  Chips gained: fork() chip ×2',
+    ]);
   });
 });
