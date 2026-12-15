@@ -325,5 +325,9 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
       '  Chips gained: fork() chip ×1.5, 4004 CPU chip ×0.5',
       '  Chips gained: fork() chip ×2',
     ]);
+
+    // Blank line between each Mine's breakdown block.
+    const secondMineIdx = lines.indexOf('Mine 2 (nearest, seed 202):');
+    expect(lines[secondMineIdx - 1]).toBe('');
   });
 });

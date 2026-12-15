@@ -889,6 +889,7 @@ export function formatSummary(chains: PaceResult[][]): string[] {
 
       const sample = runs[0]!;
       const seedNote = runs.length > 1 ? ` (seed 0 of ${runs.length})` : '';
+      if (breakdowns.length) breakdowns.push('');
       breakdowns.push(
         `Mine ${depth} (${strategy}, seed ${sample.seed}):`,
         `  Uncover dwarves${seedNote}: ${levelsText(sample.uncoverDwarves)}`,
