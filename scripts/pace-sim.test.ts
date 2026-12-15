@@ -204,6 +204,33 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
     expect(results).toHaveLength(1);
   });
 
+  it('moves blocking non-fitting dwarves out of a 1-wide corridor so a fitting dwarf can cross', async () => {
+    // 4×3 Mine: col 3 (cells 3, 7, 11) is a 1-wide corridor; cells 9 and 10 at the bottom are open.
+    // d1 digs cell 7 (50 B -> buys d2), merges with d2 to L2 (exceeds comm:serial-300 L1),
+    // digs cell 3 (50 B -> buys d3 L1 at entry 11) and uncovers the port while L2 sits in the corridor.
+    // L2 must step out of the corridor (to 10/9) so d3 (L1) can reach EXIT and cross into Mine 2.
+    const m1: MineDef = {
+      ...fixture(),
+      width: 4,
+      height: 3,
+      entry: 3,
+      blocks: [
+        fork('collect'), fork('upgrade'), rock(), { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'bytes', amount: 80 } },
+        fork('label', 0), fork('label', 1), empty(), { kind: 'rock', level: 1, size: 60, remaining: 60, loot: { kind: 'bytes', amount: 50 } },
+        empty(), empty(), empty(), empty(),
+      ],
+      devices: [{ id: 0, model: 'fork', x: 0, y: 0, w: 2, h: 2, buried: false, level: 0, size: 0 }],
+      exit: { kind: 'port', x: 3, width: 1, level: 1, size: 60, tech: 'comm:serial-300' },
+    };
+    const m2 = mine2Fixture();
+
+    const results = await sim.simulateChain([m1, m2], 'port-rush', 0);
+    expect(results).toHaveLength(2);
+    expect(results[0]!.finished).toBe(true);
+    expect(results[0]!.stuck).toBe(false);
+    expect(results[0]!.sentThrough).toEqual([1]);
+  });
+
   it('crosses a USB port with sneakernet when depth < to and stops when depth === to', async () => {
     const m1: MineDef = {
       ...fixture(),
