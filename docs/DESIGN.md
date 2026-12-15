@@ -92,14 +92,14 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   random spread.
 - **fork() chips:** every Mine hides 2 to 4 of them in ordinary bit-rocks, one each in rocks
   picked at random. Encrypted bit-rocks and Bugs can hold fork() chips too, sometimes several
-  at once, so a Mine holds about 22 of them on average.
+  at once, so a Mine holds about 91 of them on average.
 - **Chip stacks:** a model chip comes as a stack that grows with the rock's Level, sometimes with
   one extra. In an ordinary bit-rock, fork(), duplex and cron chips come one at a time. With the
-  encrypted bit-rocks and Bugs below, the first two LANs hold about 19 chips per
+  encrypted bit-rocks and Bugs below, the first two LANs hold about 41 chips per
   producing Device per Mine.
-- **Encrypted bit-rocks** (the treasure chests): **8 in every Mine** by default (tunable up to 40),
+- **Encrypted bit-rocks** (the treasure chests): **16 in every Mine** by default (tunable up to 40),
   with Levels from the **Encrypted curve**: the Rock curve's bell around its own median, which
-  starts a Level above the Rock curve's and climbs a little faster (0.35 a Mine). They are
+  starts 2.5 Levels above the Rock curve's and climbs a little faster (1.1 a Mine). They are
   distributed top-down across the top 10 rows (keeping the bottom 2 rows clear), up to 4 per row,
   the hardest in the topmost rows, each in a random column of its row, and never swap. A row with
   no room or at the per-row cap spills down to the next eligible row. Each
@@ -118,7 +118,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   second-hardest.
 - **Size:** a buried Device's Size is `multiRock` of its Footprint's rock Sizes at its Level, and
   the port's is `multiRock` of its width's rock Sizes at its Level (FORMULAS.md §4).
-- **Bugs:** 6 in every Mine, each hiding in an ordinary bit-rock picked at random: never an
+- **Bugs:** up to 6 in every Mine, each hiding in an ordinary bit-rock picked at random: never an
   encrypted bit-rock, a Device or the port, and never in the bottom 3 rows. A hidden Bug is
   invisible: its rock looks and digs like any other. When the rock breaks, the Bug appears in
   that cell, **stunned**. Each is one of 18 species on the roster, two at each Level 1 to 9

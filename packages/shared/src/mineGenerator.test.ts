@@ -72,6 +72,7 @@ const FINGERPRINTS: Record<number, string> = {
   20: 'dec1c7c1d6577cef48936be9e70721e492377831c750109698738c6421487fa6',
   21: '6774de6bbf62013605ede2fcba551bf5b4508a9f4078741633ff43be2a7af2e1',
   22: '39d414f297f32dc54025951454560739aefd86d9998e8df80f08d07899465ac5',
+  23: 'eecedfc42293f1566c8ff5a33fa48f25ab24a6b5997bb6447e92267a75bf514e',
 };
 
 /**
@@ -111,16 +112,16 @@ describe('generateMine', () => {
     expect(JSON.stringify(generateMine(7))).toBe(JSON.stringify(generateMine(7)));
   });
 
-  it('spreads depth 1 over rock Levels 1–6, with the port and buried Devices at the top', () => {
+  it('spreads depth 1 over rock Levels 1–5, with the port and buried Devices at the top', () => {
     const mine = MINES[0]!;
     const counts = new Map<number, number>();
     for (const b of mine.blocks) if (b.kind === 'rock' && !b.encrypted) counts.set(b.level, (counts.get(b.level) ?? 0) + 1);
-    // The Rock curve over the 41 ordinary rocks left after holes, Devices and the 8 encrypted bit-rocks.
-    expect(Object.fromEntries([...counts].sort(([a], [b]) => a - b))).toEqual({ 1: 4, 2: 10, 3: 13, 4: 9, 5: 4, 6: 1 });
-    expect(mine.exit.level).toBe(6);
+    // The Rock curve over the 33 ordinary rocks left after holes, Devices and the 16 encrypted bit-rocks.
+    expect(Object.fromEntries([...counts].sort(([a], [b]) => a - b))).toEqual({ 1: 4, 2: 8, 3: 10, 4: 8, 5: 3 });
+    expect(mine.exit.level).toBe(5);
     const buried = mine.devices.filter((d) => d.buried);
     expect(buried.length).toBeGreaterThan(0);
-    for (const d of buried) expect(d.level).toBe(5);
+    for (const d of buried) expect(d.level).toBe(4);
   });
 
   it("reserves fork()'s spot beside the Entry: the Entry is the bottom-Wall column next to fork()", () => {
@@ -255,9 +256,9 @@ describe('generateMine under encrypted bit-rock overrides', () => {
     for (const c of counts.values()) expect(c).toBeLessThanOrEqual(2);
   });
 
-  it("follows the Rock curve's first median: FIRST_MEDIAN 4.5 makes the encrypted first median 5.5", async () => {
+  it("follows the Rock curve's first median: FIRST_MEDIAN 4.5 makes the encrypted first median 7", async () => {
     const mine = await mineWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1);
-    expect(tally(encryptedLevels(mine))).toEqual(rockLevelCounts(LOOT.encrypted.perMine, 5.5));
+    expect(tally(encryptedLevels(mine))).toEqual(rockLevelCounts(LOOT.encrypted.perMine, 7));
   });
 
   it('exposes maxPerRow (4) and clearBottom (2) on LOOT.encrypted and honours env overrides', async () => {
@@ -444,11 +445,14 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it("Bugs: 6 in every Mine, each hiding in an ordinary bit-rock, never in the bottom 3 rows; a Bug's Level is its rock's Level, capped at 9", () => {
+  it("Bugs: up to 6 in every Mine, each hiding in an ordinary bit-rock, never in the bottom 3 rows; a Bug's Level is its rock's Level, capped at 9", () => {
     for (const mine of MINES) {
       expect(mine.blocks.some((b) => b.kind === 'bug')).toBe(false);
       const hidden = rocksOf(mine).filter(({ rock }) => rock.bug);
-      expect(hidden).toHaveLength(BUG_SPAWN.perMine);
+      const eligible = rocksOf(mine).filter(
+        ({ rock, cell }) => !rock.encrypted && Math.floor(cell / mine.width) < mine.height - BUG_SPAWN.clearBottom,
+      ).length;
+      expect(hidden).toHaveLength(Math.min(BUG_SPAWN.perMine, eligible));
       for (const { rock, cell } of hidden) {
         expect(rock.encrypted).toBeFalsy();
         expect(Math.floor(cell / mine.width)).toBeLessThan(mine.height - BUG_SPAWN.clearBottom);
@@ -549,21 +553,21 @@ describe('Mine limits (DESIGN.md)', () => {
  * comment gives the value measured over depths 1–200. Retuning a default on purpose moves the band.
  */
 describe('Mine feel targets (DESIGN.md)', () => {
-  it('fork() chips: a Mine holds about 22 of them on average', () => {
+  it('fork() chips: a Mine holds about 91 of them on average', () => {
     const avg = mean(MINES.map((m) => countChips(m, (chip) => chip === FORGE_ID).all));
-    // Measured 21.61, counting ordinary and encrypted bit-rocks and Bugs.
-    expect(avg).toBeGreaterThan(18);
-    expect(avg).toBeLessThan(25);
+    // Measured 90.62, counting ordinary and encrypted bit-rocks and Bugs.
+    expect(avg).toBeGreaterThan(80);
+    expect(avg).toBeLessThan(100);
   });
 
-  it('With the encrypted bit-rocks and Bugs below, the first two LANs hold about 19 chips per producing Device per Mine', () => {
+  it('With the encrypted bit-rocks and Bugs below, the first two LANs hold about 41 chips per producing Device per Mine', () => {
     const perDevice = MINES.filter((m) => m.lan < 2).map((m) => {
       const producing = producingModels(m);
       return countChips(m, (chip) => producing.has(chip)).all / producing.size;
     });
-    // Measured 19.05 over depths 1–12.
-    expect(mean(perDevice)).toBeGreaterThan(16);
-    expect(mean(perDevice)).toBeLessThan(22);
+    // Measured 40.76 over depths 1–12.
+    expect(mean(perDevice)).toBeGreaterThan(34);
+    expect(mean(perDevice)).toBeLessThan(48);
   });
 
   it('Loot odds for ordinary bit-rocks follow LOOT.share', () => {

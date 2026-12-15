@@ -105,20 +105,20 @@ describe('tierFor: a Theme picks the tiers its Mines draw from', () => {
 });
 
 describe('Rock curve', () => {
-  it('raises the Rock curve median a quarter Level every Mine', () => {
-    expect([1, 2, 3, 4].map(rockMedian)).toEqual([3, 3.25, 3.5, 3.75]);
+  it('raises the Rock curve median 1 Level every Mine', () => {
+    expect([1, 2, 3, 4].map(rockMedian)).toEqual([3, 4, 5, 6]);
   });
 
   it('starts each new LAN a quarter of the way up the last one', () => {
-    // LAN 1 runs 3 → 3.75, so LAN 2 starts at 3.1875 and runs 8 Mines to 4.9375.
-    expect(rockMedian(5)).toBeCloseTo(3.1875);
-    expect(rockMedian(12)).toBeCloseTo(4.9375);
-    // LAN 3: 3.1875 + (4.9375 − 3.1875) / 4 = 3.625, then 16 Mines to 7.375.
-    expect(rockMedian(13)).toBeCloseTo(3.625);
-    expect(rockMedian(28)).toBeCloseTo(7.375);
-    // LAN 4: 3.625 + (7.375 − 3.625) / 4 = 4.5625, then 32 Mines to 12.3125.
-    expect(rockMedian(29)).toBeCloseTo(4.5625);
-    expect(rockMedian(60)).toBeCloseTo(12.3125);
+    // LAN 1 runs 3 → 6, so LAN 2 starts at 3.75 and runs 8 Mines to 10.75.
+    expect(rockMedian(5)).toBeCloseTo(3.75);
+    expect(rockMedian(12)).toBeCloseTo(10.75);
+    // LAN 3: 3.75 + (10.75 − 3.75) / 4 = 5.5, then 16 Mines to 20.5.
+    expect(rockMedian(13)).toBeCloseTo(5.5);
+    expect(rockMedian(28)).toBeCloseTo(20.5);
+    // LAN 4: 5.5 + (20.5 − 5.5) / 4 = 9.25, then 32 Mines to 40.25.
+    expect(rockMedian(29)).toBeCloseTo(9.25);
+    expect(rockMedian(60)).toBeCloseTo(40.25);
   });
 });
 
@@ -161,14 +161,14 @@ describe('layout rules', () => {
 });
 
 describe('Encrypted curve median', () => {
-  it('starts a Level above the Rock curve and climbs 0.35 a Mine', () => {
-    expect(encryptedMedian(1)).toBeCloseTo(4);
-    expect(encryptedMedian(4)).toBeCloseTo(5.05);
+  it('starts 2.5 Levels above the Rock curve and climbs 1.1 a Mine', () => {
+    expect(encryptedMedian(1)).toBeCloseTo(5.5);
+    expect(encryptedMedian(4)).toBeCloseTo(8.8);
   });
 
   it('starts each new LAN a quarter of the way up the last one, like the Rock curve', () => {
-    // LAN 1 runs 4 → 5.05, so LAN 2 starts at 4 + 3 · 0.35 · 0.25.
-    expect(encryptedMedian(5)).toBeCloseTo(4.2625);
+    // LAN 1 runs 5.5 → 8.8, so LAN 2 starts at 5.5 + 3 · 1.1 · 0.25 = 6.325.
+    expect(encryptedMedian(5)).toBeCloseTo(6.325);
   });
 
   describe('with overrides', () => {
@@ -186,21 +186,21 @@ describe('Encrypted curve median', () => {
       return { rock: fresh.rockMedian(depth), encrypted: fresh.encryptedMedian(depth) };
     }
 
-    it('follows the Rock curve\'s first median: FIRST_MEDIAN=4.5 starts the Encrypted curve at 5.5', async () => {
-      expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1)).encrypted).toBeCloseTo(5.5);
-      // LAN 2 starts 1.5 higher too: 4.2625 + 1.5.
-      expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 5)).encrypted).toBeCloseTo(5.7625);
+    it('follows the Rock curve\'s first median: FIRST_MEDIAN=4.5 starts the Encrypted curve at 7.0', async () => {
+      expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 1)).encrypted).toBeCloseTo(7.0);
+      // LAN 2 starts 1.5 higher too: 6.325 + 1.5.
+      expect((await mediansWith({ DMD_ROCK_CURVE__FIRST_MEDIAN: '4.5' }, 5)).encrypted).toBeCloseTo(7.825);
     });
 
     it('follows the Rock curve\'s per-Mine rise: PER_MINE=0.5 climbs 0.6 a Mine', async () => {
-      expect((await mediansWith({ DMD_ROCK_CURVE__PER_MINE: '0.5' }, 4)).encrypted).toBeCloseTo(5.8);
+      expect((await mediansWith({ DMD_ROCK_CURVE__PER_MINE: '0.5' }, 4)).encrypted).toBeCloseTo(7.3);
     });
 
     it('moves only the Encrypted curve when an …ABOVE key is set', async () => {
       const higher = await mediansWith({ DMD_ROCK_CURVE__ENCRYPTED_MEDIAN_ABOVE: '2' }, 4);
-      expect(higher).toEqual({ rock: expect.closeTo(3.75), encrypted: expect.closeTo(6.05) });
+      expect(higher).toEqual({ rock: expect.closeTo(6), encrypted: expect.closeTo(8.3) });
       const faster = await mediansWith({ DMD_ROCK_CURVE__ENCRYPTED_PER_MINE_ABOVE: '0.25' }, 4);
-      expect(faster).toEqual({ rock: expect.closeTo(3.75), encrypted: expect.closeTo(5.5) });
+      expect(faster).toEqual({ rock: expect.closeTo(6), encrypted: expect.closeTo(9.25) });
     });
   });
 });

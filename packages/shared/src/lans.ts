@@ -128,11 +128,11 @@ export const ROCK_CURVE = tunable('ROCK_CURVE', {
   /** Median Level of the very first Mine. */
   firstMedian: 3,
   /** Levels the median rises with each Mine of a LAN. */
-  perMine: 0.25,
+  perMine: 1.0,
   /** A new LAN starts this far up the previous LAN's first-to-last range. */
   handover: 0.25,
   /** The Encrypted curve's first median sits this far above `firstMedian`. */
-  encryptedMedianAbove: 1,
+  encryptedMedianAbove: 2.5,
   /** The Encrypted curve rises this much faster per Mine than `perMine`. */
   encryptedPerMineAbove: 0.1,
 } as const);

@@ -21,6 +21,6 @@ export const PACE_SIM = tunable('PACE_SIM', {
    * one can walk in and take over.
    */
   benchMs: 30_000,
-  /** Game time after which a run stops and reports "did not finish" (4 h). */
-  capSeconds: 4 * 60 * 60,
+  /** Game time after which a run stops and reports "did not finish" (24 h). */
+  capSeconds: 24 * 60 * 60,
 } as const);

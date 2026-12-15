@@ -139,7 +139,7 @@ describe('bit-rock loot', () => {
   const chipLoot = (lvl: MineDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
 
-  it('holds about 19 chips per producing Device in each Mine of the first two LANs, Bugs included', async () => {
+  it('holds about 41 chips per producing Device in each Mine of the first two LANs, Bugs included', async () => {
     let chips = 0;
     let devices = 0;
     for (let depth = 1; depth <= 12; depth++) {
@@ -149,8 +149,8 @@ describe('bit-rock loot', () => {
       chips += [...chipLoot(lvl), ...bugLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
       devices += producing.size;
     }
-    expect(chips / devices).toBeGreaterThanOrEqual(16);
-    expect(chips / devices).toBeLessThanOrEqual(22);
+    expect(chips / devices).toBeGreaterThanOrEqual(34);
+    expect(chips / devices).toBeLessThanOrEqual(48);
   });
 
   it('hides 2 to 4 fork() chips in each Mine, one per ordinary bit-rock', async () => {
