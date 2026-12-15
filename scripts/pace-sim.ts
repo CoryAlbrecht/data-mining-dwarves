@@ -43,9 +43,12 @@ import { loadConfig } from '@dmd/shared/node';
 import {
   assertKnownOverrides,
   bufferCap,
+  chipName,
   chipsToUpgrade,
   CLOCK,
+  commPortBandwidthFor,
   commPortBandwidthOf,
+  commPortCapacityFor,
   commPortCapacityOf,
   commPortTech,
   deviceRate,
@@ -86,6 +89,7 @@ export interface PortReport {
 
 export interface PaceResult {
   depth: number;
+  seed: number;
   strategy: Strategy;
   /** Was the port dug out (and crossed if before the end of the chain) before the cap / stuck? */
   finished: boolean;
@@ -103,6 +107,10 @@ export interface PaceResult {
   port: PortReport;
   /** Chip upgrades per Device in this Mine, keyed by Device display name. */
   deviceUpgrades: Record<string, number>;
+  /** Chips gained in this Mine (Items + Bug defeats), keyed by chip display name. */
+  chipsGained: Record<string, number>;
+  /** Chips spent on Device upgrades in this Mine, keyed by chip display name. */
+  chipsUsed: Record<string, number>;
   /** Dwarves bought from fork() in this Mine. */
   bought: number;
   /** Every byte earned in this Mine, spent or not. */
@@ -115,6 +123,8 @@ export interface PaceResult {
   crashes: number;
   /** Total dwarf Levels lost in this Mine (including crashes). */
   levelsLost: number;
+  /** Total last-dwarf L1 reboots at the Entry in this Mine. */
+  reboots: number;
   /** Forks, merges, crashes, Devices uncovered, etc., in order. */
   events: PaceEvent[];
 }
@@ -170,6 +180,7 @@ export async function simulateChain(defs: MineDef[], strategy: Strategy, seedOff
     }
   } finally {
     A.setCombatObserver(null);
+    A.setChipObserver(null);
   }
   return results;
 }
@@ -188,6 +199,7 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
   let fights = 0;
   let crashes = 0;
   let levelsLost = 0;
+  let reboots = 0;
   let tickCrashes = 0;
   let tickReboots = 0;
   let tickLevelsLost = 0;
@@ -201,10 +213,19 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
       crashes++;
       tickCrashes++;
     }
-    if (e.rebooted) tickReboots++;
+    if (e.rebooted) {
+      reboots++;
+      tickReboots++;
+    }
   });
 
   const deviceUpgrades: Record<string, number> = {};
+  const chipsGained: Record<string, number> = {};
+  const chipsUsed: Record<string, number> = {};
+  A.setChipObserver((chip, count) => {
+    const name = chipName(chip);
+    chipsGained[name] = (chipsGained[name] ?? 0) + count;
+  });
   let portUpgraded = false;
   let portRewired = false;
 
@@ -506,10 +527,13 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
     for (const id of uncovered.sort((a, b) => output(b) - output(a) || a - b)) {
       const m = def.devices[id]!.model;
       const level = W.deviceLevel(lvl, id);
-      if ((W.inventory.value[m] ?? 0) < chipsToUpgrade(level)) continue;
+      const cost = chipsToUpgrade(level);
+      if ((W.inventory.value[m] ?? 0) < cost) continue;
       A.upgradeDevice(depth, id);
       const name = getDeviceModel(m).name;
       deviceUpgrades[name] = (deviceUpgrades[name] ?? 0) + 1;
+      const cName = chipName(m);
+      chipsUsed[cName] = (chipsUsed[cName] ?? 0) + cost;
       log(`upgraded ${name} to Level ${level + 1}`);
       return PACE_SIM.upgradeMs;
     }
@@ -722,6 +746,7 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
     .sort((a, b) => b - a);
   return {
     depth,
+    seed: def.seed,
     strategy,
     finished,
     stuck,
@@ -737,12 +762,15 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
       rewired: portRewired,
     },
     deviceUpgrades,
+    chipsGained,
+    chipsUsed,
     bought: W.dwarvesBought.value - startBought,
     bytesEarned: W.lifetimeBytes.value - startBytes,
     busy: tMs ? Math.min(1, busyInRun / tMs) : 0,
     fights,
     crashes,
     levelsLost,
+    reboots,
     events,
   };
 }
@@ -787,12 +815,14 @@ function portSummaryText(runs: PaceResult[]): string {
 
 function portDetailText(p: PortReport): string {
   if (p.kind === 'usb') return 'USB port';
-  const name = commPortTech(p.tech).name;
-  const changes: string[] = [];
-  if (p.rewired) changes.push('rewired');
-  if (p.upgraded) changes.push('upgraded');
-  const suffix = changes.length ? ` (${changes.join(', ')})` : '';
-  return `${name} L${p.level}${suffix}`;
+  const tech = commPortTech(p.tech);
+  const cap = commPortCapacityFor(tech, p.level);
+  const bw = commPortBandwidthFor(tech, p.level);
+  const details: string[] = [];
+  if (p.rewired) details.push('rewired');
+  if (p.upgraded) details.push('upgraded');
+  details.push(`max ${cap} ${cap === 1 ? 'dwarf' : 'dwarves'}`, `max L${bw}`);
+  return `${tech.name} L${p.level} (${details.join(', ')})`;
 }
 
 const TABLE_HEADER = ['Depth', 'Strategy', 'Port', 'Fights', 'Crashes', 'Levels lost', 'Bought', 'Bytes earned', 'Busy'];
@@ -820,9 +850,45 @@ export function resultRows(results: PaceResult[]): string[] {
   ];
 }
 
+function sumCountMaps(records: Record<string, number>[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const rec of records) {
+    for (const [name, count] of Object.entries(rec)) {
+      totals.set(name, (totals.get(name) ?? 0) + count);
+    }
+  }
+  return totals;
+}
+
+function avgCountText(total: number, count: number): string {
+  const avg = total / count;
+  return Number.isInteger(avg) ? String(avg) : avg.toFixed(1);
+}
+
+function formatCountMap(records: Record<string, number>[]): string {
+  const totals = sumCountMaps(records);
+  if (!totals.size) return 'none';
+  return [...totals.entries()].map(([name, total]) => `${name} ×${avgCountText(total, records.length)}`).join(', ');
+}
+
+function formatChipLines(runs: PaceResult[]): string[] {
+  const gained = sumCountMaps(runs.map((r) => r.chipsGained));
+  const used = sumCountMaps(runs.map((r) => r.chipsUsed));
+  const names = [...new Set([...gained.keys(), ...used.keys()])];
+  if (!names.length) return ['  Chips gained: none'];
+  return [
+    '  Chips gained:',
+    ...names.map((name) => {
+      const g = avgCountText(gained.get(name) ?? 0, runs.length);
+      const u = avgCountText(used.get(name) ?? 0, runs.length);
+      return `    ${name} ×${g} (${u} used)`;
+    }),
+  ];
+}
+
 /**
  * Aggregate multi-seed chains (each `PaceResult[]` is one seed's chain for one strategy) into the
- * compact main Markdown table, total chain time summary per strategy, and per-depth/strategy
+ * compact main Markdown table, total chain time summary per strategy, and per-strategy/depth
  * breakdown block.
  */
 export function formatSummary(chains: PaceResult[][]): string[] {
@@ -837,12 +903,12 @@ export function formatSummary(chains: PaceResult[][]): string[] {
   }
 
   const depths = [...new Set(chains.flat().map((r) => r.depth))].sort((a, b) => a - b);
-  const strategies = [...byStrategy.keys()];
+  const strategies = STRATEGIES.filter((s) => byStrategy.has(s));
   const lines: string[] = [mdLine(TABLE_HEADER), mdLine(TABLE_ALIGN)];
   const breakdowns: string[] = [];
 
-  for (const depth of depths) {
-    for (const strategy of strategies) {
+  for (const strategy of strategies) {
+    for (const depth of depths) {
       const runs = (byStrategy.get(strategy) ?? []).flatMap((c) => c.filter((r) => r.depth === depth));
       if (!runs.length) continue;
       lines.push(
@@ -860,23 +926,16 @@ export function formatSummary(chains: PaceResult[][]): string[] {
       );
 
       const sample = runs[0]!;
-      const upgradeTotals = new Map<string, number>();
-      for (const r of runs) {
-        for (const [name, count] of Object.entries(r.deviceUpgrades)) {
-          upgradeTotals.set(name, (upgradeTotals.get(name) ?? 0) + count);
-        }
-      }
-      const upgradeParts = [...upgradeTotals.entries()].map(([name, total]) => {
-        const avg = total / runs.length;
-        return `${name} ×${Number.isInteger(avg) ? avg : avg.toFixed(1)}`;
-      });
       const seedNote = runs.length > 1 ? ` (seed 0 of ${runs.length})` : '';
+      if (breakdowns.length) breakdowns.push('');
       breakdowns.push(
-        `Mine ${depth} (${strategy}):`,
+        `Mine ${depth} (${strategy}, seed ${sample.seed}):`,
         `  Uncover dwarves${seedNote}: ${levelsText(sample.uncoverDwarves)}`,
         `  Port${seedNote}: ${portDetailText(sample.port)}`,
         `  Sent through${seedNote}: ${levelsText(sample.sentThrough)}`,
-        `  Device upgrades: ${upgradeParts.length ? upgradeParts.join(', ') : 'none'}`,
+        `  Combat losses: ${countText(runs.map((r) => r.levelsLost))} levels lost, ${countText(runs.map((r) => r.reboots))} reboots`,
+        `  Device upgrades: ${formatCountMap(runs.map((r) => r.deviceUpgrades))}`,
+        ...formatChipLines(runs),
       );
     }
   }

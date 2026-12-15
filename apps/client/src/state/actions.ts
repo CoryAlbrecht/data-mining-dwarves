@@ -85,8 +85,16 @@ export function earn(amount: number) {
   });
 }
 
+let chipObserver: ((chip: string, count: number) => void) | null = null;
+
+/** Observe each chip gain (for telemetry / pace-sim); pass null to clear. */
+export function setChipObserver(observer: ((chip: string, count: number) => void) | null) {
+  chipObserver = observer;
+}
+
 function addChips(chip: string, count: number) {
   inventory.value = { ...inventory.value, [chip]: (inventory.value[chip] ?? 0) + count };
+  chipObserver?.(chip, count);
 }
 
 function spendChips(chip: string, count: number): boolean {

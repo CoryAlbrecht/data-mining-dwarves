@@ -1030,7 +1030,11 @@ chips, `fork()` Level, and `dwarvesBought` across Mines. `--seeds N` (default `1
 chain over deterministic combat seeds `mulberry32(def.seed + k)` (`k = 0 .. N - 1`). Each Mine
 stops at `PACE_SIM.capSeconds` ("did not finish") or if permanently stuck behind a Comm port, which
 stops that seed's chain. The target for Mine 1 is about 60 minutes, ending with two L3 dwarves or
-one L4; the simulator reports numbers and doesn't check them against it.
+one L4; the simulator reports numbers and doesn't check them against it. Its summary table and
+per-Mine breakdown are sorted by strategy first and depth ascending, and each per-Mine breakdown
+entry reports the Mine's `def.seed`, the Comm port's max capacity and Bandwidth, combat losses
+(levels lost and last-dwarf reboots), and indented per-chip-type counts gained from both Item
+pickups and Bug defeats alongside chips used for Device upgrades.
 
 The player does one thing at a time while the game keeps ticking, each taking the time below, and
 always does the first thing it can, in this order:

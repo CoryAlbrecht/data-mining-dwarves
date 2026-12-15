@@ -1261,4 +1261,26 @@ describe('dwarves and Bugs fight', () => {
       A.setCombatObserver(null);
     }
   });
+
+  it('reports chip gains from Item pickups and Bug defeats to the chip observer', () => {
+    const gained: Array<{ chip: string; count: number }> = [];
+    A.setChipObserver((chip, count) => gained.push({ chip, count }));
+    try {
+      const lvl = levelAt(1)!;
+      A.setBlock(lvl, 5, { kind: 'item', loot: { kind: 'chip', chip: 'cpu:4004-cpu', count: 2 } });
+      A.tapCell(1, 5);
+
+      A.setBlock(lvl, 4, { ...BUG, level: 1, chip: 'fork' });
+      dwarves.value = [dwarf(1, 1, 8)];
+      dice(...WIN);
+      A.moveDwarf(1, 'up'); // L1 dwarf beats L1 Bug -> 2 fork chips
+
+      expect(gained).toEqual([
+        { chip: 'cpu:4004-cpu', count: 2 },
+        { chip: 'fork', count: 2 },
+      ]);
+    } finally {
+      A.setChipObserver(null);
+    }
+  });
 });
