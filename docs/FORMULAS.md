@@ -1032,8 +1032,9 @@ stops at `PACE_SIM.capSeconds` ("did not finish") or if permanently stuck behind
 stops that seed's chain. The target for Mine 1 is about 60 minutes, ending with two L3 dwarves or
 one L4; the simulator reports numbers and doesn't check them against it. Its summary table and
 per-Mine breakdown are sorted by strategy first and depth ascending, and each per-Mine breakdown
-entry reports the Mine's `def.seed` and per-chip-type counts gained from both Item pickups and
-Bug defeats.
+entry reports the Mine's `def.seed`, the Comm port's max capacity and Bandwidth, and indented
+per-chip-type counts gained from both Item pickups and Bug defeats alongside chips used for Device
+upgrades.
 
 The player does one thing at a time while the game keeps ticking, each taking the time below, and
 always does the first thing it can, in this order:

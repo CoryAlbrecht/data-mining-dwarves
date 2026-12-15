@@ -85,6 +85,7 @@ describe('pace-sim', () => {
     const r = await sim.simulate(fixture(), 'nearest');
     const text = r.events.map((e) => e.text);
     expect(text).toContain('upgraded fork() to Level 2');
+    expect(r.chipsUsed['fork() chip']).toBe(2);
     expect(r.bought).toBeGreaterThan(0);
     expect(r.finished).toBe(true);
   });
@@ -275,6 +276,7 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
       port: { kind: 'port', tech: 'comm:serial-300', level: 1, upgraded: false, rewired: false },
       deviceUpgrades: {},
       chipsGained: {},
+      chipsUsed: {},
       bought: 1,
       bytesEarned: 100,
       busy: 0.1,
@@ -288,8 +290,15 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
     const chains: PaceResult[][] = [
       // Pass port-rush before nearest to verify canonical STRATEGIES order.
       [
-        base({ depth: 1, seed: 101, strategy: 'port-rush', chipsGained: { 'fork() chip': 2, '4004 CPU chip': 1 } }),
-        base({ depth: 2, seed: 202, strategy: 'port-rush', chipsGained: { 'fork() chip': 4 } }),
+        base({
+          depth: 1,
+          seed: 101,
+          strategy: 'port-rush',
+          port: { kind: 'port', tech: 'comm:serial-1200', level: 5, upgraded: true, rewired: false },
+          chipsGained: { 'fork() chip': 2, '4004 CPU chip': 1 },
+          chipsUsed: { 'fork() chip': 2 },
+        }),
+        base({ depth: 2, seed: 202, strategy: 'port-rush', chipsGained: { 'fork() chip': 4 }, chipsUsed: { 'fork() chip': 3 } }),
       ],
       [
         base({ depth: 1, seed: 101, strategy: 'port-rush', chipsGained: { 'fork() chip': 1 } }),
@@ -318,12 +327,24 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
       'Mine 2 (port-rush, seed 202):',
     ]);
 
-    const chipLines = lines.filter((l) => l.startsWith('  Chips gained:'));
+    const portLines = lines.filter((l) => l.startsWith('  Port'));
+    expect(portLines).toEqual([
+      '  Port: 300 bps Serial Port L1 (max 1 dwarf, max L1)',
+      '  Port: 300 bps Serial Port L1 (max 1 dwarf, max L1)',
+      '  Port (seed 0 of 2): 1200 bps Serial Port L5 (upgraded, max 4 dwarves, max L4)',
+      '  Port (seed 0 of 2): 300 bps Serial Port L1 (max 1 dwarf, max L1)',
+    ]);
+
+    const chipLines = lines.filter((l) => l.startsWith('  Chips gained:') || l.startsWith('    '));
     expect(chipLines).toEqual([
       '  Chips gained: none',
-      '  Chips gained: 1200 bps Serial Port chip ×3',
-      '  Chips gained: fork() chip ×1.5, 4004 CPU chip ×0.5',
-      '  Chips gained: fork() chip ×2',
+      '  Chips gained:',
+      '    1200 bps Serial Port chip ×3 (0 used)',
+      '  Chips gained:',
+      '    fork() chip ×1.5 (1 used)',
+      '    4004 CPU chip ×0.5 (0 used)',
+      '  Chips gained:',
+      '    fork() chip ×2 (1.5 used)',
     ]);
 
     // Blank line between each Mine's breakdown block.

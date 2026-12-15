@@ -46,7 +46,9 @@ import {
   chipName,
   chipsToUpgrade,
   CLOCK,
+  commPortBandwidthFor,
   commPortBandwidthOf,
+  commPortCapacityFor,
   commPortCapacityOf,
   commPortTech,
   deviceRate,
@@ -107,6 +109,8 @@ export interface PaceResult {
   deviceUpgrades: Record<string, number>;
   /** Chips gained in this Mine (Items + Bug defeats), keyed by chip display name. */
   chipsGained: Record<string, number>;
+  /** Chips spent on Device upgrades in this Mine, keyed by chip display name. */
+  chipsUsed: Record<string, number>;
   /** Dwarves bought from fork() in this Mine. */
   bought: number;
   /** Every byte earned in this Mine, spent or not. */
@@ -211,6 +215,7 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
 
   const deviceUpgrades: Record<string, number> = {};
   const chipsGained: Record<string, number> = {};
+  const chipsUsed: Record<string, number> = {};
   A.setChipObserver((chip, count) => {
     const name = chipName(chip);
     chipsGained[name] = (chipsGained[name] ?? 0) + count;
@@ -516,10 +521,13 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
     for (const id of uncovered.sort((a, b) => output(b) - output(a) || a - b)) {
       const m = def.devices[id]!.model;
       const level = W.deviceLevel(lvl, id);
-      if ((W.inventory.value[m] ?? 0) < chipsToUpgrade(level)) continue;
+      const cost = chipsToUpgrade(level);
+      if ((W.inventory.value[m] ?? 0) < cost) continue;
       A.upgradeDevice(depth, id);
       const name = getDeviceModel(m).name;
       deviceUpgrades[name] = (deviceUpgrades[name] ?? 0) + 1;
+      const cName = chipName(m);
+      chipsUsed[cName] = (chipsUsed[cName] ?? 0) + cost;
       log(`upgraded ${name} to Level ${level + 1}`);
       return PACE_SIM.upgradeMs;
     }
@@ -749,6 +757,7 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
     },
     deviceUpgrades,
     chipsGained,
+    chipsUsed,
     bought: W.dwarvesBought.value - startBought,
     bytesEarned: W.lifetimeBytes.value - startBytes,
     busy: tMs ? Math.min(1, busyInRun / tMs) : 0,
@@ -799,12 +808,14 @@ function portSummaryText(runs: PaceResult[]): string {
 
 function portDetailText(p: PortReport): string {
   if (p.kind === 'usb') return 'USB port';
-  const name = commPortTech(p.tech).name;
-  const changes: string[] = [];
-  if (p.rewired) changes.push('rewired');
-  if (p.upgraded) changes.push('upgraded');
-  const suffix = changes.length ? ` (${changes.join(', ')})` : '';
-  return `${name} L${p.level}${suffix}`;
+  const tech = commPortTech(p.tech);
+  const cap = commPortCapacityFor(tech, p.level);
+  const bw = commPortBandwidthFor(tech, p.level);
+  const details: string[] = [];
+  if (p.rewired) details.push('rewired');
+  if (p.upgraded) details.push('upgraded');
+  details.push(`max ${cap} ${cap === 1 ? 'dwarf' : 'dwarves'}`, `max L${bw}`);
+  return `${tech.name} L${p.level} (${details.join(', ')})`;
 }
 
 const TABLE_HEADER = ['Depth', 'Strategy', 'Port', 'Fights', 'Crashes', 'Levels lost', 'Bought', 'Bytes earned', 'Busy'];
@@ -832,20 +843,40 @@ export function resultRows(results: PaceResult[]): string[] {
   ];
 }
 
-function formatCountMap(records: Record<string, number>[]): string {
+function sumCountMaps(records: Record<string, number>[]): Map<string, number> {
   const totals = new Map<string, number>();
   for (const rec of records) {
     for (const [name, count] of Object.entries(rec)) {
       totals.set(name, (totals.get(name) ?? 0) + count);
     }
   }
+  return totals;
+}
+
+function avgCountText(total: number, count: number): string {
+  const avg = total / count;
+  return Number.isInteger(avg) ? String(avg) : avg.toFixed(1);
+}
+
+function formatCountMap(records: Record<string, number>[]): string {
+  const totals = sumCountMaps(records);
   if (!totals.size) return 'none';
-  return [...totals.entries()]
-    .map(([name, total]) => {
-      const avg = total / records.length;
-      return `${name} ×${Number.isInteger(avg) ? avg : avg.toFixed(1)}`;
-    })
-    .join(', ');
+  return [...totals.entries()].map(([name, total]) => `${name} ×${avgCountText(total, records.length)}`).join(', ');
+}
+
+function formatChipLines(runs: PaceResult[]): string[] {
+  const gained = sumCountMaps(runs.map((r) => r.chipsGained));
+  const used = sumCountMaps(runs.map((r) => r.chipsUsed));
+  const names = [...new Set([...gained.keys(), ...used.keys()])];
+  if (!names.length) return ['  Chips gained: none'];
+  return [
+    '  Chips gained:',
+    ...names.map((name) => {
+      const g = avgCountText(gained.get(name) ?? 0, runs.length);
+      const u = avgCountText(used.get(name) ?? 0, runs.length);
+      return `    ${name} ×${g} (${u} used)`;
+    }),
+  ];
 }
 
 /**
@@ -896,7 +927,7 @@ export function formatSummary(chains: PaceResult[][]): string[] {
         `  Port${seedNote}: ${portDetailText(sample.port)}`,
         `  Sent through${seedNote}: ${levelsText(sample.sentThrough)}`,
         `  Device upgrades: ${formatCountMap(runs.map((r) => r.deviceUpgrades))}`,
-        `  Chips gained: ${formatCountMap(runs.map((r) => r.chipsGained))}`,
+        ...formatChipLines(runs),
       );
     }
   }
