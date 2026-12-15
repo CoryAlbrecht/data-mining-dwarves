@@ -227,6 +227,7 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
     expect(r.fights).toBeGreaterThan(0);
     expect(r.crashes).toBeGreaterThan(0);
     expect(r.levelsLost).toBeGreaterThanOrEqual(r.crashes);
+    expect(r.reboots).toBeGreaterThan(0);
     const crashLogs = r.events.filter((e) => e.text.includes('crashed'));
     expect(crashLogs.length).toBeGreaterThan(0);
   });
@@ -283,6 +284,7 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
       fights: 0,
       crashes: 0,
       levelsLost: 0,
+      reboots: 0,
       events: [],
       ...overrides,
     });
@@ -297,11 +299,13 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
           port: { kind: 'port', tech: 'comm:serial-1200', level: 5, upgraded: true, rewired: false },
           chipsGained: { 'fork() chip': 2, '4004 CPU chip': 1 },
           chipsUsed: { 'fork() chip': 2 },
+          levelsLost: 3,
+          reboots: 1,
         }),
         base({ depth: 2, seed: 202, strategy: 'port-rush', chipsGained: { 'fork() chip': 4 }, chipsUsed: { 'fork() chip': 3 } }),
       ],
       [
-        base({ depth: 1, seed: 101, strategy: 'port-rush', chipsGained: { 'fork() chip': 1 } }),
+        base({ depth: 1, seed: 101, strategy: 'port-rush', chipsGained: { 'fork() chip': 1 }, levelsLost: 2, reboots: 0 }),
         base({ depth: 2, seed: 202, strategy: 'port-rush', chipsGained: {} }),
       ],
       [
@@ -333,6 +337,14 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
       '  Port: 300 bps Serial Port L1 (max 1 dwarf, max L1)',
       '  Port (seed 0 of 2): 1200 bps Serial Port L5 (upgraded, max 4 dwarves, max L4)',
       '  Port (seed 0 of 2): 300 bps Serial Port L1 (max 1 dwarf, max L1)',
+    ]);
+
+    const lossLines = lines.filter((l) => l.startsWith('  Combat losses:'));
+    expect(lossLines).toEqual([
+      '  Combat losses: 0 levels lost, 0 reboots',
+      '  Combat losses: 0 levels lost, 0 reboots',
+      '  Combat losses: 2.5 levels lost, 0.5 reboots',
+      '  Combat losses: 0 levels lost, 0 reboots',
     ]);
 
     const chipLines = lines.filter((l) => l.startsWith('  Chips gained:') || l.startsWith('    '));

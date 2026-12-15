@@ -123,6 +123,8 @@ export interface PaceResult {
   crashes: number;
   /** Total dwarf Levels lost in this Mine (including crashes). */
   levelsLost: number;
+  /** Total last-dwarf L1 reboots at the Entry in this Mine. */
+  reboots: number;
   /** Forks, merges, crashes, Devices uncovered, etc., in order. */
   events: PaceEvent[];
 }
@@ -197,6 +199,7 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
   let fights = 0;
   let crashes = 0;
   let levelsLost = 0;
+  let reboots = 0;
   let tickCrashes = 0;
   let tickReboots = 0;
   let tickLevelsLost = 0;
@@ -210,7 +213,10 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
       crashes++;
       tickCrashes++;
     }
-    if (e.rebooted) tickReboots++;
+    if (e.rebooted) {
+      reboots++;
+      tickReboots++;
+    }
   });
 
   const deviceUpgrades: Record<string, number> = {};
@@ -764,6 +770,7 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
     fights,
     crashes,
     levelsLost,
+    reboots,
     events,
   };
 }
@@ -926,6 +933,7 @@ export function formatSummary(chains: PaceResult[][]): string[] {
         `  Uncover dwarves${seedNote}: ${levelsText(sample.uncoverDwarves)}`,
         `  Port${seedNote}: ${portDetailText(sample.port)}`,
         `  Sent through${seedNote}: ${levelsText(sample.sentThrough)}`,
+        `  Combat losses: ${countText(runs.map((r) => r.levelsLost))} levels lost, ${countText(runs.map((r) => r.reboots))} reboots`,
         `  Device upgrades: ${formatCountMap(runs.map((r) => r.deviceUpgrades))}`,
         ...formatChipLines(runs),
       );
