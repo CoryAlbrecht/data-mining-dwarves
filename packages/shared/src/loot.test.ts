@@ -5,8 +5,25 @@ import {
   chipCount,
   encryptedBytes,
   encryptedChipCount,
+  LOOT,
   multiRockReward,
 } from './loot.ts';
+
+describe('LOOT defaults', () => {
+  it('sets encrypted.perMine to 16 and LOOT.share to the retuned defaults summing to 1', () => {
+    expect(LOOT.encrypted.perMine).toBe(16);
+    expect(LOOT.share).toEqual({
+      bytes: 0.55,
+      device: 0.15,
+      commPortTech: 0.05,
+      other: 0.035,
+      duplex: 0.015,
+      cron: 0.2,
+    });
+    const sum = Object.values(LOOT.share).reduce((a, b) => a + b, 0);
+    expect(sum).toBeCloseTo(1, 10);
+  });
+});
 
 describe('chip loot', () => {
   it('drops one chip per 4 rock Levels, rounded up', () => {

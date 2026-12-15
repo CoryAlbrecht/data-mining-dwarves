@@ -287,12 +287,12 @@ lans:
               loot: { kind: chip, chip: cpu:4004-cpu, count: 1 },
               bug: { type: buffer-underrun-slug, level: 2, chip: storage:5.25-160-kb-floppy }
             }
-          7,8: { level: 1, loot: { kind: chip, chip: dram:16-kb-dram, count: 2 } }
+          7,8: { level: 2, loot: { kind: chip, chip: dram:16-kb-dram, count: 2 } }
           3,9: { level: 2, loot: { kind: bytes, amount: 218 } }
           4,9: { level: 2, loot: { kind: bytes, amount: 218 } }
           7,9: { level: 2, loot: { kind: chip, chip: vram:2-kb-vram, count: 1 } }
-          4,10: { level: 1, loot: { kind: bytes, amount: 145 } }
-          6,10: { level: 1, loot: { kind: bytes, amount: 145 } }
+          4,10: { level: 2, loot: { kind: bytes, amount: 145 } }
+          6,10: { level: 2, loot: { kind: bytes, amount: 145 } }
         devices:
           - { id: cpu:4004-cpu, x: 0, y: 3, w: 2, h: 2 }
           - { id: storage:5.25-160-kb-floppy, x: 0, y: 6, w: 2, h: 2 }
@@ -365,15 +365,15 @@ lans:
               loot: { kind: chip, chip: fork, count: 1 },
               bug: { type: bit-rot-weevil, level: 3, chip: vram:2-kb-vram }
             }
-          2,8: { level: 2, loot: { kind: bytes, amount: 240 }, bug: { type: off-by-one-gremlin, level: 2, chip: dram:8-kb-dram } }
+          2,8: { level: 3, loot: { kind: bytes, amount: 240 }, bug: { type: bit-rot-weevil, level: 3, chip: dram:8-kb-dram } }
           5,8: { level: 3, loot: { kind: bytes, amount: 359 } }
           6,8: { level: 3, loot: { kind: bytes, amount: 359 } }
           3,9: { level: 3, loot: { kind: bytes, amount: 359 } }
           4,9: { level: 3, loot: { kind: bytes, amount: 359 } }
-          0,10: { level: 1, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
-          1,10: { level: 2, loot: { kind: chip, chip: dram:8-kb-dram, count: 1 } }
-          3,10: { level: 2, loot: { kind: bytes, amount: 240 } }
-          4,10: { level: 2, loot: { kind: bytes, amount: 240 } }
+          0,10: { level: 3, loot: { kind: chip, chip: cpu:4004-cpu, count: 1 } }
+          1,10: { level: 3, loot: { kind: chip, chip: dram:8-kb-dram, count: 1 } }
+          3,10: { level: 3, loot: { kind: bytes, amount: 240 } }
+          4,10: { level: 3, loot: { kind: bytes, amount: 240 } }
         devices:
           - { id: dram:8-kb-dram, x: 0, y: 3, w: 2, h: 2 }
           - { id: vram:2-kb-vram, x: 0, y: 6, w: 2, h: 2 }

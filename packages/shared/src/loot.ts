@@ -24,7 +24,7 @@ export const LOOT = tunable('LOOT', {
    * the Encrypted curve (ROCK_CURVE). Each holds bytesTimes a bytes rock's bytes and a stack of
    * level + chipsAboveLevel chips.
    */
-  encrypted: { perMine: 8, maxPerRow: 4, clearBottom: 2, bytesTimes: 1.5, chipsAboveLevel: 3 },
+  encrypted: { perMine: 16, maxPerRow: 4, clearBottom: 2, bytesTimes: 1.5, chipsAboveLevel: 3 },
   /**
    * How often each chip appears in an encrypted bit-rock's or a Bug's chip: every producing
    * Device's chip this many times, fork() and each Comm Port Technology chip once each.
@@ -45,15 +45,15 @@ export const LOOT = tunable('LOOT', {
    * fork() chips have no share: each Mine has a set number of them (forkChips).
    */
   share: {
-    bytes: 0.58,
+    bytes: 0.55,
     /** Chips for this Mine's producing Devices (CPU, DRAM, storage, VRAM, coprocessor), picked evenly. */
-    device: 0.24,
+    device: 0.15,
     /** Chips for this Mine's Comm Port Technologies, picked evenly. */
-    commPortTech: 0.06,
+    commPortTech: 0.05,
     /** Chips for models that aren't in this Mine. */
-    other: 0.09,
+    other: 0.035,
     duplex: 0.015,
-    cron: 0.015,
+    cron: 0.2,
   },
 } as const);
 

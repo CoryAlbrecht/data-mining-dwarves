@@ -310,9 +310,9 @@ and `rockLevelCounts` in [`layout.ts`](../packages/shared/src/layout.ts).
 | Constant | Value | Meaning |
 | --- | --- | --- |
 | `firstMedian` | 3 | Median of the very first Mine |
-| `perMine` | 0.25 | Rise per Mine within a LAN |
+| `perMine` | 1 | Rise per Mine within a LAN |
 | `handover` | 0.25 | A new LAN starts this far up the last one's first-to-last rise |
-| `encryptedMedianAbove` | 1 | Encrypted curve's first median sits this far above `firstMedian` |
+| `encryptedMedianAbove` | 2.5 | Encrypted curve's first median sits this far above `firstMedian` |
 | `encryptedPerMineAbove` | 0.1 | Encrypted curve's rise per Mine is this much more than `perMine` |
 
 ```
@@ -327,10 +327,10 @@ LAN's rise.
 <!-- medians -->
 | LAN | First Mine median | Last Mine median |
 | --- | --- | --- |
-| LAN 1 (depths 1–4) | 3 | 3.75 |
-| LAN 2 (depths 5–12) | 3.188 | 4.938 |
-| LAN 3 (depths 13–28) | 3.625 | 7.375 |
-| LAN 4 (depths 29–60) | 4.563 | 12.313 |
+| LAN 1 (depths 1–4) | 3 | 6 |
+| LAN 2 (depths 5–12) | 3.75 | 10.75 |
+| LAN 3 (depths 13–28) | 5.5 | 20.5 |
+| LAN 4 (depths 29–60) | 9.25 | 40.25 |
 
 ### Encrypted curve median
 
@@ -349,10 +349,10 @@ encryptedMedian = start(c) + index · ePer
 <!-- encrypted-medians -->
 | LAN | First Mine encrypted median | Last Mine encrypted median |
 | --- | --- | --- |
-| LAN 1 (depths 1–4) | 4 | 5.05 |
-| LAN 2 (depths 5–12) | 4.263 | 6.713 |
-| LAN 3 (depths 13–28) | 4.875 | 10.125 |
-| LAN 4 (depths 29–60) | 6.188 | 17.038 |
+| LAN 1 (depths 1–4) | 5.5 | 8.8 |
+| LAN 2 (depths 5–12) | 6.325 | 14.025 |
+| LAN 3 (depths 13–28) | 8.25 | 24.75 |
+| LAN 4 (depths 29–60) | 12.375 | 46.475 |
 
 ### Level spread
 
@@ -385,10 +385,10 @@ Example spreads for a Mine of 60 rocks (Level: count):
 | Median | Spread |
 | --- | --- |
 | 3 (LAN 1 first) | 1: 6, 2: 14, 3: 19, 4: 14, 5: 6, 6: 1 |
-| 3.25 (LAN 1 second) | 1: 5, 2: 12, 3: 18, 4: 15, 5: 8, 6: 2 |
-| 3.75 (LAN 1 last) | 1: 2, 2: 8, 3: 15, 4: 18, 5: 12, 6: 4, 7: 1 |
-| 4.938 (LAN 2 last) | 2: 1, 3: 6, 4: 14, 5: 19, 6: 14, 7: 5, 8: 1 |
-| 7.375 (LAN 3 last) | 5: 4, 6: 11, 7: 17, 8: 16, 9: 9, 10: 3 |
+| 4 (LAN 1 second) | 1: 1, 2: 6, 3: 14, 4: 19, 5: 14, 6: 5, 7: 1 |
+| 6 (LAN 1 last) | 3: 1, 4: 6, 5: 14, 6: 19, 7: 14, 8: 5, 9: 1 |
+| 10.75 (LAN 2 last) | 8: 2, 9: 8, 10: 15, 11: 18, 12: 12, 13: 4, 14: 1 |
+| 20.5 (LAN 3 last) | 17: 1, 18: 3, 19: 10, 20: 16, 21: 16, 22: 10, 23: 3, 24: 1 |
 
 ### Placement
 
@@ -594,12 +594,12 @@ One uniform roll picks the kind:
 <!-- loot-share -->
 | Kind | Share | Then picks |
 | --- | --- | --- |
-| bytes | 58% | `byteLoot` below |
-| device | 24% | One of this Mine's producing Devices, evenly |
-| commPortTech | 6% | This Mine's start technology or the next one (the next only from depth 2), evenly |
-| other | 9% | A producing model not in this Mine, at most 4 tiers above this Mine's model of that kind (any tier if the Mine has none of that kind). Falls back to bytes if there are none. |
+| bytes | 55% | `byteLoot` below |
+| device | 15% | One of this Mine's producing Devices, evenly |
+| commPortTech | 5% | This Mine's start technology or the next one (the next only from depth 2), evenly |
+| other | 3.5% | A producing model not in this Mine, at most 4 tiers above this Mine's model of that kind (any tier if the Mine has none of that kind). Falls back to bytes if there are none. |
 | duplex | 1.5% | 1 Duplex chip |
-| cron | 1.5% | 1 cron job |
+| cron | 20% | 1 cron job |
 
 fork() chips have no share. Each Mine hides `LOOT.forkChips` = 2–4 of them (evenly), one each
 in ordinary bit-rocks picked at random, in place of what those rocks would have held. Encrypted
@@ -1085,7 +1085,7 @@ deterministic):
 | Upgrade a Device | 500 ms | `PACE_SIM.upgradeMs` in `packages/shared/src/pace.ts` |
 | Send a dwarf to a target, or to merge | 1000 ms | `PACE_SIM.sendMs` in `packages/shared/src/pace.ts` |
 | Keep a moved-aside dwarf off its target | 30 s | `PACE_SIM.benchMs` in `packages/shared/src/pace.ts` |
-| Stop a run ("did not finish") after | 4 h of game time | `PACE_SIM.capSeconds` in `packages/shared/src/pace.ts` |
+| Stop a run ("did not finish") after | 24 h of game time | `PACE_SIM.capSeconds` in `packages/shared/src/pace.ts` |
 
 Output is a compact Markdown table (one row per depth and strategy: Port time with mean and min–max
 range plus DNF count when `seeds > 1`, Fights, Crashes, Levels lost, Bought, Bytes earned, and
