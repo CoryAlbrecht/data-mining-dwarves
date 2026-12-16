@@ -279,6 +279,65 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
     return dist;
   }
 
+  /**
+   * When `fitterId` cannot reach `EXIT` because other dwarves block the walkable corridor, move a
+   * blocking idle dwarf to an unoccupied cell outside the corridor (or step `fitterId` aside so
+   * the blocker can back out).
+   */
+  function clearExitCorridor(fitterId: number, fitterPos: number): boolean {
+    const prev = new Map<number, number>([[fitterPos, -1]]);
+    const queue = [fitterPos];
+    let exitCell: number | null = null;
+    while (queue.length) {
+      const c = queue.shift()!;
+      if (W.underExit(def, c)) {
+        exitCell = c;
+        break;
+      }
+      for (const n of neighbors(c)) {
+        if (prev.has(n) || !W.isWalkable(lvl.blocks.value[n])) continue;
+        prev.set(n, c);
+        queue.push(n);
+      }
+    }
+    if (exitCell === null) return false;
+
+    const corridor = new Set<number>();
+    for (let c = exitCell; c !== -1; c = prev.get(c)!) corridor.add(c);
+
+    for (const o of here()) {
+      if (o.id === fitterId || o.path.length > 0 || !corridor.has(o.pos)) continue;
+      const dist = reach(o.pos);
+      let best: number | null = null;
+      let bestDist = Infinity;
+      for (const [c, d] of dist) {
+        if (c !== o.pos && !corridor.has(c) && d < bestDist) {
+          best = c;
+          bestDist = d;
+        }
+      }
+      if (best !== null) {
+        A.walkTo(o.id, depth, best);
+        if (dwarfById(o.id)?.path.length) return true;
+      }
+    }
+
+    const fitterDist = reach(fitterPos);
+    let away: number | null = null;
+    let awayDist = -1;
+    for (const [c, d] of fitterDist) {
+      if (c !== fitterPos && !corridor.has(c) && d > awayDist) {
+        away = c;
+        awayDist = d;
+      }
+    }
+    if (away !== null) {
+      A.walkTo(fitterId, depth, away);
+      if (dwarfById(fitterId)?.path.length) return true;
+    }
+    return false;
+  }
+
   /** Targets a dwarf could be sent to from `dist`, nearest first: minable cells beside it, and the port. */
   function nearestTargets(dist: Map<number, number>, claimed: Set<number>): number[] {
     const found: { target: number; d: number; order: number }[] = [];
@@ -737,19 +796,14 @@ async function playMineInChain(def: MineDef, strategy: Strategy, seedOffset: num
             if (dwarfById(d.id)?.path.length) {
               busyMs += PACE_SIM.sendMs;
               idleCrossTicks = 0;
+            } else if (here().some((o) => o.path.length > 0)) {
+              idleCrossTicks = 0;
+            } else if (clearExitCorridor(d.id, d.pos)) {
+              busyMs += PACE_SIM.sendMs;
+              idleCrossTicks = 0;
             } else {
-              // If another dwarf is standing under the exit, step it aside to a free neighbor.
-              const exitOccupant = here().find((o) => o.id !== d.id && W.underExit(def, o.pos) && o.path.length === 0);
-              const aside =
-                exitOccupant &&
-                neighbors(exitOccupant.pos).find((n) => W.isWalkable(lvl.blocks.value[n]) && !W.dwarfAt(depth, n) && !W.underExit(def, n));
-              if (exitOccupant && aside !== undefined) {
-                A.walkTo(exitOccupant.id, depth, aside);
-                idleCrossTicks = 0;
-              } else {
-                idleCrossTicks++;
-                if (idleCrossTicks > 10) break;
-              }
+              idleCrossTicks++;
+              if (idleCrossTicks > 10) break;
             }
           } else {
             idleCrossTicks = 0;
