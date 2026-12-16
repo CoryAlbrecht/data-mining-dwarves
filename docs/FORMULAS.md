@@ -858,6 +858,12 @@ names the same ladder for a type.
 | `classic` | VRAM | `VRAM` | 0–4 | 0 |
 | `classic` | Coprocessor | `Coprocessors` | 2–6 | 2 |
 | `classic` | Comm | `CommPorts` | 1–3 | 0 |
+| `EGA` | CPU | `CPUs` | 3–7 | 0 |
+| `EGA` | DRAM | `DRAM` | 3–9 | 0 |
+| `EGA` | Storage | `Storage` | 2–8 | 0 |
+| `EGA` | VRAM | `VRAM` | 2–6 | 0 |
+| `EGA` | Coprocessor | `Coprocessors` | 2–5 | 2 |
+| `EGA` | Comm | `CommPorts` | 2–5 | 0 |
 
 <!-- hardware -->
 | Depth | Place | CPU | DRAM | Storage | VRAM | Coprocessor |
@@ -867,10 +873,10 @@ names the same ladder for a type.
 | 4 | LAN 1 #4 | 8086 CPU | 64 kB DRAM | 5¼″ 360 kB Floppy | n/a | 8231A FPU |
 | 5 | LAN 2 #1 | 8080 CPU | 16 kB DRAM | 8″ 250 kB Floppy | 2 kB VRAM | n/a |
 | 12 | LAN 2 #8 | 80486 CPU | n/a | 10 MB Hard Drive | 256 kB EGA VRAM | Weitek 3167 FPU (ladder end) |
-| 13 | LAN 3 #1 | 8080 CPU | 8 kB DRAM | 5¼″ 160 kB Floppy | 2 kB VRAM | n/a |
-| 17 | LAN 3 #5 | 8080 CPU | 16 kB DRAM | n/a | 2 kB VRAM | 8231 FPU |
-| 24 | LAN 3 #12 | 80286 CPU | n/a | 3½″ 720 kB Floppy | 16 kB CGA VRAM | 80387 FPU (ladder end) |
-| 28 | LAN 3 #16 | 80486 CPU | n/a | 3½″ 1.44 MB Floppy | 256 kB EGA VRAM | 80287 FPU |
+| 13 | LAN 3 #1 | Z80 CPU | 16 kB DRAM | 5¼″ 360 kB Floppy | 16 kB CGA VRAM | n/a |
+| 17 | LAN 3 #5 | Z80 CPU | 64 kB DRAM | n/a | 16 kB CGA VRAM | 8231 FPU |
+| 24 | LAN 3 #12 | 80286 CPU | n/a | 3½″ 1.44 MB Floppy | 256 kB EGA VRAM | 80287 FPU |
+| 28 | LAN 3 #16 | 80486 CPU | n/a | 10 MB Hard Drive | 1 MB SVGA VRAM | 8087 FPU |
 
 ---
 

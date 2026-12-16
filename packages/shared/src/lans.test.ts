@@ -34,6 +34,7 @@ describe('LANs', () => {
   it('gives the first LAN the VT-100 Theme, and the ones after it the classic placeholder', () => {
     expect(themeOfLan(0).id).toBe('VT-100');
     expect(themeOfLan(1).id).toBe('classic');
+    expect(themeOfLan(2).id).toBe('EGA');
   });
 
   it('draws Mine 1 CPU and Comm from VT-100 tiers, with no VRAM or coprocessor before Mine 3', () => {
