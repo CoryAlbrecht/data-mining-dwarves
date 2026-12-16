@@ -1,0 +1,57 @@
+/* EGA: 16-colour text mode on a crisp CRT. Look only: scanlines, minimal phosphor glow, light
+   vignette, and the IBM EGA 8x14 font. */
+
+@font-face {
+  font-family: 'IBM EGA 8x14';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/Web437_IBM_EGA_8x14.woff) format('woff');
+}
+
+/* A dialog is an EGA box with a double-line frame. */
+.theme-EGA.game-dialog { border-radius: 0; position: fixed; }
+.theme-EGA.game-dialog .panel { border: 4px double var(--ink-light-blue); border-radius: 0; background: var(--ink-black); }
+
+.theme-EGA {
+  --ink: var(--ink-white);
+  --ink-dim: var(--ink-dark-grey);
+  --accent: var(--ink-light-cyan);
+  --gold: var(--ink-yellow);
+  --panel: #000018;
+  --panel-2: #00002a;
+  --tiny-bg: var(--ink-black);
+  position: relative;
+  font-family: var(--font);
+  font-variant-emoji: text;
+  text-shadow: 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
+  background: radial-gradient(ellipse at center, #080814 0%, #000000 90%);
+}
+.theme-EGA button { font-family: inherit; }
+.theme-EGA .wall, .theme-EGA .cell, .theme-EGA .bug-glyph { font-family: var(--font-face), 'DMD Unifont', monospace; }
+/* 8x14 font cells stretch 2x horizontally to fill the square cell; 16x16 Unifont glyphs do not. */
+.theme-EGA .glyph { transform: scaleX(2); }
+.theme-EGA .glyph.glyph-wide { transform: none; }
+.theme-EGA .tiny, .theme-EGA .cell-label .glyph { font-family: var(--font-face), 'DMD Unifont', monospace; }
+.theme-EGA .cell-label .glyph { font-size: 40cqh; }
+.theme-EGA .cell-fork-mark .glyph { font-family: 'DMD Unifont', var(--font-face), monospace; font-size: 100cqh; transform: none; }
+.theme-EGA .wall .glyph.port-label { font-family: var(--font-face), 'DMD Unifont', monospace; font-size: min(40cqh, calc(180cqw / var(--chars))); }
+.theme-EGA .wall .glyph.port-label-big { font-size: min(56cqh, calc(195cqw / var(--chars))); }
+.theme-EGA .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(195cqw / var(--chars))); }
+.theme-EGA .tiny { font-size: 38cqh; text-shadow: none; }
+.theme-EGA .panel-actions button { border-radius: 0; font-size: 1rem; }
+.theme-EGA .panel h3 { font-size: 1.15rem; font-weight: 400; }
+.theme-EGA .panel p { font-size: 0.95rem; }
+.theme-EGA .drag-ghost { color: var(--ink-bright-white); }
+
+/* Faint CRT scanlines and light vignette; no flicker animation. */
+.theme-EGA::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 68%, rgb(0 0 0 / 0.3) 100%);
+}
