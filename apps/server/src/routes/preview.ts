@@ -86,6 +86,7 @@ body {
   border: 1px solid #444;
   border-radius: 4px;
   font-size: 13px;
+  white-space: nowrap;
 }
 .preview-nav a.active {
   background: #2d4f67;
@@ -125,7 +126,9 @@ body {
   z-index: 1;
 }
 .wall, .cell {
+  container-type: size;
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
