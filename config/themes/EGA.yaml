@@ -1,0 +1,116 @@
+# EGA: 16-colour text mode from a 64-colour gamut (RGB222), the third LAN's look. Its look
+# (scanlines, subtle glow, fonts) is EGA.css; what each field here means: "Themes" in docs/DESIGN.md.
+name: EGA
+
+# The font stack, first choice first: IBM EGA 8x14, then DMD Unifont for nearly any other
+# character, then Noto Emoji as a last resort. The page adds `monospace` at the end.
+font: [IBM EGA 8x14, DMD Unifont, Noto Emoji]
+
+# Font files this Theme ships, in config/themes/fonts/, each with the licence that lets us
+# redistribute.
+fonts:
+  - file: Web437_IBM_EGA_8x14.woff
+    licence: CC-BY-SA-4.0 (IBM-Oldschool-PC-CC-BY-SA-4.0.txt)
+
+# Named inks: the classic 16-colour EGA default palette.
+inks:
+  black: "#000000"
+  blue: "#0000aa"
+  green: "#00aa00"
+  cyan: "#00aaaa"
+  red: "#aa0000"
+  magenta: "#aa00aa"
+  brown: "#aa5500"
+  white: "#aaaaaa"
+  dark-grey: "#555555"
+  light-blue: "#5555ff"
+  light-green: "#55ff55"
+  light-cyan: "#55ffff"
+  light-red: "#ff5555"
+  light-magenta: "#ff55ff"
+  yellow: "#ffff55"
+  bright-white: "#ffffff"
+
+# Curated 16-colour palettes drawn from the EGA 64-colour gamut (channels: 00, 55, aa, ff).
+# Each Mine picks one at random over `inks`.
+palettes:
+  # 1. Classic IBM EGA default 16-colour palette
+  - { black: "#000000", blue: "#0000aa", green: "#00aa00", cyan: "#00aaaa", red: "#aa0000", magenta: "#aa00aa", brown: "#aa5500", white: "#aaaaaa", dark-grey: "#555555", light-blue: "#5555ff", light-green: "#55ff55", light-cyan: "#55ffff", light-red: "#ff5555", light-magenta: "#ff55ff", yellow: "#ffff55", bright-white: "#ffffff" }
+  # 2. Sierra Adventure (warmochre, forest, royal blue)
+  - { black: "#000000", blue: "#000055", green: "#005500", cyan: "#0055aa", red: "#aa0000", magenta: "#aa0055", brown: "#aa5500", white: "#aaaaaa", dark-grey: "#555555", light-blue: "#5555ff", light-green: "#55aa55", light-cyan: "#55ffff", light-red: "#ff5500", light-magenta: "#ff55aa", yellow: "#ffff55", bright-white: "#ffffff" }
+  # 3. Deep Ocean (teals, indigos, seafoam)
+  - { black: "#000000", blue: "#0000aa", green: "#005555", cyan: "#00aaaa", red: "#550055", magenta: "#aa00aa", brown: "#555500", white: "#aaaaaa", dark-grey: "#005555", light-blue: "#0055ff", light-green: "#55ffaa", light-cyan: "#aaffff", light-red: "#ff55aa", light-magenta: "#aa55ff", yellow: "#ffffaa", bright-white: "#ffffff" }
+  # 4. Volcanic Copper (ambers, rust, slate)
+  - { black: "#000000", blue: "#0055aa", green: "#55aa00", cyan: "#55aaaa", red: "#aa0000", magenta: "#aa0055", brown: "#aa5500", white: "#aaaaaa", dark-grey: "#555555", light-blue: "#55aaff", light-green: "#aaff55", light-cyan: "#aaffff", light-red: "#ff5500", light-magenta: "#ff5555", yellow: "#ffaa00", bright-white: "#ffffff" }
+  # 5. Synthwave 64 (electric purples, hot magentas, cyan)
+  - { black: "#000000", blue: "#5500aa", green: "#00aa55", cyan: "#00aaaa", red: "#aa0055", magenta: "#aa00ff", brown: "#aa5555", white: "#aaaaaa", dark-grey: "#555555", light-blue: "#5555ff", light-green: "#55ffaa", light-cyan: "#55ffff", light-red: "#ff5555", light-magenta: "#ff55ff", yellow: "#ffff55", bright-white: "#ffffff" }
+  # 6. Forest & Gold (moss, pine, amber)
+  - { black: "#000000", blue: "#005555", green: "#00aa00", cyan: "#00aa55", red: "#aa5500", magenta: "#aa00aa", brown: "#555500", white: "#aaaaaa", dark-grey: "#555555", light-blue: "#55aaaa", light-green: "#55ff55", light-cyan: "#aaffaa", light-red: "#ffaa55", light-magenta: "#ff55aa", yellow: "#ffff00", bright-white: "#ffffff" }
+  # 7. High-Contrast Terminal (muted midtones, vivid highlights)
+  - { black: "#000000", blue: "#0000ff", green: "#00aa00", cyan: "#00aaaa", red: "#aa0000", magenta: "#aa00aa", brown: "#aa5500", white: "#aaaaaa", dark-grey: "#555555", light-blue: "#55aaff", light-green: "#00ff55", light-cyan: "#00ffff", light-red: "#ff0055", light-magenta: "#ff55ff", yellow: "#ffff55", bright-white: "#ffffff" }
+
+# Plain-text CP437/BMP glyphs mapped to EGA's 16 inks.
+glyphs:
+  rock:
+    - { ch: "▓", ink: white, bg: dark-grey }
+    - { ch: "▒", ink: white, bg: dark-grey }
+    - { ch: "░", ink: dark-grey }
+  encrypted:
+    - { ch: "╬", ink: light-cyan, bg: blue }
+    - { ch: "┼", ink: cyan, bg: blue }
+    - { ch: "·", ink: light-blue }
+  item: { ch: "¤", ink: yellow }
+  dwarf:
+    - { ch: "☺", ink: bright-white }
+    - { ch: "☻", ink: yellow }
+    - { ch: "☺", ink: light-cyan }
+    - { ch: "☼", ink: yellow }
+  wall:
+    h: { ch: "═", ink: light-blue }
+    v: { ch: "║", ink: light-blue }
+    tl: { ch: "╔", ink: light-blue }
+    tr: { ch: "╗", ink: light-blue }
+    bl: { ch: "╚", ink: light-blue }
+    br: { ch: "╝", ink: light-blue }
+  gapL: { ch: "╡", ink: light-blue }
+  gapR: { ch: "╞", ink: light-blue }
+  portBuried: { ch: "▒", ink: cyan }
+  portOpen: " "
+  collect: { ch: "⇩", ink: light-green }
+  spawn: { ch: "+", ink: light-magenta }
+  upgrade: { ch: "⇧", ink: yellow }
+  bugs:
+    typo-locust: { ch: "¿", ink: light-red }
+    rubber-duck-herald: { ch: "♪", ink: yellow }
+    off-by-one-gremlin: { ch: "±", ink: light-green }
+    buffer-underrun-slug: { ch: "⊖", ink: cyan }
+    endianness-crab: { ch: "⇄", ink: light-magenta }
+    bit-rot-weevil: { ch: "⍼", ink: brown }
+    cache-miss-mole: { ch: "⍰", ink: light-blue }
+    timezone-gremlin: { ch: "⧖", ink: light-cyan }
+    404-mantis: { ch: "⦸", ink: light-red }
+    dangling-pointer-wasp: { ch: "⤼", ink: yellow }
+    memory-leak-leach: { ch: "≋", ink: light-blue }
+    zombie-process-larva: { ch: "♲", ink: light-green }
+    race-condition-tick: { ch: "⇶", ink: light-magenta }
+    merge-conflict-crab: { ch: "⋕", ink: light-red }
+    heisenbug-moth: { ch: "∿", ink: light-cyan }
+    dependency-hell-centipede: { ch: "⩶", ink: brown }
+    null-pointer-phantom: { ch: "∅", ink: bright-white }
+    infinite-loop-beetle: { ch: "∞", ink: yellow }
+
+mineNames:
+  - 64-Color Strata
+  - Register 3C0h
+  - Bitplane Basin
+  - Palette Swap Pit
+  - The 16-Ink Shaft
+  - Scanline Seam
+
+devices:
+  cpu: { ladder: CPUs, tiers: [3, 7] }
+  dram: { ladder: DRAM, tiers: [3, 9] }
+  storage: { ladder: Storage, tiers: [2, 8] }
+  vram: { ladder: VRAM, tiers: [2, 6] }
+  coprocessor: { ladder: Coprocessors, tiers: [2, 5], firstMine: 2 }
+  comm: { ladder: CommPorts, tiers: [2, 5] }

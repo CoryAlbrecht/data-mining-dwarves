@@ -116,6 +116,10 @@ describe('withClient', () => {
     expectHardened(css);
     const text = await css.text();
     expect(text).toContain('.theme-VT-100');
+    expect(text).toContain('.theme-EGA');
+    expect(text).toContain('Web437_IBM_EGA_8x14.woff');
+    expect(text).toContain('.theme-VGA');
+    expect(text).toContain('Web437_IBM_VGA_9x16.woff');
     expect(text).toContain('url(fonts/vt323-latin-400-normal.woff2)');
     const font = await server.request('/themes/fonts/vt323-latin-400-normal.woff2');
     expect(font.status).toBe(200);
