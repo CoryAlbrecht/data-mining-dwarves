@@ -3,7 +3,7 @@
 # Interim: Campaigns replace this file (#210).
 lans:
   - { theme: VT-100, mines: 4 }
-  - { theme: classic, mines: 8 }
+  - { theme: CGA, mines: 8 }
   - { theme: classic, mines: 16 }
   - { theme: classic, mines: 32 }
   - { theme: classic, mines: 64 }

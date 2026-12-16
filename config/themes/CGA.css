@@ -1,0 +1,59 @@
+/* CGA: 16-colour IBM RGBI text mode. Look only: the phosphor, its glow, scan lines, and the fonts.
+   The page sets --ink-* from CGA.yaml's inks, --font to its font stack and --font-face to the
+   stack's first font (apps/client/src/components/theme.ts). */
+
+@font-face {
+  font-family: 'IBM CGA';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(fonts/Web437_IBM_CGA.woff) format('woff');
+}
+
+/* A dialog is a white-framed CGA box with a double-line (╔═╗) border. */
+.theme-CGA.game-dialog { border-radius: 0; position: fixed; }
+.theme-CGA.game-dialog .panel { border: 4px double var(--ink-white); border-radius: 0; background: transparent; }
+
+.theme-CGA {
+  --ink: var(--ink-white);
+  --ink-dim: var(--ink-dark-grey);
+  --accent: var(--ink-light-cyan);
+  --gold: var(--ink-yellow);
+  --panel: #08080c;
+  --panel-2: #101018;
+  --tiny-bg: #000000;
+  position: relative;
+  font-family: var(--font);
+  font-variant-emoji: text;
+  text-shadow: 0 0 1px currentColor, 0 0 4px color-mix(in srgb, currentColor 35%, transparent);
+  background: radial-gradient(ellipse at center, #0a0a10 0%, #000000 88%);
+}
+.theme-CGA button { font-family: inherit; }
+.theme-CGA .wall, .theme-CGA .cell, .theme-CGA .bug-glyph { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; }
+/* CGA's 8x8 glyphs are already square: disable the 2x horizontal stretch used for 8x16 cells. */
+.theme-CGA .wall .glyph,
+.theme-CGA .cell:not(.cell-label) .glyph,
+.theme-CGA .dwarf .glyph,
+.theme-CGA .cell-fork-mark .glyph { transform: none; }
+.theme-CGA .tiny, .theme-CGA .cell-label .glyph { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; }
+.theme-CGA .cell-label .glyph { font-size: 40cqh; }
+.theme-CGA .cell-fork-mark .glyph { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; font-size: 100cqh; }
+.theme-CGA .wall .glyph.port-label { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; font-size: min(40cqh, calc(180cqw / var(--chars))); }
+.theme-CGA .wall .glyph.port-label-big { font-size: min(56cqh, calc(195cqw / var(--chars))); }
+.theme-CGA .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(195cqw / var(--chars))); }
+.theme-CGA .tiny { font-size: 38cqh; text-shadow: none; }
+.theme-CGA .panel-actions button { border-radius: 0; font-size: 1rem; }
+.theme-CGA .panel h3 { font-size: 1.15rem; font-weight: 400; }
+.theme-CGA .panel p { font-size: 0.95rem; }
+.theme-CGA .drag-ghost { color: var(--ink-light-cyan); }
+/* Noticeable CRT scanlines and moderate vignette over the Mine; no flicker. */
+.theme-CGA::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 65%, rgb(0 0 0 / 0.45) 100%);
+}
