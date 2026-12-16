@@ -72,8 +72,8 @@ describe('Comm Port Technologies', () => {
     }
     for (const d of [5, 6, 7, 8, 9, 10, 11, 12]) {
       const tier = commPortTier(startTech(d));
-      expect(tier).toBeGreaterThanOrEqual(1);
-      expect(tier).toBeLessThanOrEqual(3);
+      expect(tier).toBeGreaterThanOrEqual(2);
+      expect(tier).toBeLessThanOrEqual(7);
     }
   });
 });

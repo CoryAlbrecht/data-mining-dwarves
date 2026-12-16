@@ -178,7 +178,7 @@ function vt100(from: string, to: string): string {
 describe('loadConfig: Themes and LANs', () => {
   it('reads the Themes config/procedural.yaml uses, the LANs, and the CSS and fonts the page loads', () => {
     const { config, themes } = loadInstall();
-    expect(Object.keys(config.themes)).toEqual(['VT-100', 'classic']);
+    expect(Object.keys(config.themes)).toEqual(['VT-100', 'CGA', 'classic']);
     expect(config.lans[0]).toEqual({ theme: 'VT-100', mines: 4 });
     expect(config.lans.map((l) => l.mines)).toEqual([4, 8, 16, 32, 64, 128]);
     const vt = config.themes['VT-100']!;
@@ -188,8 +188,11 @@ describe('loadConfig: Themes and LANs', () => {
     expect(vt.palettes).toBeUndefined();
     expect(config.themes.classic!.palettes).toHaveLength(3);
     expect(themes.css).toContain('.theme-VT-100');
+    expect(themes.css).toContain('.theme-CGA');
     expect(themes.css).toContain('.theme-classic');
-    expect([...themes.fonts.keys()]).toEqual(vt.fonts.map((f) => f.file));
+    expect([...themes.fonts.keys()]).toEqual(
+      [...vt.fonts, ...config.themes.CGA!.fonts].map((f) => f.file),
+    );
   });
 
   it("lets an Install's Theme or its CSS replace the stock one, and either changes the Mine identity", () => {
@@ -210,7 +213,7 @@ describe('loadConfig: Themes and LANs', () => {
     putTheme('Amber', vt100('name: VT-100', 'name: Amber'));
     const config = load();
     expect(config.hash).toBe(stock.hash);
-    expect(Object.keys(config.themes)).toEqual(['VT-100', 'classic']);
+    expect(Object.keys(config.themes)).toEqual(['VT-100', 'CGA', 'classic']);
     putTheme('Amber', vt100('  item: "¤"\n', ''));
     expect(load).toThrow('Amber.yaml: glyphs: missing glyph "item"');
   });
@@ -301,8 +304,8 @@ describe('loadConfig: Themes and LANs', () => {
     });
 
     it('a LAN list naming a Theme that does not exist, or no Mines', () => {
-      const path = putFile('.', 'procedural.yaml', 'lans:\n  - { theme: CGA, mines: 4 }\n');
-      expect(load).toThrow(`${path}: LAN #1: no Theme "CGA" in config/themes`);
+      const path = putFile('.', 'procedural.yaml', 'lans:\n  - { theme: NoSuchTheme, mines: 4 }\n');
+      expect(load).toThrow(`${path}: LAN #1: no Theme "NoSuchTheme" in config/themes`);
       putFile('.', 'procedural.yaml', 'lans:\n  - { theme: VT-100, mines: 0 }\n');
       expect(load).toThrow(`${path}: LAN #1: "mines" must be a whole number of at least 1`);
     });

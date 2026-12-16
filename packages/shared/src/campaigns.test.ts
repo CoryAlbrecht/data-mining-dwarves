@@ -73,7 +73,7 @@ describe('Campaign format & round-trip', () => {
       version: 1,
       lans: [
         { theme: 'VT-100', mines: authored, forkLevel: 2 },
-        { theme: 'classic', mines: 8 },
+        { theme: 'CGA', mines: 8 },
       ],
     };
     const replayed = campaignMines(campaign, currentConfig().themes);

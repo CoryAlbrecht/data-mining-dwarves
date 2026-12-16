@@ -1,0 +1,98 @@
+# CGA: 16-colour IBM RGBI text mode, the second LAN's look. Its look (scanlines, glow, fonts)
+# is CGA.css; what each field here means: "Themes" in docs/DESIGN.md.
+name: CGA
+
+# The font stack, first choice first: the retro face, then DMD Unifont for nearly any other
+# character, then Noto Emoji as a last resort. The page adds `monospace` at the end.
+font: [IBM CGA, DMD Unifont, Noto Emoji]
+
+# Font files this Theme ships, in config/themes/fonts/, each with the licence that lets us
+# redistribute it.
+fonts:
+  - file: Web437_IBM_CGA.woff
+    licence: CC-BY-SA-4.0 (IBM-Oldschool-PC-CC-BY-SA-4.0.txt)
+
+# All 16 IBM RGBI text-mode colours. The page sets each as --ink-<name>.
+inks:
+  black: "#000000"
+  blue: "#0000aa"
+  green: "#00aa00"
+  cyan: "#00aaaa"
+  red: "#aa0000"
+  magenta: "#aa00aa"
+  brown: "#aa5500"
+  white: "#aaaaaa"
+  dark-grey: "#555555"
+  light-blue: "#5555ff"
+  light-green: "#55ff55"
+  light-cyan: "#55ffff"
+  light-red: "#ff5555"
+  light-magenta: "#ff55ff"
+  yellow: "#ffff55"
+  bright-white: "#ffffff"
+
+# Plain text in the Basic Multilingual Plane: no emoji.
+glyphs:
+  rock:
+    - { ch: "▓", ink: brown }
+    - { ch: "▒", ink: brown }
+    - { ch: "░", ink: dark-grey }
+  encrypted:
+    - { ch: "╬", ink: light-magenta }
+    - { ch: "┼", ink: magenta }
+    - { ch: "·", ink: dark-grey }
+  item: { ch: "¤", ink: yellow }
+  dwarf:
+    - { ch: "☺", ink: light-cyan }
+    - { ch: "☻", ink: light-cyan }
+    - { ch: "☺", ink: white }
+    - { ch: "☼", ink: light-cyan }
+  wall:
+    h: { ch: "═", ink: white }
+    v: { ch: "║", ink: white }
+    tl: { ch: "╔", ink: white }
+    tr: { ch: "╗", ink: white }
+    bl: { ch: "╚", ink: white }
+    br: { ch: "╝", ink: white }
+  gapL: { ch: "╡", ink: white }
+  gapR: { ch: "╞", ink: white }
+  portBuried: { ch: "▒", ink: cyan }
+  portOpen: " "
+  collect: { ch: "⇩", ink: light-green }
+  spawn: { ch: "+", ink: light-cyan }
+  upgrade: { ch: "⇧", ink: yellow }
+  bugs:
+    typo-locust: { ch: "¿", ink: light-red }
+    rubber-duck-herald: { ch: "♪", ink: yellow }
+    off-by-one-gremlin: { ch: "±", ink: light-green }
+    buffer-underrun-slug: { ch: "⊖", ink: cyan }
+    endianness-crab: { ch: "⇄", ink: light-red }
+    bit-rot-weevil: { ch: "⍼", ink: brown }
+    cache-miss-mole: { ch: "⍰", ink: light-magenta }
+    timezone-gremlin: { ch: "⧖", ink: light-blue }
+    404-mantis: { ch: "⦸", ink: red }
+    dangling-pointer-wasp: { ch: "⤼", ink: yellow }
+    memory-leak-leach: { ch: "≋", ink: light-cyan }
+    zombie-process-larva: { ch: "♲", ink: green }
+    race-condition-tick: { ch: "⇶", ink: light-red }
+    merge-conflict-crab: { ch: "⋕", ink: light-magenta }
+    heisenbug-moth: { ch: "∿", ink: bright-white }
+    dependency-hell-centipede: { ch: "⩶", ink: red }
+    null-pointer-phantom: { ch: "∅", ink: light-blue }
+    infinite-loop-beetle: { ch: "∞", ink: light-green }
+
+# A Mine's name, picked at random for each Mine.
+mineNames:
+  - "Mode 4: Magenta & Cyan"
+  - "Palette 0: Low Intensity"
+  - "80x25 Text Mode Tunnel"
+  - "The Composite Artifact Pit"
+
+# The Device ladder each type uses here, and the tiers its Mines draw from (FORMULAS.md §7).
+devices:
+  cpu: { ladder: CPUs, tiers: [2, 6] }
+  dram: { ladder: DRAM, tiers: [2, 7] }
+  storage: { ladder: Storage, tiers: [2, 6] }
+  vram: { ladder: VRAM, tiers: [1, 3] }
+  coprocessor: { ladder: Coprocessors, tiers: [2, 5] }
+  comm: { ladder: CommPorts, tiers: [2, 7] }
