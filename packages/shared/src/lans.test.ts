@@ -31,10 +31,12 @@ describe('LANs', () => {
     expect(themeOfLan(last + 5).id).toBe(lans[last]!.theme);
   });
 
-  it('gives the first LAN VT-100, the second CGA, and the ones after it the classic placeholder', () => {
+  it('gives the first LAN VT-100, the second CGA, the third EGA, the fourth VGA, and the ones after it the classic placeholder', () => {
     expect(themeOfLan(0).id).toBe('VT-100');
     expect(themeOfLan(1).id).toBe('CGA');
     expect(themeOfLan(2).id).toBe('EGA');
+    expect(themeOfLan(3).id).toBe('VGA');
+    expect(themeOfLan(4).id).toBe('classic');
   });
 
   it('draws Mine 1 CPU and Comm from VT-100 tiers, with no VRAM or coprocessor before Mine 3', () => {
