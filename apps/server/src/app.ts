@@ -1,10 +1,14 @@
+import { resolve } from 'node:path';
+import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context } from 'hono';
-import { mineIdentity } from '@dmd/shared';
+import { mineIdentity, THEME_FONTS_PATH, THEMES_CSS_PATH } from '@dmd/shared';
+import { loadInstall, themeFile, type ThemeAssets } from '@dmd/shared/node';
 import { secureHeaders } from 'hono/secure-headers';
 import { logger } from './logger.ts';
 import { requestLog } from './requestLog.ts';
 import { leaderboard } from './routes/leaderboard.ts';
 import { levels } from './routes/levels.ts';
+import { previewRoutes } from './routes/preview.ts';
 import { store } from './routes/store.ts';
 
 /**
@@ -64,7 +68,11 @@ export const API_NOT_FOUND = { error: 'not found' } as const;
  * Creates the API Hono app under `/api`. Tests call `createApp()` (or `app`) in memory;
  * production wraps it with `withClient` (withClient.ts) to serve the built client from the same origin.
  */
-export function createApp({ tls = false }: { tls?: boolean } = {}) {
+const UNIFONT_ROOT = resolve(import.meta.dirname, '../../client/public');
+
+export function createApp({ tls = false, themes }: { tls?: boolean; themes?: ThemeAssets } = {}) {
+  const install = loadInstall(process.env as { CONFIG_DIR?: string });
+  const resolvedThemes = themes ?? install.themes;
   const httpHeaders = secureHeaders({
     contentSecurityPolicy: CONTENT_SECURITY_POLICY,
     strictTransportSecurity: false,
@@ -72,6 +80,14 @@ export function createApp({ tls = false }: { tls?: boolean } = {}) {
   const httpsHeaders = secureHeaders({
     contentSecurityPolicy: HTTPS_CONTENT_SECURITY_POLICY,
   });
+
+  const serveTheme = (path: string, c: Context, next: () => Promise<void>) => {
+    const file = themeFile(resolvedThemes, path);
+    if (!file) return next();
+    c.header('Content-Type', file.type);
+    c.header('Cache-Control', path.startsWith(THEME_FONTS_PATH) ? 'public, max-age=86400' : 'no-cache');
+    return c.body(typeof file.body === 'string' ? file.body : new Uint8Array(file.body));
+  };
 
   return new Hono()
     .use(async (c, next) => {
@@ -81,6 +97,14 @@ export function createApp({ tls = false }: { tls?: boolean } = {}) {
       addVary(c.res.headers, FORWARDED_PROTO);
     })
     .use(requestLog())
+    .route('/preview', previewRoutes(install.config.themes))
+    .get(THEMES_CSS_PATH, (c, next) => serveTheme(c.req.path, c, next))
+    .get(`${THEME_FONTS_PATH}*`, (c, next) => serveTheme(c.req.path, c, next))
+    .use('/fonts/unifont/*', async (c, next) => {
+      const res = await serveStatic({ root: UNIFONT_ROOT })(c, next);
+      if (res?.ok) res.headers.set('Cache-Control', 'public, max-age=86400');
+      return res;
+    })
     .basePath('/api')
     // Docker's HEALTHCHECK calls this; `mineId` shows an operator which Mine identity this Install serves.
     .get('/health', (c) => c.json({ ok: true, mineId: mineIdentity(), status: 'All systems mining.' }))
