@@ -178,7 +178,7 @@ function vt100(from: string, to: string): string {
 describe('loadConfig: Themes and LANs', () => {
   it('reads the Themes config/procedural.yaml uses, the LANs, and the CSS and fonts the page loads', () => {
     const { config, themes } = loadInstall();
-    expect(Object.keys(config.themes)).toEqual(['VT-100', 'CGA', 'EGA', 'classic']);
+    expect(Object.keys(config.themes)).toEqual(['VT-100', 'CGA', 'EGA', 'VGA', 'classic']);
     expect(config.lans[0]).toEqual({ theme: 'VT-100', mines: 4 });
     expect(config.lans.map((l) => l.mines)).toEqual([4, 8, 16, 32, 64, 128]);
     const vt = config.themes['VT-100']!;
@@ -186,13 +186,15 @@ describe('loadConfig: Themes and LANs', () => {
     expect(vt.glyphs.rock).toEqual(['▓', '▒', '░']);
     expect(vt.devices.vram).toEqual({ ladder: 'VRAM', tiers: [0, 0], firstMine: 2 });
     expect(vt.palettes).toBeUndefined();
+    expect(config.themes.VGA!.palettes).toHaveLength(7);
     expect(config.themes.classic!.palettes).toHaveLength(3);
     expect(themes.css).toContain('.theme-VT-100');
     expect(themes.css).toContain('.theme-CGA');
     expect(themes.css).toContain('.theme-classic');
     expect(themes.css).toContain('.theme-EGA');
+    expect(themes.css).toContain('.theme-VGA');
     expect([...themes.fonts.keys()]).toEqual(
-      [...vt.fonts, ...config.themes.CGA!.fonts, ...config.themes.EGA!.fonts].map((f) => f.file),
+      [...vt.fonts, ...config.themes.CGA!.fonts, ...config.themes.EGA!.fonts, ...config.themes.VGA!.fonts].map((f) => f.file),
     );
   });
 
@@ -214,7 +216,7 @@ describe('loadConfig: Themes and LANs', () => {
     putTheme('Amber', vt100('name: VT-100', 'name: Amber'));
     const config = load();
     expect(config.hash).toBe(stock.hash);
-    expect(Object.keys(config.themes)).toEqual(['VT-100', 'CGA', 'EGA', 'classic']);
+    expect(Object.keys(config.themes)).toEqual(['VT-100', 'CGA', 'EGA', 'VGA', 'classic']);
     putTheme('Amber', vt100('  item: "¤"\n', ''));
     expect(load).toThrow('Amber.yaml: glyphs: missing glyph "item"');
   });

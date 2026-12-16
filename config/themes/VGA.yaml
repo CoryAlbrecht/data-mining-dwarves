@@ -1,0 +1,117 @@
+# VGA: 16-colour text mode from a 262,144-colour gamut (RGB666), the fourth LAN's look. Its
+# look (faint scanlines, crisp pixels, fonts) is VGA.css; what each field here means: "Themes"
+# in docs/DESIGN.md.
+name: VGA
+
+# The font stack, first choice first: IBM VGA 9x16, then DMD Unifont for nearly any other
+# character, then Noto Emoji as a last resort. The page adds `monospace` at the end.
+font: [IBM VGA 9x16, DMD Unifont, Noto Emoji]
+
+# Font files this Theme ships, in config/themes/fonts/, each with the licence that lets us
+# redistribute.
+fonts:
+  - file: Web437_IBM_VGA_9x16.woff
+    licence: CC-BY-SA-4.0 (IBM-Oldschool-PC-CC-BY-SA-4.0.txt)
+
+# Named inks: the classic 16-colour VGA default palette.
+inks:
+  black: "#000000"
+  blue: "#0000aa"
+  green: "#00aa00"
+  cyan: "#00aaaa"
+  red: "#aa0000"
+  magenta: "#aa00aa"
+  brown: "#aa5500"
+  white: "#aaaaaa"
+  dark-grey: "#555555"
+  light-blue: "#5555ff"
+  light-green: "#55ff55"
+  light-cyan: "#55ffff"
+  light-red: "#ff5555"
+  light-magenta: "#ff55ff"
+  yellow: "#ffff55"
+  bright-white: "#ffffff"
+
+# Curated 16-colour palettes drawn from the VGA 18-bit gamut.
+# Each Mine picks one at random over `inks`.
+palettes:
+  # 1. Classic IBM VGA default 16-colour palette
+  - { black: "#000000", blue: "#0000aa", green: "#00aa00", cyan: "#00aaaa", red: "#aa0000", magenta: "#aa00aa", brown: "#aa5500", white: "#aaaaaa", dark-grey: "#555555", light-blue: "#5555ff", light-green: "#55ff55", light-cyan: "#55ffff", light-red: "#ff5555", light-magenta: "#ff55ff", yellow: "#ffff55", bright-white: "#ffffff" }
+  # 2. Mode 13h Stone & Crimson
+  - { black: "#000000", blue: "#1c3879", green: "#2d6a4f", cyan: "#2a9d8f", red: "#9b2226", magenta: "#7b2cbf", brown: "#ae6f28", white: "#b8b8c0", dark-grey: "#4a4e5a", light-blue: "#5a8dee", light-green: "#52b788", light-cyan: "#64dfdf", light-red: "#e63946", light-magenta: "#c77dff", yellow: "#f4d35e", bright-white: "#ffffff" }
+  # 3. Demoscene Plasma
+  - { black: "#000000", blue: "#240046", green: "#008b74", cyan: "#00b4d8", red: "#b5179e", magenta: "#7209b7", brown: "#c86d51", white: "#c0c0c8", dark-grey: "#4d445f", light-blue: "#4cc9f0", light-green: "#38f2af", light-cyan: "#90e0ef", light-red: "#ff4d6d", light-magenta: "#f72585", yellow: "#ffd166", bright-white: "#ffffff" }
+  # 4. Deep Cobalt & Amber
+  - { black: "#000000", blue: "#0b2545", green: "#1b6b5a", cyan: "#1d7874", red: "#8c2f39", magenta: "#6d3b68", brown: "#b5651d", white: "#b6bec8", dark-grey: "#415a77", light-blue: "#4ea8de", light-green: "#66d2a4", light-cyan: "#72efdd", light-red: "#e76f51", light-magenta: "#d67ab1", yellow: "#ffb703", bright-white: "#ffffff" }
+  # 5. Emerald & Slate
+  - { black: "#000000", blue: "#1d3557", green: "#1b4332", cyan: "#218380", red: "#8f2d56", magenta: "#6a4c93", brown: "#9c6644", white: "#b7c0c7", dark-grey: "#495057", light-blue: "#457b9d", light-green: "#70e000", light-cyan: "#80ffdb", light-red: "#ff595e", light-magenta: "#b56576", yellow: "#ffca3a", bright-white: "#ffffff" }
+  # 6. Sunset CRT
+  - { black: "#000000", blue: "#2b2d42", green: "#3a7d44", cyan: "#3d9970", red: "#a4161a", magenta: "#8338ec", brown: "#bc6c25", white: "#c5bfb8", dark-grey: "#5c5552", light-blue: "#669bbc", light-green: "#80ed99", light-cyan: "#8ecae6", light-red: "#fb5607", light-magenta: "#ff006e", yellow: "#ffbe0b", bright-white: "#ffffff" }
+  # 7. Midnight Neon
+  - { black: "#000000", blue: "#120d31", green: "#087f5b", cyan: "#0ca678", red: "#a61e4d", magenta: "#862e9c", brown: "#b36b00", white: "#b8c0cc", dark-grey: "#495057", light-blue: "#4c6ef5", light-green: "#69db7c", light-cyan: "#3bc9db", light-red: "#ff6b6b", light-magenta: "#f06595", yellow: "#ffe066", bright-white: "#ffffff" }
+
+# Plain-text CP437/BMP glyphs mapped to VGA's 16 inks.
+glyphs:
+  rock:
+    - { ch: "▓", ink: white, bg: dark-grey }
+    - { ch: "▒", ink: white, bg: dark-grey }
+    - { ch: "░", ink: dark-grey }
+  encrypted:
+    - { ch: "╬", ink: light-cyan, bg: blue }
+    - { ch: "┼", ink: cyan, bg: blue }
+    - { ch: "·", ink: light-blue }
+  item: { ch: "¤", ink: yellow }
+  dwarf:
+    - { ch: "☺", ink: bright-white }
+    - { ch: "☻", ink: yellow }
+    - { ch: "☺", ink: light-cyan }
+    - { ch: "☼", ink: yellow }
+  wall:
+    h: { ch: "═", ink: light-blue }
+    v: { ch: "║", ink: light-blue }
+    tl: { ch: "╔", ink: light-blue }
+    tr: { ch: "╗", ink: light-blue }
+    bl: { ch: "╚", ink: light-blue }
+    br: { ch: "╝", ink: light-blue }
+  gapL: { ch: "╡", ink: light-blue }
+  gapR: { ch: "╞", ink: light-blue }
+  portBuried: { ch: "▒", ink: cyan }
+  portOpen: " "
+  collect: { ch: "⇩", ink: light-green }
+  spawn: { ch: "+", ink: light-magenta }
+  upgrade: { ch: "⇧", ink: yellow }
+  bugs:
+    typo-locust: { ch: "¿", ink: light-red }
+    rubber-duck-herald: { ch: "♪", ink: yellow }
+    off-by-one-gremlin: { ch: "±", ink: light-green }
+    buffer-underrun-slug: { ch: "⊖", ink: cyan }
+    endianness-crab: { ch: "⇄", ink: light-magenta }
+    bit-rot-weevil: { ch: "⍼", ink: brown }
+    cache-miss-mole: { ch: "⍰", ink: light-blue }
+    timezone-gremlin: { ch: "⧖", ink: light-cyan }
+    404-mantis: { ch: "⦸", ink: light-red }
+    dangling-pointer-wasp: { ch: "⤼", ink: yellow }
+    memory-leak-leach: { ch: "≋", ink: light-blue }
+    zombie-process-larva: { ch: "♲", ink: light-green }
+    race-condition-tick: { ch: "⇶", ink: light-magenta }
+    merge-conflict-crab: { ch: "⋕", ink: light-red }
+    heisenbug-moth: { ch: "∿", ink: light-cyan }
+    dependency-hell-centipede: { ch: "⩶", ink: brown }
+    null-pointer-phantom: { ch: "∅", ink: bright-white }
+    infinite-loop-beetle: { ch: "∞", ink: yellow }
+
+mineNames:
+  - 256-Color Vein
+  - Mode 13h Shaft
+  - DAC Register Drift
+  - Raster Bar Ridge
+  - VSync Seam
+  - 640x480 Cavern
+
+devices:
+  cpu: { ladder: CPUs, tiers: [4, 7] }
+  dram: { ladder: DRAM, tiers: [4, 10] }
+  storage: { ladder: Storage, tiers: [4, 10] }
+  vram: { ladder: VRAM, tiers: [4, 8] }
+  coprocessor: { ladder: Coprocessors, tiers: [3, 5], firstMine: 2 }
+  comm: { ladder: CommPorts, tiers: [3, 7] }

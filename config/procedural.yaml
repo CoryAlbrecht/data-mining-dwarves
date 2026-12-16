@@ -5,6 +5,6 @@ lans:
   - { theme: VT-100, mines: 4 }
   - { theme: CGA, mines: 8 }
   - { theme: EGA, mines: 16 }
-  - { theme: classic, mines: 32 }
+  - { theme: VGA, mines: 32 }
   - { theme: classic, mines: 64 }
   - { theme: classic, mines: 128 }

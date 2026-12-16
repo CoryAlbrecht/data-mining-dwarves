@@ -206,7 +206,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   The CSS holds the look only (scanlines, glow, bleed, fonts), scoped under `.theme-<id>`.
 - **VT-100**, the first LAN's Theme, is a green phosphor terminal: **everything inside the Mine is
   phosphor green**, with only brightness varying. **No emoji**; any other character in the Basic
-  Multilingual Plane is fine. Later LANs wear the `classic` placeholder until the CGA Theme lands.
+  Multilingual Plane is fine. LAN 2 wears `CGA`, LAN 3 wears `EGA`, LAN 4 wears `VGA`, and LAN 5+
+  wear the `classic` placeholder.
 - Dwarves **dance** through the Theme's glyph frames while mining. The **selected dwarf blinks**
   like a cursor; it's the only thing in a Mine shown as selected.
 
