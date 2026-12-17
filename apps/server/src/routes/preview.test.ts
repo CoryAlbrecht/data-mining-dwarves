@@ -115,11 +115,15 @@ describe('preview route', () => {
     const cssText = await css.text();
     expect(cssText).toContain('.cell-label .glyph {');
     expect(cssText).not.toContain('.cell.cell-label:not(.cell-fork-mark) .glyph');
+    expect(cssText).toContain('.device-fill-m1-ram { left: 70%;');
+    expect(cssText).toContain('width: 20%;');
 
     const allCss = await app.request('/themes/all.css');
     const allCssText = await allCss.text();
     expect(allCssText).toContain('.theme-CGA .cell-label .glyph { font-size: 19cqh; line-height: 24cqh; }');
     expect(allCssText).toContain('calc(90cqw / var(--chars))');
     expect(allCssText).toContain('calc(95cqw / var(--chars))');
+    expect(allCssText).toContain('.theme-EGA .cell-label .glyph { font-size: 40cqh; transform: none; }');
+    expect(allCssText).toContain('.theme-VGA .cell-label .glyph { font-size: 40cqh; transform: none; }');
   });
 });
