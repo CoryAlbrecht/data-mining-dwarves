@@ -56,6 +56,13 @@ export function envScriptRevision(hash: string, dev = false): string {
 export const SW_BUILD_VALUES = { levelsCache: levelsCacheName(''), envScriptRevision: envScriptRevision('') } as const;
 
 /**
+ * URLs (matched against `url.pathname + url.search`, per Workbox's NavigationRoute) that must
+ * bypass the service worker's precached `index.html` navigation fallback and go to the server
+ * instead: the API and the server-rendered Theme preview page.
+ */
+export const SW_NAVIGATE_FALLBACK_DENYLIST: readonly RegExp[] = [/^\/api\//, /^\/preview(?:\/|\?|$)/];
+
+/**
  * The built service worker `sw` patched for `env`'s overrides and `config`: its Mines cache name
  * and the precache revision of `/dmd-env.js` follow the Mine identity hash (identityHash), and the
  * revision follows `devMode` too. New overrides or config files, or a switch into or out of Dev
