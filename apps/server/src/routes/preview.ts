@@ -1,5 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Hono } from 'hono';
-import { BUGS, type Glyph, type Theme } from '@dmd/shared';
+import { BUGS, MINE_HEIGHT, MINE_WIDTH, type Glyph, type Theme } from '@dmd/shared';
 
 const GENERIC_FONTS = new Set([
   'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'math', 'emoji', 'fangsong',
@@ -11,15 +13,23 @@ const family = (name: string) => (GENERIC_FONTS.has(name) ? name : `'${name}'`);
 const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const UNIFONT_CSS_PATH = resolve(import.meta.dirname, '../../../client/src/fonts/unifont.css');
+const UNIFONT_CSS = existsSync(UNIFONT_CSS_PATH) ? readFileSync(UNIFONT_CSS_PATH, 'utf8') : '';
+
+/** Full-width (16×16) Unifont bug glyphs that must not be 2× stretched. */
+const UNIFONT_WIDE_GLYPHS = new Set(['⍼', '⦸', '⤼', '♲', '⩶']);
+
 function glyphChar(g: Glyph): string {
   return typeof g === 'string' ? g : g.ch;
 }
 
 function glyphClasses(g: Glyph, base: string): string {
-  if (typeof g === 'string') return base;
   const parts = [base];
-  if (g.ink) parts.push(`glyph-ink-${g.ink}`);
-  if (g.bg) parts.push(`glyph-bg-${g.bg}`);
+  if (UNIFONT_WIDE_GLYPHS.has(glyphChar(g))) parts.push('glyph-wide');
+  if (typeof g !== 'string') {
+    if (g.ink) parts.push(`glyph-ink-${g.ink}`);
+    if (g.bg) parts.push(`glyph-bg-${g.bg}`);
+  }
   return parts.join(' ');
 }
 
@@ -60,6 +70,16 @@ function renderVarsCss(theme: Theme, paletteIndex: number): string {
 }
 
 const PREVIEW_CSS = `
+:root {
+  --bg: #121118;
+  --panel: #1f1d2a;
+  --panel-2: #2b2839;
+  --text: #ece8f4;
+  --muted: #a39db3;
+  --gold: #f2b84b;
+  --select: #7fd8ff;
+  color-scheme: dark;
+}
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -100,124 +120,354 @@ body {
   align-items: flex-start;
 }
 .preview-panel {
-  padding: 12px;
-  border-radius: 6px;
-  background: var(--bg, #000);
-  color: var(--ink, #fff);
+  --ink: var(--text);
+  --ink-dim: color-mix(in srgb, var(--ink) 40%, transparent);
+  background: var(--rock-dark, var(--bg));
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink);
   font-family: var(--font, monospace);
 }
 .preview-panel h2 {
-  margin: 0 0 8px 0;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
+  padding: 0 4px;
 }
 .mine {
   position: relative;
-  display: inline-block;
-  font-family: var(--font, monospace);
-  background: var(--bg, #000);
-  color: var(--ink, #fff);
+  width: 432px;
+  max-width: 100%;
+}
+.footprint, .device-fill {
+  position: absolute;
+  pointer-events: none;
 }
 .mine-grid {
   display: grid;
-  grid-template-columns: repeat(8, 2.2rem);
-  grid-auto-rows: 2.2rem;
-  position: relative;
-  z-index: 1;
-}
-.wall, .cell {
-  container-type: size;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0;
   line-height: 1;
   user-select: none;
 }
-.device-fill {
-  position: absolute;
-  left: 12.5%;
-  top: 25%;
-  width: 25%;
-  height: 25%;
-  background: var(--ink-device, rgba(100, 180, 255, 0.2));
-  opacity: 0.35;
-  z-index: 0;
-  pointer-events: none;
+.wall, .cell {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  container-type: size;
+  color: var(--ink);
 }
-.port-label {
-  font-size: 0.7rem;
+.wall .glyph, .cell:not(.cell-label) .glyph, .dwarf .glyph {
+  display: inline-block;
+  font-size: 100cqh;
   line-height: 1;
+  transform: scaleX(2);
 }
-.port-label-big {
-  font-size: 0.85rem;
+.wall { color: var(--ink-dim); }
+.wall-port, .wall-entry { color: var(--ink); }
+.wall .glyph.port-label {
+  transform: none;
+  font-size: min(34cqh, calc(180cqw / var(--chars, 4)));
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--ink);
 }
-.tiny {
+.wall .glyph.port-label-stack, .wall .glyph.port-label-big {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.wall .glyph.port-label-big {
+  font-size: min(48cqh, calc(170cqw / var(--chars, 4)));
+}
+.chars-3 { --chars: 3; }
+.chars-4 { --chars: 4; }
+.chars-5 { --chars: 5; }
+.chars-6 { --chars: 6; }
+.corner {
   position: absolute;
-  bottom: 1px;
-  right: 2px;
-  font-size: 0.55rem;
+  top: 0;
+  right: 1px;
+  font-size: 25cqh;
+  line-height: 1;
+  color: var(--ink);
+}
+.cell { color: var(--ink-dim); }
+.cell-lit { color: var(--ink); }
+.cell-item .glyph { color: var(--gold); }
+.item, .bug {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  color: inherit;
+  font-family: inherit;
+}
+@property --fill { syntax: '<number>'; inherits: false; initial-value: 0; }
+.cell-hardware { color: var(--ink); }
+.device-fill {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--ink) 20%, transparent) calc(var(--fill) * 100%),
+    color-mix(in srgb, var(--ink) 10%, transparent) 0
+  );
+}
+.device-fill-m1-cpu { left: 10%; top: calc(3 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.65; }
+.device-fill-m1-ram { left: 60%; top: calc(6 / 14 * 100%); width: 30%; height: calc(2 / 14 * 100%); --fill: 1; }
+.device-fill-m1-disk { left: 10%; top: calc(9 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.35; }
+.device-fill-m2-copro { left: 70%; top: calc(8 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.5; }
+.cell.cell-label:not(.cell-fork-mark) .glyph {
+  font-size: 34cqh;
+  letter-spacing: -0.02em;
+  line-height: 32cqh;
+  text-align: center;
+  transform: none;
 }
 .cell-fork-mark .glyph {
   display: inline-block;
-  transform: scaleX(1.6);
+  font-size: 100cqh;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: scaleX(2);
+}
+.cell-hardware.cell-unaffordable { color: var(--ink-dim); }
+.cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
+.dig-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 10%;
+  background: var(--ink);
+  z-index: 2;
+  pointer-events: none;
+}
+.dig-bar-half { width: 55%; }
+.tiny {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 30cqh;
+  line-height: 1;
+  padding: 0 0.15em;
+  background: var(--tiny-bg, var(--rock-dark, var(--bg)));
+  z-index: 1;
+}
+.dwarf {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: inherit;
+  z-index: 1;
+}
+.dwarf-frames { position: absolute; inset: 0; }
+.dwarf-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+.dwarf-frame-on { opacity: 1; }
+.dwarf-selected .dwarf-frames { animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0.1; } }
+@keyframes pulse { 0%, 50%, 100% { opacity: 1; } 75% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .cell-full .glyph { animation: none; }
+  .dwarf-selected .dwarf-frames { animation: none; }
 }
 `;
 
+function wallCell(content: string, extraClass = '', title = ''): string {
+  const cls = extraClass ? `wall ${extraClass}` : 'wall';
+  const titleAttr = title ? ` title="${esc(title)}"` : '';
+  return `<div class="${cls}"${titleAttr}>${content}</div>`;
+}
+
+function mineCell(content: string, extraClass = '', title = '', extraAttrs = ''): string {
+  const cls = extraClass ? `cell ${extraClass}` : 'cell';
+  const titleAttr = title ? ` title="${esc(title)}"` : '';
+  return `<div class="${cls}"${titleAttr}${extraAttrs}>${content}</div>`;
+}
+
+function dwarfButton(theme: Theme, level: number, state: 'idle' | 'mining' | 'selected'): string {
+  const frames = theme.glyphs.dwarf;
+  const active = state === 'mining' ? 1 % frames.length : 0;
+  const cls = state === 'idle' ? 'dwarf' : `dwarf dwarf-${state}`;
+  const frameHtml = frames
+    .map((g, i) => `<span class="dwarf-frame${i === active ? ' dwarf-frame-on' : ''}">${renderGlyph(g)}</span>`)
+    .join('');
+  return `<button type="button" class="${cls}"><span class="dwarf-frames">${frameHtml}</span><small class="tiny">${level}</small></button>`;
+}
+
+function emptyGrid(): string[][] {
+  return Array.from({ length: MINE_HEIGHT }, () => Array.from({ length: MINE_WIDTH }, () => mineCell('')));
+}
+
+function renderMineGrid(theme: Theme, topWalls: string[], grid: string[][], bottomWalls: string[]): string {
+  const g = theme.glyphs;
+  const out: string[] = [];
+  out.push(wallCell(renderGlyph(g.wall.tl)));
+  out.push(...topWalls);
+  out.push(wallCell(renderGlyph(g.wall.tr)));
+  for (let y = 0; y < MINE_HEIGHT; y++) {
+    out.push(wallCell(renderGlyph(g.wall.v)));
+    out.push(...grid[y]!);
+    out.push(wallCell(renderGlyph(g.wall.v)));
+  }
+  out.push(wallCell(renderGlyph(g.wall.bl)));
+  out.push(...bottomWalls);
+  out.push(wallCell(renderGlyph(g.wall.br)));
+  return out.join('\n          ');
+}
+
 function renderMineOne(theme: Theme): string {
   const g = theme.glyphs;
-  // 6x5 interior -> 8 columns with walls
-  const cells: string[] = [];
+  const rock = (wear: 0 | 1 | 2, level: number, lit = false, digBar = false) =>
+    mineCell(
+      `${renderGlyph(g.rock[wear] ?? g.rock[0]!)}<small class="tiny">${level}</small>${digBar ? '<span class="dig-bar dig-bar-half"></span>' : ''}`,
+      lit ? 'cell-rock cell-lit' : 'cell-rock',
+      `Bit-rock, Level ${level}`,
+    );
+  const enc = (wear: 0 | 1 | 2, level: number, lit = false) =>
+    mineCell(
+      `${renderGlyph(g.encrypted[wear] ?? g.encrypted[0]!)}<small class="tiny">${level}</small>`,
+      lit ? 'cell-rock cell-lit' : 'cell-rock',
+      `Encrypted bit-rock, Level ${level}`,
+    );
+  const item = (title = 'Chips') =>
+    mineCell(`<button type="button" class="item">${renderGlyph(g.item)}</button>`, 'cell-item cell-lit', title);
+  const hwLabel = (text: string, title: string, extra = '') =>
+    mineCell(`<span class="glyph">${esc(text)}</span>`, `cell-hardware cell-lit cell-label${extra ? ` ${extra}` : ''}`, title);
+  const hwGlyph = (gl: Glyph, title: string, tiny?: string | number, extra = '') =>
+    mineCell(
+      `${renderGlyph(gl)}${tiny !== undefined ? `<small class="tiny">${esc(String(tiny))}</small>` : ''}`,
+      `cell-hardware cell-lit${extra ? ` ${extra}` : ''}`,
+      title,
+    );
 
-  // Top wall (8 cols): tl, h, buried comm port, open comm port, open usb port, h, h, tr
-  cells.push(`<div class="wall">${renderGlyph(g.wall.tl)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.gapL)}</div>`);
-  cells.push(`<div class="wall wall-port" title="Buried Comm port">${renderGlyph(g.portBuried)}<small class="tiny">1</small></div>`);
-  cells.push(`<div class="wall wall-port wall-port-open" title="Open Comm port"><span class="glyph port-label port-label-big">0/1</span></div>`);
-  cells.push(`<div class="wall wall-port wall-port-open" title="USB port"><span class="glyph port-label">USB</span></div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.gapR)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.h)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.tr)}</div>`);
+  // Top wall (8 interior cols): open 3-wide Comm port at x=2..4 framed by gapL/gapR
+  const topWalls = [
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.gapL)),
+    wallCell(
+      '<span class="glyph port-label port-label-stack chars-6"><span>RS-232</span><span>9600</span></span><span class="corner">⇅</span>',
+      'wall-port wall-port-open',
+      'Comm port: RS-232 9600',
+    ),
+    wallCell('<span class="glyph port-label port-label-big chars-3">1/3</span>', 'wall-port wall-port-open', 'Comm port capacity'),
+    wallCell('<span class="glyph port-label port-label-big chars-3">≤L3</span>', 'wall-port wall-port-open', 'Comm port bandwidth'),
+    wallCell(renderGlyph(g.gapR)),
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.wall.h)),
+  ];
 
-  // Row 0: rocks (3 wear states) + encrypted (3 wear states)
-  cells.push(`<div class="wall">${renderGlyph(g.wall.v)}</div>`);
-  cells.push(`<div class="cell" title="Rock wear 0">${renderGlyph(g.rock[0] ?? g.rock[0]!)}</div>`);
-  cells.push(`<div class="cell" title="Rock wear 1">${renderGlyph(g.rock[1] ?? g.rock[0]!)}</div>`);
-  cells.push(`<div class="cell" title="Rock wear 2">${renderGlyph(g.rock[2] ?? g.rock[0]!)}</div>`);
-  cells.push(`<div class="cell" title="Encrypted wear 0">${renderGlyph(g.encrypted[0] ?? g.encrypted[0]!)}</div>`);
-  cells.push(`<div class="cell" title="Encrypted wear 1">${renderGlyph(g.encrypted[1] ?? g.encrypted[0]!)}</div>`);
-  cells.push(`<div class="cell" title="Encrypted wear 2">${renderGlyph(g.encrypted[2] ?? g.encrypted[0]!)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.v)}</div>`);
+  const grid = emptyGrid();
 
-  // Row 1: dwarves (idle, mining, selected), item, device hardware, fork()
-  cells.push(`<div class="wall">${renderGlyph(g.wall.v)}</div>`);
-  cells.push(`<div class="cell" title="Dwarf idle">${renderGlyph(g.dwarf[0] ?? '@', 'dwarf')}</div>`);
-  cells.push(`<div class="cell" title="Dwarf mining">${renderGlyph(g.dwarf[1] ?? g.dwarf[0] ?? '@', 'dwarf dwarf-mining')}</div>`);
-  cells.push(`<div class="cell" title="Dwarf selected">${renderGlyph(g.dwarf[0] ?? '@', 'dwarf dwarf-selected')}</div>`);
-  cells.push(`<div class="cell" title="Item">${renderGlyph(g.item, 'item')}</div>`);
-  cells.push(`<div class="cell cell-hardware" title="Device"><span class="glyph">CPU</span></div>`);
-  cells.push(`<div class="cell cell-hardware cell-fork-mark" title="fork()"><span class="glyph">⑂</span></div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.v)}</div>`);
+  // Row 0: rocks + encrypted rocks + open path under Comm port
+  grid[0]![0] = rock(0, 1);
+  grid[0]![1] = rock(1, 2, true);
+  grid[0]![2] = mineCell(dwarfButton(theme, 1, 'idle'), 'cell-lit', 'Dwarf idle');
+  grid[0]![5] = enc(0, 2, true);
+  grid[0]![6] = rock(0, 3);
+  grid[0]![7] = rock(0, 3);
 
-  // Bottom wall
-  cells.push(`<div class="wall">${renderGlyph(g.wall.bl)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.h)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.gapL)}</div>`);
-  cells.push(`<div class="wall wall-entry" title="Entry"><span class="glyph"> </span></div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.gapR)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.h)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.h)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.br)}</div>`);
+  // Row 1: rocks across wear states, encrypted wear states, active dig bar + mining dwarf
+  grid[1]![0] = rock(2, 1, true, true);
+  grid[1]![1] = mineCell(dwarfButton(theme, 2, 'mining'), 'cell-lit', 'Dwarf mining');
+  grid[1]![3] = item('A chip');
+  grid[1]![4] = enc(1, 2, true);
+  grid[1]![5] = enc(2, 3, true);
+  grid[1]![6] = rock(1, 3, true);
+  grid[1]![7] = rock(0, 4);
+
+  // Rows 2-3: 2x2 CPU (x=0..1) + 2x2 buried Device (x=6..7)
+  grid[2]![0] = hwLabel('CPU', 'Intel 4004');
+  grid[2]![1] = hwLabel('4004', 'Intel 4004');
+  grid[3]![0] = hwGlyph(g.collect, 'Collect 13 B');
+  grid[3]![1] = hwGlyph(g.upgrade, 'Upgrade CPU (Level 2)', 2);
+  grid[2]![3] = rock(1, 2, true);
+  grid[3]![4] = rock(0, 2);
+  grid[2]![6] = mineCell(renderGlyph(g.rock[0]!), 'cell-buried cell-lit', 'Buried hardware, Level 3');
+  grid[2]![7] = mineCell(renderGlyph(g.rock[0]!), 'cell-buried', 'Buried hardware, Level 3');
+  grid[3]![6] = mineCell(renderGlyph(g.rock[1]!), 'cell-buried cell-lit', 'Buried hardware, Level 3');
+  grid[3]![7] = mineCell(`${renderGlyph(g.rock[0]!)}<small class="tiny">3</small>`, 'cell-buried', 'Buried hardware, Level 3');
+
+  // Row 4: scattered rocks & item
+  grid[4]![1] = item('16 B');
+  grid[4]![2] = rock(2, 2, true);
+  grid[4]![5] = enc(0, 3, true);
+  grid[4]![6] = rock(1, 3, true);
+
+  // Rows 5-6: 3x2 RAM (x=5..7)
+  grid[5]![0] = rock(0, 2);
+  grid[5]![1] = rock(1, 2, true);
+  grid[5]![4] = mineCell(dwarfButton(theme, 2, 'selected'), 'cell-lit', 'Dwarf selected');
+  grid[5]![5] = hwLabel('RAM', '64 kB DRAM');
+  grid[5]![6] = hwLabel('64kB', '64 kB DRAM');
+  grid[5]![7] = hwLabel('DRAM', '64 kB DRAM');
+  grid[6]![0] = rock(0, 2);
+  grid[6]![2] = enc(1, 2, true);
+  grid[6]![5] = hwGlyph(g.collect, 'Collect 64 B (full)', undefined, 'cell-full');
+  grid[6]![6] = hwLabel('', '64 kB DRAM');
+  grid[6]![7] = hwGlyph(g.upgrade, 'Upgrade RAM (Level 3)', 3);
+
+  // Row 7: breather
+  grid[7]![3] = rock(2, 1, true);
+  grid[7]![4] = item('A chip');
+
+  // Rows 8-9: 2x2 DISK (x=0..1, automated)
+  grid[8]![0] = hwLabel('DISK', '5¼″ Floppy');
+  grid[8]![1] = hwLabel('5¼″ FD', '5¼″ Floppy');
+  grid[9]![0] = hwGlyph(g.collect, 'Automated DISK', '⟳');
+  grid[9]![1] = hwGlyph(g.upgrade, 'Upgrade DISK (Level 1)', 1);
+  grid[8]![4] = rock(0, 1);
+  grid[9]![5] = rock(1, 1, true);
+
+  // Rows 10-11: 2x2 fork() (x=6..7) + Entry path at x=3
+  grid[10]![2] = rock(2, 1, true);
+  grid[10]![6] = hwLabel('⑂', 'fork()', 'cell-fork-mark');
+  grid[10]![7] = hwLabel('63 B', 'fork()');
+  grid[11]![6] = hwGlyph(g.spawn, 'Spawn a dwarf');
+  grid[11]![7] = hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1);
+
+  const bottomWalls = [
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.gapL)),
+    wallCell('<span class="glyph"> </span>', 'wall-entry', 'Entry'),
+    wallCell(renderGlyph(g.gapR)),
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.wall.h)),
+  ];
 
   return `
-    <section class="preview-panel theme-${esc(theme.id)}">
-      <h2>Mine 1: Rocks, Dwarves, Items, Devices &amp; Ports</h2>
+    <section class="preview-panel level theme-${esc(theme.id)}">
+      <h2>Mine 1: Gameplay Mine — Devices, Rocks, Dwarves &amp; Comm Port</h2>
       <div class="mine">
-        <div class="device-fill"></div>
+        <div class="device-fill device-fill-m1-cpu"></div>
+        <div class="device-fill device-fill-m1-ram"></div>
+        <div class="device-fill device-fill-m1-disk"></div>
         <div class="mine-grid">
-          ${cells.join('\n          ')}
+          ${renderMineGrid(theme, topWalls, grid, bottomWalls)}
         </div>
       </div>
     </section>
@@ -226,37 +476,101 @@ function renderMineOne(theme: Theme): string {
 
 function renderMineTwo(theme: Theme): string {
   const g = theme.glyphs;
-  const cells: string[] = [];
+  const rock = (wear: 0 | 1 | 2, level: number, lit = false) =>
+    mineCell(
+      `${renderGlyph(g.rock[wear] ?? g.rock[0]!)}<small class="tiny">${level}</small>`,
+      lit ? 'cell-rock cell-lit' : 'cell-rock',
+      `Bit-rock, Level ${level}`,
+    );
+  const enc = (wear: 0 | 1 | 2, level: number) =>
+    mineCell(`${renderGlyph(g.encrypted[wear] ?? g.encrypted[0]!)}<small class="tiny">${level}</small>`, 'cell-rock cell-lit');
+  const hwLabel = (text: string, title: string, extra = '') =>
+    mineCell(`<span class="glyph">${esc(text)}</span>`, `cell-hardware cell-lit cell-label${extra ? ` ${extra}` : ''}`, title);
+  const hwGlyph = (gl: Glyph, title: string, tiny?: string | number) =>
+    mineCell(
+      `${renderGlyph(gl)}${tiny !== undefined ? `<small class="tiny">${esc(String(tiny))}</small>` : ''}`,
+      'cell-hardware cell-lit',
+      title,
+    );
 
-  // Top wall
-  cells.push(`<div class="wall">${renderGlyph(g.wall.tl)}</div>`);
-  for (let i = 0; i < 6; i++) cells.push(`<div class="wall">${renderGlyph(g.wall.h)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.tr)}</div>`);
+  // Top wall: 2-wide buried Comm port (x=1..2) + 2-wide open USB port (x=5..6)
+  const topWalls = [
+    wallCell(renderGlyph(g.gapL)),
+    wallCell(renderGlyph(g.portBuried), 'wall-port', 'Buried Comm port'),
+    wallCell(`${renderGlyph(g.portBuried)}<small class="tiny">4</small>`, 'wall-port', 'Buried Comm port, Level 4'),
+    wallCell(renderGlyph(g.gapR)),
+    wallCell(renderGlyph(g.gapL)),
+    wallCell('<span class="glyph port-label chars-4">USB</span>', 'wall-port wall-port-open', 'USB port'),
+    wallCell('<span class="glyph port-label chars-4"> </span>', 'wall-port wall-port-open', 'USB port'),
+    wallCell(renderGlyph(g.gapR)),
+  ];
 
-  // 3 rows of 6 bugs = 18 bugs
-  for (let row = 0; row < 3; row++) {
-    cells.push(`<div class="wall">${renderGlyph(g.wall.v)}</div>`);
-    for (let col = 0; col < 6; col++) {
-      const bug = BUGS[row * 6 + col]!;
-      const bugGlyph: Glyph = g.bugs?.[bug.id] ?? bug.glyph;
-      cells.push(
-        `<div class="cell" data-bug-id="${esc(bug.id)}" title="${esc(bug.name)} (L${bug.level})">${renderGlyph(bugGlyph, 'bug')}</div>`,
-      );
-    }
-    cells.push(`<div class="wall">${renderGlyph(g.wall.v)}</div>`);
+  const grid = emptyGrid();
+
+  // Row 0: rock cap
+  for (let x = 0; x < MINE_WIDTH; x++) {
+    if (x !== 5) grid[0]![x] = rock(x % 2 === 0 ? 0 : 1, 3, x === 4 || x === 6);
   }
 
-  // Bottom wall
-  cells.push(`<div class="wall">${renderGlyph(g.wall.bl)}</div>`);
-  for (let i = 0; i < 6; i++) cells.push(`<div class="wall">${renderGlyph(g.wall.h)}</div>`);
-  cells.push(`<div class="wall">${renderGlyph(g.wall.br)}</div>`);
+  // Rows 1, 3, 5: all 18 Bug species (6 per row, x=1..6)
+  const bugRows = [1, 3, 5] as const;
+  for (let r = 0; r < bugRows.length; r++) {
+    const y = bugRows[r]!;
+    grid[y]![0] = rock(0, 4);
+    for (let col = 0; col < 6; col++) {
+      const bug = BUGS[r * 6 + col]!;
+      const bugGlyph: Glyph = g.bugs?.[bug.id] ?? bug.glyph;
+      grid[y]![col + 1] = mineCell(
+        `<button type="button" class="bug">${renderGlyph(bugGlyph)}<small class="tiny">${bug.level}</small></button>`,
+        'cell-bug cell-lit',
+        `${bug.name} (L${bug.level})`,
+        ` data-bug-id="${esc(bug.id)}"`,
+      );
+    }
+    grid[y]![7] = rock(0, 4);
+  }
+
+  // Rows 2 & 4: breather rows with rocks & items
+  grid[2]![0] = enc(0, 3);
+  grid[2]![3] = rock(2, 2, true);
+  grid[2]![7] = enc(1, 3);
+  grid[4]![0] = rock(1, 3, true);
+  grid[4]![4] = mineCell(`<button type="button" class="item">${renderGlyph(g.item)}</button>`, 'cell-item cell-lit', 'A chip');
+  grid[4]![7] = rock(0, 3);
+
+  // Rows 7-8: 2x2 COPRO Device (x=6..7) + rocks
+  grid[7]![1] = rock(0, 2);
+  grid[7]![2] = enc(2, 2);
+  grid[7]![6] = hwLabel('COPRO', '8087 Coprocessor');
+  grid[7]![7] = hwLabel('8087', '8087 Coprocessor');
+  grid[8]![6] = hwGlyph(g.collect, 'Collect 42 B');
+  grid[8]![7] = hwGlyph(g.upgrade, 'Upgrade COPRO (Level 2)', 2);
+
+  // Rows 10-11: unaffordable fork() (x=0..1) + idle dwarf near Entry (x=4)
+  grid[10]![0] = hwLabel('⑂', 'fork()', 'cell-fork-mark');
+  grid[10]![1] = hwLabel('1.2 kB', 'fork() (unaffordable)', 'cell-unaffordable');
+  grid[11]![0] = hwGlyph(g.spawn, 'Spawn a dwarf');
+  grid[11]![1] = hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1);
+  grid[11]![4] = mineCell(dwarfButton(theme, 1, 'idle'), 'cell-lit', 'Dwarf idle');
+
+  const bottomWalls = [
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.gapL)),
+    wallCell('<span class="glyph"> </span>', 'wall-entry', 'Entry'),
+    wallCell(renderGlyph(g.gapR)),
+    wallCell(renderGlyph(g.wall.h)),
+    wallCell(renderGlyph(g.wall.h)),
+  ];
 
   return `
-    <section class="preview-panel theme-${esc(theme.id)}">
-      <h2>Mine 2: All 18 Bug Species</h2>
+    <section class="preview-panel level theme-${esc(theme.id)}">
+      <h2>Mine 2: All 18 Bug Species &amp; Buried/USB Ports</h2>
       <div class="mine">
+        <div class="device-fill device-fill-m2-copro"></div>
         <div class="mine-grid">
-          ${cells.join('\n          ')}
+          ${renderMineGrid(theme, topWalls, grid, bottomWalls)}
         </div>
       </div>
     </section>
@@ -287,11 +601,12 @@ function renderHtml(themes: Readonly<Record<string, Theme>>, theme: Theme, palet
 <head>
   <meta charset="utf-8">
   <title>Theme Preview: ${esc(theme.name)}</title>
-  <link rel="stylesheet" href="/themes/all.css">
+  <link rel="stylesheet" href="/preview/unifont.css">
   <link rel="stylesheet" href="/preview/preview.css">
+  <link rel="stylesheet" href="/themes/all.css">
   <link rel="stylesheet" href="${varsHref}">
 </head>
-<body class="theme-${esc(theme.id)}">
+<body>
   <nav class="preview-nav">
     <strong>Themes:</strong>
     ${themeLinks}
@@ -322,5 +637,9 @@ export function previewRoutes(themes: Readonly<Record<string, Theme>>): Hono {
     .get('/preview.css', (c) => {
       c.header('Content-Type', 'text/css; charset=utf-8');
       return c.body(PREVIEW_CSS);
+    })
+    .get('/unifont.css', (c) => {
+      c.header('Content-Type', 'text/css; charset=utf-8');
+      return c.body(UNIFONT_CSS);
     });
 }
