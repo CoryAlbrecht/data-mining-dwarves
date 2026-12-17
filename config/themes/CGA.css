@@ -36,11 +36,13 @@
 .theme-CGA .dwarf .glyph,
 .theme-CGA .cell-fork-mark .glyph { transform: none; }
 .theme-CGA .tiny, .theme-CGA .cell-label .glyph { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; }
-.theme-CGA .cell-label .glyph { font-size: 40cqh; }
-.theme-CGA .cell-fork-mark .glyph { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; font-size: 100cqh; }
-.theme-CGA .wall .glyph.port-label { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; font-size: min(40cqh, calc(180cqw / var(--chars))); }
-.theme-CGA .wall .glyph.port-label-big { font-size: min(56cqh, calc(195cqw / var(--chars))); }
-.theme-CGA .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(195cqw / var(--chars))); }
+/* IBM CGA's 8x8 glyphs are square (~1em wide), twice the width of 8x16 text-mode fonts,
+   so Device and Comm port labels use half the horizontal font-size budget. */
+.theme-CGA .cell-label .glyph { font-size: 19cqh; line-height: 24cqh; }
+.theme-CGA .cell-fork-mark .glyph { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; font-size: 100cqh; line-height: 1; }
+.theme-CGA .wall .glyph.port-label { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; font-size: min(40cqh, calc(90cqw / var(--chars))); }
+.theme-CGA .wall .glyph.port-label-big { font-size: min(56cqh, calc(95cqw / var(--chars))); }
+.theme-CGA .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(95cqw / var(--chars))); }
 .theme-CGA .tiny { font-size: 38cqh; text-shadow: none; }
 .theme-CGA .panel-actions button { border-radius: 0; font-size: 1rem; }
 .theme-CGA .panel h3 { font-size: 1.15rem; font-weight: 400; }

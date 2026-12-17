@@ -224,15 +224,14 @@ body {
   );
 }
 .device-fill-m1-cpu { left: 10%; top: calc(3 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.65; }
-.device-fill-m1-ram { left: 60%; top: calc(6 / 14 * 100%); width: 30%; height: calc(2 / 14 * 100%); --fill: 1; }
+.device-fill-m1-ram { left: 70%; top: calc(6 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 1; }
 .device-fill-m1-disk { left: 10%; top: calc(9 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.35; }
 .device-fill-m2-copro { left: 70%; top: calc(8 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.5; }
-.cell.cell-label:not(.cell-fork-mark) .glyph {
+.cell-label .glyph {
   font-size: 34cqh;
   letter-spacing: -0.02em;
   line-height: 32cqh;
   text-align: center;
-  transform: none;
 }
 .cell-fork-mark .glyph {
   display: inline-block;
@@ -416,18 +415,16 @@ function renderMineOne(theme: Theme): string {
   grid[4]![5] = enc(0, 3, true);
   grid[4]![6] = rock(1, 3, true);
 
-  // Rows 5-6: 3x2 RAM (x=5..7)
+  // Rows 5-6: 2x2 RAM (x=6..7)
   grid[5]![0] = rock(0, 2);
   grid[5]![1] = rock(1, 2, true);
   grid[5]![4] = mineCell(dwarfButton(theme, 2, 'selected'), 'cell-lit', 'Dwarf selected');
-  grid[5]![5] = hwLabel('RAM', '64 kB DRAM');
-  grid[5]![6] = hwLabel('64kB', '64 kB DRAM');
-  grid[5]![7] = hwLabel('DRAM', '64 kB DRAM');
+  grid[5]![6] = hwGlyph(g.upgrade, 'Upgrade RAM (Level 3)', 3);
+  grid[5]![7] = hwLabel('RAM', '64 kB DRAM');
   grid[6]![0] = rock(0, 2);
   grid[6]![2] = enc(1, 2, true);
-  grid[6]![5] = hwGlyph(g.collect, 'Collect 64 B (full)', undefined, 'cell-full');
-  grid[6]![6] = hwLabel('', '64 kB DRAM');
-  grid[6]![7] = hwGlyph(g.upgrade, 'Upgrade RAM (Level 3)', 3);
+  grid[6]![6] = hwGlyph(g.collect, 'Collect 64 B (full)', undefined, 'cell-full');
+  grid[6]![7] = hwLabel('64kB', '64 kB DRAM');
 
   // Row 7: breather
   grid[7]![3] = rock(2, 1, true);
