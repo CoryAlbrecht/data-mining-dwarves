@@ -23,10 +23,36 @@ describe('preview route', () => {
 
     expect(html).toContain(`theme-${theme}`);
     expect(html).toContain('wall-port');
+    expect(html).toContain('wall-port-open');
     expect(html).toContain('port-label');
+    expect(html).toContain('port-label-big');
+    expect(html).toContain('port-label-stack');
+    expect(html).toContain('wall-entry');
     expect(html).toContain('cell-hardware');
+    expect(html).toContain('cell-label');
+    expect(html).toContain('cell-buried');
+    expect(html).toContain('cell-item');
     expect(html).toContain('device-fill');
     expect(html).toContain('cell-fork-mark');
+    expect(html).toContain('dwarf-mining');
+    expect(html).toContain('dwarf-selected');
+    expect(html).toContain('dig-bar');
+    expect(html).toContain('tiny');
+
+    // 2 Mines, each 8x12 interior (96 .cell) + 10x14 perimeter (44 .wall) = 192 cells, 88 walls
+    expect(html.match(/class="wall(?:\s|")/g)?.length).toBe(88);
+    expect(html.match(/class="cell(?:\s|")/g)?.length).toBe(192);
+
+    // Stylesheet order: unifont.css -> preview.css -> /themes/all.css -> vars.css
+    const unifontIdx = html.indexOf('/preview/unifont.css');
+    const previewCssIdx = html.indexOf('/preview/preview.css');
+    const themesCssIdx = html.indexOf('/themes/all.css');
+    const varsCssIdx = html.indexOf('/preview/vars.css');
+    expect(unifontIdx).toBeGreaterThan(-1);
+    expect(previewCssIdx).toBeGreaterThan(unifontIdx);
+    expect(themesCssIdx).toBeGreaterThan(previewCssIdx);
+    expect(varsCssIdx).toBeGreaterThan(themesCssIdx);
+
     for (const bug of BUGS) {
       expect(html).toContain(bug.id);
     }
@@ -57,6 +83,22 @@ describe('preview route', () => {
     const css = await app.request('/preview/preview.css');
     expect(css.status).toBe(200);
     expect(css.headers.get('content-type')).toContain('text/css');
+    const cssText = await css.text();
+    expect(cssText).toContain('grid-template-columns: repeat(10, 1fr)');
+    expect(cssText).toContain('gap: 0');
+    expect(cssText).toContain('container-type: size');
+    expect(cssText).toContain('aspect-ratio: 1');
+    expect(cssText).toContain('font-size: 100cqh');
+    expect(cssText).toContain('transform: scaleX(2)');
+    expect(cssText).toContain('.port-label');
+    expect(cssText).toContain('.cell-label');
+    expect(cssText).toContain('.tiny');
+    expect(cssText).toContain('.device-fill');
+
+    const unifontCss = await app.request('/preview/unifont.css');
+    expect(unifontCss.status).toBe(200);
+    expect(unifontCss.headers.get('content-type')).toContain('text/css');
+    expect(await unifontCss.text()).toContain('DMD Unifont');
   });
 
   it('serves /themes/all.css and /fonts/unifont/* on the API server', async () => {
