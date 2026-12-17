@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { currentConfig, envScript, identityHash, levelsCacheName, overridesHash, serviceWorkerFor, SW_BUILD_VALUES } from './index.ts';
+import {
+  currentConfig,
+  envScript,
+  identityHash,
+  levelsCacheName,
+  overridesHash,
+  serviceWorkerFor,
+  SW_BUILD_VALUES,
+  SW_NAVIGATE_FALLBACK_DENYLIST,
+} from './index.ts';
 
 /** The globals a page that ran `script` would find. */
 function pageAfterRunning(script: string): { __DMD_ENV__?: unknown; __DMD_DEV__?: unknown; __DMD_CONFIG__?: unknown } {
@@ -72,5 +81,40 @@ describe('serviceWorkerFor and the config files', () => {
     const b = serviceWorkerFor(built, {}, other);
     expect(b).not.toBe(a);
     expect(b).toContain(`cacheName:${JSON.stringify(levelsCacheName(identityHash({}, other)))}`);
+  });
+});
+
+describe('SW_NAVIGATE_FALLBACK_DENYLIST', () => {
+  const isDenied = (pathAndQuery: string): boolean => {
+    const url = new URL(pathAndQuery, 'https://example.test');
+    const pathnameAndSearch = url.pathname + url.search;
+    return SW_NAVIGATE_FALLBACK_DENYLIST.some((re) => re.test(pathnameAndSearch));
+  };
+
+  it.each([
+    '/api/levels/1',
+    '/api/health',
+    '/preview',
+    '/preview/',
+    '/preview?theme=CGA',
+    '/preview?theme=CGA&palette=0',
+    '/preview/?theme=CGA',
+    '/preview/vars.css?theme=CGA&palette=0',
+    '/preview/preview.css',
+    '/preview/sub/path',
+  ])('excludes %s from the navigation fallback', (pathAndQuery) => {
+    expect(isDenied(pathAndQuery)).toBe(true);
+  });
+
+  it.each([
+    '/',
+    '/?speed=10',
+    '/index.html',
+    '/previewer',
+    '/preview-other',
+    '/other/preview',
+    '/foo/bar?next=/preview',
+  ])('keeps %s eligible for the navigation fallback', (pathAndQuery) => {
+    expect(isDenied(pathAndQuery)).toBe(false);
   });
 });

@@ -10,6 +10,7 @@ import {
   envScript,
   installConfig,
   SW_BUILD_VALUES,
+  SW_NAVIGATE_FALLBACK_DENYLIST,
   THEMES_CSS_PATH,
 } from '@dmd/shared';
 import { loadInstall, themeFile } from '@dmd/shared/node';
@@ -125,7 +126,7 @@ export default defineConfig({
         // reloads it the moment the new worker takes over. A later worker activates only when the
         // game asks (SKIP_WAITING), so this never puts an old page under a new worker unasked.
         clientsClaim: true,
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [...SW_NAVIGATE_FALLBACK_DENYLIST],
         // Precached so an installed game starts offline. Its revision, like the Mines cache name
         // below, is the no-override value here; the server patches both per its own overrides
         // (serviceWorkerFor, packages/shared/src/envScript.ts), so new overrides are an Update.
