@@ -109,4 +109,17 @@ describe('preview route', () => {
     const unifont = await app.request('/fonts/unifont/unifont-0000-024f.woff2');
     expect(unifont.status).toBe(200);
   });
+
+  it('keeps preview .cell-label specificity below theme overrides and sizes CGA labels for square glyphs', async () => {
+    const css = await app.request('/preview/preview.css');
+    const cssText = await css.text();
+    expect(cssText).toContain('.cell-label .glyph {');
+    expect(cssText).not.toContain('.cell.cell-label:not(.cell-fork-mark) .glyph');
+
+    const allCss = await app.request('/themes/all.css');
+    const allCssText = await allCss.text();
+    expect(allCssText).toContain('.theme-CGA .cell-label .glyph { font-size: 19cqh; line-height: 24cqh; }');
+    expect(allCssText).toContain('calc(90cqw / var(--chars))');
+    expect(allCssText).toContain('calc(95cqw / var(--chars))');
+  });
 });

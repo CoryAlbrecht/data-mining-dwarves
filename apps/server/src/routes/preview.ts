@@ -227,12 +227,11 @@ body {
 .device-fill-m1-ram { left: 60%; top: calc(6 / 14 * 100%); width: 30%; height: calc(2 / 14 * 100%); --fill: 1; }
 .device-fill-m1-disk { left: 10%; top: calc(9 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.35; }
 .device-fill-m2-copro { left: 70%; top: calc(8 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.5; }
-.cell.cell-label:not(.cell-fork-mark) .glyph {
+.cell-label .glyph {
   font-size: 34cqh;
   letter-spacing: -0.02em;
   line-height: 32cqh;
   text-align: center;
-  transform: none;
 }
 .cell-fork-mark .glyph {
   display: inline-block;
