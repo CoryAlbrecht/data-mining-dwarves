@@ -181,7 +181,7 @@ describe('cellView: Devices', () => {
       glyph: '⇧', tiny: 3, title: 'Upgrade 4004 CPU (Level 3)', classes: ['cell', 'cell-device', 'cell-lit', 'cell-hardware'],
     });
     expect(cellView(lvl, 2)).toMatchObject({
-      glyph: '🖥', tiny: null, title: '4004 CPU: tap for details', classes: ['cell', 'cell-device', 'cell-hardware', 'cell-label', 'cell-device-mark', 'cell-device-mark-square'],
+      glyph: '⚙', tiny: null, title: '4004 CPU: tap for details', classes: ['cell', 'cell-device', 'cell-hardware', 'cell-label', 'cell-device-mark', 'cell-device-mark-square'],
     });
     expect(cellView(lvl, 3).glyph).toBe('4004');
   });
@@ -230,7 +230,7 @@ describe('cellView: Devices', () => {
     for (const i of [2, 6, 7]) expect(cellView(lvl, i).classes).not.toContain('cell-unaffordable');
   });
 
-  it("draws fork()'s ⑂ and CPU's 🖥 marks big, and no other label cell", () => {
+  it("draws fork()'s ⑂ and CPU's ⚙ marks big, and no other label cell", () => {
     const fork = uncovered('fork');
     expect(cellView(fork, 2).classes).toContain('cell-device-mark');
     expect(cellView(fork, 2).classes).not.toContain('cell-device-mark-square');

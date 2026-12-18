@@ -409,7 +409,7 @@ function renderMineOne(theme: Theme): string {
   grid[1]![7] = rock(0, 4);
 
   // Rows 2-3: 2x2 CPU (x=0..1) + 2x2 buried Device (x=6..7)
-  grid[2]![0] = hwLabel('🖥', 'Intel 4004', 'cell-device-mark cell-device-mark-square');
+  grid[2]![0] = hwLabel('⚙', 'Intel 4004', 'cell-device-mark cell-device-mark-square');
   grid[2]![1] = hwLabel('4004', 'Intel 4004');
   grid[3]![0] = hwGlyph(g.collect, 'Collect 13 B');
   grid[3]![1] = hwGlyph(g.upgrade, 'Upgrade CPU (Level 2)', 2);
@@ -549,7 +549,7 @@ function renderMineTwo(theme: Theme): string {
   // Rows 7-8: 2x2 COPRO Device (x=6..7) + rocks
   grid[7]![1] = rock(0, 2);
   grid[7]![2] = enc(2, 2);
-  grid[7]![6] = hwLabel('⛭', '8087 Coprocessor', 'cell-device-mark cell-device-mark-square');
+  grid[7]![6] = hwLabel('⛮', '8087 Coprocessor', 'cell-device-mark cell-device-mark-square');
   grid[7]![7] = hwLabel('8087', '8087 Coprocessor');
   grid[8]![6] = hwGlyph(g.collect, 'Collect 42 B');
   grid[8]![7] = hwGlyph(g.upgrade, 'Upgrade COPRO (Level 2)', 2);
