@@ -35,6 +35,8 @@ describe('preview route', () => {
     expect(html).toContain('device-fill');
     expect(html).toContain('cell-device-mark');
     expect(html).toContain('cell-device-mark-square');
+    expect(html).toContain('>⚙<');
+    expect(html).toContain('>⛮<');
     expect(html).toContain('dwarf-mining');
     expect(html).toContain('dwarf-selected');
     expect(html).toContain('dig-bar');

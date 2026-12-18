@@ -174,8 +174,8 @@ button { font: inherit; color: inherit; }
 /* A Device's label: small text that wraps at word breaks, centred, when a cell holds several words.
    The line height is in cqh, not em, so three lines fit the cell in every Theme's font size. */
 .cell-label .glyph { font-size: 34cqh; letter-spacing: -0.02em; line-height: 32cqh; text-align: center; }
-/* Full-cell Device marks (fork()'s ⑂, CPU's 🖥, coprocessor's ⛭): one symbol filling its cell
-   like ⇧ and +, not small label text. Half-width marks (⑂) stretch 2×; square marks (🖥, ⛭) do not. */
+/* Full-cell Device marks (fork()'s ⑂, CPU's ⚙, coprocessor's ⛮): one symbol filling its cell
+   like ⇧ and +, not small label text. Half-width marks (⑂) stretch 2×; square marks (⚙, ⛮) do not. */
 .cell-device-mark .glyph {
   display: inline-block;
   font-family: 'DMD Unifont', 'Noto Emoji', monospace;

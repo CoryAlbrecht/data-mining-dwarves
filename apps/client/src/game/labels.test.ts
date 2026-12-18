@@ -30,15 +30,15 @@ describe('deviceLabels', () => {
     expect(deviceLabels('fork', 2, { dwarvesBought: 1, bytes: 50 })[1]!.classes).toEqual(['cell-unaffordable']);
   });
 
-  it('labels coprocessors with ⛭ and CPUs with 🖥 as square full-cell marks', () => {
-    expect(texts('coprocessor:8087-fpu', 2)).toEqual(['⛭', '8087 FPU']);
-    expect(texts('coprocessor:8087-fpu', 3)).toEqual(['⛭', '8087', 'FPU']);
+  it('labels coprocessors with ⛮ and CPUs with ⚙ as square full-cell marks', () => {
+    expect(texts('coprocessor:8087-fpu', 2)).toEqual(['⛮', '8087 FPU']);
+    expect(texts('coprocessor:8087-fpu', 3)).toEqual(['⛮', '8087', 'FPU']);
     expect(deviceLabels('coprocessor:8087-fpu', 3).map((l) => l.classes)).toEqual([
       ['cell-device-mark', 'cell-device-mark-square'],
       [],
       [],
     ]);
-    expect(texts('cpu:4004-cpu', 2)).toEqual(['🖥', '4004']);
+    expect(texts('cpu:4004-cpu', 2)).toEqual(['⚙', '4004']);
     expect(deviceLabels('cpu:4004-cpu', 2).map((l) => l.classes)).toEqual([
       ['cell-device-mark', 'cell-device-mark-square'],
       [],
