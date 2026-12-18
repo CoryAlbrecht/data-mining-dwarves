@@ -384,20 +384,37 @@ function renderMineGrid(theme: Theme, topWalls: string[], grid: string[][], bott
   return out.join('\n          ');
 }
 
+type RockWear = 0 | 1 | 2;
+
+const WEAR_LABELS: Record<RockWear, string> = {
+  0: 'untouched',
+  1: 'partly dug',
+  2: 'nearly dug out',
+};
+
+function previewRock(
+  theme: Theme,
+  wear: RockWear,
+  level: number,
+  options: { encrypted?: boolean; lit?: boolean; digBar?: boolean } = {},
+): string {
+  const { encrypted = false, lit = false, digBar = false } = options;
+  const glyphs = encrypted ? theme.glyphs.encrypted : theme.glyphs.rock;
+  const glyph = glyphs[wear] ?? glyphs[0]!;
+  const kind = encrypted ? 'Encrypted bit-rock' : 'Bit-rock';
+  return mineCell(
+    `${renderGlyph(glyph)}<small class="tiny">${level}</small>${digBar ? '<span class="dig-bar dig-bar-half"></span>' : ''}`,
+    lit ? 'cell-rock cell-lit' : 'cell-rock',
+    `${kind}, Level ${level} — ${WEAR_LABELS[wear]}`,
+  );
+}
+
 function renderMineOne(theme: Theme): string {
   const g = theme.glyphs;
-  const rock = (wear: 0 | 1 | 2, level: number, lit = false, digBar = false) =>
-    mineCell(
-      `${renderGlyph(g.rock[wear] ?? g.rock[0]!)}<small class="tiny">${level}</small>${digBar ? '<span class="dig-bar dig-bar-half"></span>' : ''}`,
-      lit ? 'cell-rock cell-lit' : 'cell-rock',
-      `Bit-rock, Level ${level}`,
-    );
-  const enc = (wear: 0 | 1 | 2, level: number, lit = false) =>
-    mineCell(
-      `${renderGlyph(g.encrypted[wear] ?? g.encrypted[0]!)}<small class="tiny">${level}</small>`,
-      lit ? 'cell-rock cell-lit' : 'cell-rock',
-      `Encrypted bit-rock, Level ${level}`,
-    );
+  const rock = (wear: RockWear, level: number, lit = false, digBar = false) =>
+    previewRock(theme, wear, level, { lit, digBar });
+  const enc = (wear: RockWear, level: number, lit = false) =>
+    previewRock(theme, wear, level, { encrypted: true, lit });
   const item = (title = 'Chips') =>
     mineCell(`<button type="button" class="item">${renderGlyph(g.item)}</button>`, 'cell-item cell-lit', title);
 
@@ -520,14 +537,10 @@ function renderMineOne(theme: Theme): string {
 
 function renderMineTwo(theme: Theme): string {
   const g = theme.glyphs;
-  const rock = (wear: 0 | 1 | 2, level: number, lit = false) =>
-    mineCell(
-      `${renderGlyph(g.rock[wear] ?? g.rock[0]!)}<small class="tiny">${level}</small>`,
-      lit ? 'cell-rock cell-lit' : 'cell-rock',
-      `Bit-rock, Level ${level}`,
-    );
-  const enc = (wear: 0 | 1 | 2, level: number) =>
-    mineCell(`${renderGlyph(g.encrypted[wear] ?? g.encrypted[0]!)}<small class="tiny">${level}</small>`, 'cell-rock cell-lit');
+  const rock = (wear: RockWear, level: number, lit = false) =>
+    previewRock(theme, wear, level, { lit });
+  const enc = (wear: RockWear, level: number) =>
+    previewRock(theme, wear, level, { encrypted: true, lit: true });
 
   // Top wall: 2-wide buried Comm port (x=1..2) + 2-wide open USB port (x=5..6)
   const topWalls = [
