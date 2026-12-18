@@ -45,6 +45,19 @@ describe('deviceLabels', () => {
     ]);
   });
 
+  it('labels DRAM with ▤ and VRAM with ▦ as small square full-cell marks', () => {
+    expect(texts('dram:64-kb-dram', 2)).toEqual(['▤', '64kB']);
+    expect(deviceLabels('dram:64-kb-dram', 2).map((l) => l.classes)).toEqual([
+      ['cell-device-mark', 'cell-device-mark-small'],
+      [],
+    ]);
+    expect(texts('vram:16-kb-cga-vram', 2)).toEqual(['▦', '16kB CGA']);
+    expect(deviceLabels('vram:16-kb-cga-vram', 2).map((l) => l.classes)).toEqual([
+      ['cell-device-mark', 'cell-device-mark-small'],
+      [],
+    ]);
+  });
+
   it("never marks or dims non-mark producing Devices' labels", () => {
     expect(deviceLabels('storage:8-80-kb-floppy', 2, { dwarvesBought: 0, bytes: 0 }).map((l) => l.classes)).toEqual([[], []]);
   });

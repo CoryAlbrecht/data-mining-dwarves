@@ -239,6 +239,14 @@ describe('cellView: Devices', () => {
     expect(cellView(cpu, 2).classes).toContain('cell-device-mark');
     expect(cellView(cpu, 2).classes).toContain('cell-device-mark-square');
     expect(cellView(cpu, 3).classes).not.toContain('cell-device-mark');
+    const dram = uncovered('dram:64-kb-dram');
+    expect(cellView(dram, 2).classes).toContain('cell-device-mark');
+    expect(cellView(dram, 2).classes).toContain('cell-device-mark-small');
+    expect(cellView(dram, 2).classes).not.toContain('cell-device-mark-square');
+    const vram = uncovered('vram:16-kb-cga-vram');
+    expect(cellView(vram, 2).classes).toContain('cell-device-mark');
+    expect(cellView(vram, 2).classes).toContain('cell-device-mark-small');
+    expect(cellView(vram, 2).classes).not.toContain('cell-device-mark-square');
     const disk = uncovered('storage:8-80-kb-floppy');
     for (const i of [2, 3]) expect(cellView(disk, i).classes).not.toContain('cell-device-mark');
   });
