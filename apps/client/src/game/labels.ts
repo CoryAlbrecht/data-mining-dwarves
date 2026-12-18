@@ -36,7 +36,7 @@ const SHORTEN: [RegExp, string][] = [
 /** What a Device's label cell draws: its text, and the classes that style it. */
 export interface DeviceLabel {
   text: string;
-  /** `cell-device-mark` draws a Device kind mark big (⑂, ⚙, ⛮, ▤, ▦); `cell-device-mark-square` skips the 2× stretch on already-square marks; `cell-device-mark-small` scales up half-size square Unifont marks uniformly without horizontal stretch; `cell-unaffordable` dims a price the player is short of. */
+  /** `cell-device-mark` draws a Device kind mark big (웃, ⚙, ⛮, ▤, ▦); `cell-device-mark-square` skips the 2× stretch on already-square marks; `cell-device-mark-small` scales up half-size square Unifont marks uniformly without horizontal stretch; `cell-unaffordable` dims a price the player is short of. */
   classes: string[];
 }
 
@@ -64,7 +64,7 @@ const KIND_MARK: Partial<Record<DeviceKind, DeviceLabel>> = {
  * a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
  * When there are more words than cells, the last cell takes the rest joined by spaces, and the
  * cell wraps them across lines: a 2-label-cell 8″ 80 kB Floppy → ["DISK", "8″ 80kB FD"].
- * fork() instead shows ⑂, drawn big, then the price of the next dwarf given `wallet` (["⑂", "63 B"]),
+ * fork() instead shows 웃, drawn big, then the price of the next dwarf given `wallet` (["웃", "63 B"]),
  * dimmed while the player's bytes are short of it. The price keeps its space before the unit, so a
  * wide one wraps in its cell ("93.87" over "kB"); other Devices drop it (`UNIT_SPACE`). Above
  * `PRICE_ONE_DECIMAL_ABOVE` of a unit it keeps one decimal, not two ("896.8 kB").
@@ -74,7 +74,7 @@ export function deviceLabels(model: string, cells: number, wallet: ForkWallet = 
   if (m.kind === 'forge') {
     const price = dwarfPrice(wallet.dwarvesBought);
     const text = formatBytes(price, { oneDecimalAbove: PRICE_ONE_DECIMAL_ABOVE });
-    const out = [deviceLabel('⑂', 'cell-device-mark'), wallet.bytes < price ? deviceLabel(text, 'cell-unaffordable') : deviceLabel(text)];
+    const out = [deviceLabel('웃', 'cell-device-mark', 'cell-device-mark-square'), wallet.bytes < price ? deviceLabel(text, 'cell-unaffordable') : deviceLabel(text)];
     return padTo(out, cells, noDeviceLabel);
   }
   let name = m.name;

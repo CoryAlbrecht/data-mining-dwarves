@@ -27,7 +27,7 @@ glyphs:
   portBuried: "▒"
   portOpen: " "
   collect: "⇩"
-  spawn: "+"
+  spawn: "⑂"
   upgrade: "⇧"
 
 mineNames:

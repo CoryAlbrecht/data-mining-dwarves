@@ -204,8 +204,10 @@ describe('preview route', () => {
     expect(at(m1, 6, 10)).toContain('<small class="tiny">1</small>');
     expect(at(m1, 7, 10)).toContain('cell-label');
     expect(at(m1, 7, 10)).toContain('cell-device-mark');
-    expect(at(m1, 7, 10)).toContain('>⑂<');
+    expect(at(m1, 7, 10)).toContain('cell-device-mark-square');
+    expect(at(m1, 7, 10)).toContain('>웃<');
     expect(at(m1, 6, 11)).toContain('title="Spawn a dwarf"');
+    expect(at(m1, 6, 11)).toContain('>⑂<');
     expect(at(m1, 7, 11)).toContain('cell-label');
     expect(at(m1, 7, 11)).toContain('>63 B<');
 
@@ -232,13 +234,15 @@ describe('preview route', () => {
     // Mine 2 left-wall unaffordable fork() (x=0..1, y=10..11)
     expect(at(m2, 0, 10)).toContain('cell-label');
     expect(at(m2, 0, 10)).toContain('cell-device-mark');
-    expect(at(m2, 0, 10)).toContain('>⑂<');
+    expect(at(m2, 0, 10)).toContain('cell-device-mark-square');
+    expect(at(m2, 0, 10)).toContain('>웃<');
     expect(at(m2, 1, 10)).toContain('title="Upgrade fork() (Level 1)"');
     expect(at(m2, 1, 10)).toContain('<small class="tiny">1</small>');
     expect(at(m2, 0, 11)).toContain('cell-label');
     expect(at(m2, 0, 11)).toContain('cell-unaffordable');
     expect(at(m2, 0, 11)).toContain('>1.2 kB<');
     expect(at(m2, 1, 11)).toContain('title="Spawn a dwarf"');
+    expect(at(m2, 1, 11)).toContain('>⑂<');
 
     // .device-fill overlays
     expect(html).toContain('device-fill-m1-cpu');
