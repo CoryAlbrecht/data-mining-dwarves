@@ -33,7 +33,8 @@ describe('preview route', () => {
     expect(html).toContain('cell-buried');
     expect(html).toContain('cell-item');
     expect(html).toContain('device-fill');
-    expect(html).toContain('cell-fork-mark');
+    expect(html).toContain('cell-device-mark');
+    expect(html).toContain('cell-device-mark-square');
     expect(html).toContain('dwarf-mining');
     expect(html).toContain('dwarf-selected');
     expect(html).toContain('dig-bar');
@@ -45,11 +46,13 @@ describe('preview route', () => {
 
     // Stylesheet order: unifont.css -> preview.css -> /themes/all.css -> vars.css
     const unifontIdx = html.indexOf('/preview/unifont.css');
+    const notoIdx = html.indexOf('/preview/noto-emoji.css');
     const previewCssIdx = html.indexOf('/preview/preview.css');
     const themesCssIdx = html.indexOf('/themes/all.css');
     const varsCssIdx = html.indexOf('/preview/vars.css');
     expect(unifontIdx).toBeGreaterThan(-1);
-    expect(previewCssIdx).toBeGreaterThan(unifontIdx);
+    expect(notoIdx).toBeGreaterThan(unifontIdx);
+    expect(previewCssIdx).toBeGreaterThan(notoIdx);
     expect(themesCssIdx).toBeGreaterThan(previewCssIdx);
     expect(varsCssIdx).toBeGreaterThan(themesCssIdx);
 
@@ -99,6 +102,14 @@ describe('preview route', () => {
     expect(unifontCss.status).toBe(200);
     expect(unifontCss.headers.get('content-type')).toContain('text/css');
     expect(await unifontCss.text()).toContain('DMD Unifont');
+
+    const notoCss = await app.request('/preview/noto-emoji.css');
+    expect(notoCss.status).toBe(200);
+    expect(notoCss.headers.get('content-type')).toContain('text/css');
+    expect(await notoCss.text()).toContain('Noto Emoji');
+
+    const notoFont = await app.request('/preview/noto-emoji/noto-emoji-3-400-normal.woff2');
+    expect(notoFont.status).toBe(200);
   });
 
   it('serves /themes/all.css and /fonts/unifont/* on the API server', async () => {
@@ -114,7 +125,7 @@ describe('preview route', () => {
     const css = await app.request('/preview/preview.css');
     const cssText = await css.text();
     expect(cssText).toContain('.cell-label .glyph {');
-    expect(cssText).not.toContain('.cell.cell-label:not(.cell-fork-mark) .glyph');
+    expect(cssText).not.toContain('.cell.cell-label:not(.cell-device-mark) .glyph');
     expect(cssText).toContain('.device-fill-m1-ram { left: 70%;');
     expect(cssText).toContain('width: 20%;');
 

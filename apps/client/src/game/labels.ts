@@ -36,7 +36,7 @@ const SHORTEN: [RegExp, string][] = [
 /** What a Device's label cell draws: its text, and the classes that style it. */
 export interface DeviceLabel {
   text: string;
-  /** `cell-fork-mark` draws fork()'s ⑂ big; `cell-unaffordable` dims a price the player is short of. */
+  /** `cell-device-mark` draws a Device kind mark big (⑂, 🖥, ⛭); `cell-device-mark-square` skips the 2× stretch on already-square marks; `cell-unaffordable` dims a price the player is short of. */
   classes: string[];
 }
 
@@ -49,9 +49,16 @@ export interface ForkWallet {
 const deviceLabel = (text: string, ...classes: string[]): DeviceLabel => ({ text, classes });
 const noDeviceLabel = () => deviceLabel('');
 
+/** Producing Device kinds whose first label cell is a full-cell mark rather than small text. */
+const KIND_MARK: Partial<Record<DeviceKind, DeviceLabel>> = {
+  cpu: deviceLabel('🖥', 'cell-device-mark', 'cell-device-mark-square'),
+  coprocessor: deviceLabel('⛭', 'cell-device-mark', 'cell-device-mark-square'),
+};
+
 /**
  * A Device's label cells, in reading order: the kind first, then the model spread over the
- * remaining cells. E.g. a 2×2 CPU → ["CPU", "4004"]; a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
+ * remaining cells. E.g. a 2×2 CPU → ["🖥", "4004"]; a 2×2 coprocessor → ["⛭", "8087 FPU"];
+ * a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
  * When there are more words than cells, the last cell takes the rest joined by spaces, and the
  * cell wraps them across lines: a 2-label-cell 8″ 80 kB Floppy → ["DISK", "8″ 80kB FD"].
  * fork() instead shows ⑂, drawn big, then the price of the next dwarf given `wallet` (["⑂", "63 B"]),
@@ -64,20 +71,21 @@ export function deviceLabels(model: string, cells: number, wallet: ForkWallet = 
   if (m.kind === 'forge') {
     const price = dwarfPrice(wallet.dwarvesBought);
     const text = formatBytes(price, { oneDecimalAbove: PRICE_ONE_DECIMAL_ABOVE });
-    const out = [deviceLabel('⑂', 'cell-fork-mark'), wallet.bytes < price ? deviceLabel(text, 'cell-unaffordable') : deviceLabel(text)];
+    const out = [deviceLabel('⑂', 'cell-device-mark'), wallet.bytes < price ? deviceLabel(text, 'cell-unaffordable') : deviceLabel(text)];
     return padTo(out, cells, noDeviceLabel);
   }
   let name = m.name;
   for (const [re, to] of SHORTEN) name = name.replace(re, to);
   const words = name.trim().split(/\s+/);
-  const out = [KIND[m.kind]];
+  const first = KIND_MARK[m.kind] ?? deviceLabel(KIND[m.kind]);
+  const rest: string[] = [];
   const room = cells - 1;
   // One word per cell; if there are more words than cells, the last cell takes the rest, spaced.
   for (const word of words) {
-    if (out.length - 1 < room) out.push(word);
-    else out[out.length - 1] = `${out.at(-1)} ${word}`;
+    if (rest.length < room) rest.push(word);
+    else if (rest.length > 0) rest[rest.length - 1] = `${rest.at(-1)} ${word}`;
   }
-  return padTo(out.map((t) => deviceLabel(t)), cells, noDeviceLabel);
+  return padTo([first, ...rest.map((t) => deviceLabel(t))], cells, noDeviceLabel);
 }
 
 /**

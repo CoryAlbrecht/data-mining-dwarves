@@ -16,6 +16,14 @@ const esc = (s: string): string =>
 const UNIFONT_CSS_PATH = resolve(import.meta.dirname, '../../../client/src/fonts/unifont.css');
 const UNIFONT_CSS = existsSync(UNIFONT_CSS_PATH) ? readFileSync(UNIFONT_CSS_PATH, 'utf8') : '';
 
+const NOTO_EMOJI_DIR = resolve(import.meta.dirname, '../../../../node_modules/@fontsource/noto-emoji');
+const NOTO_EMOJI_CSS_PATH = resolve(NOTO_EMOJI_DIR, 'index.css');
+const NOTO_EMOJI_FILES_DIR = resolve(NOTO_EMOJI_DIR, 'files');
+const NOTO_EMOJI_CSS = existsSync(NOTO_EMOJI_CSS_PATH)
+  ? readFileSync(NOTO_EMOJI_CSS_PATH, 'utf8').replaceAll('url(./files/', 'url(/preview/noto-emoji/')
+  : '';
+const NOTO_EMOJI_FILE_RE = /^noto-emoji-\d+-400-normal\.(woff2?)$/;
+
 /** Full-width (16×16) Unifont bug glyphs that must not be 2× stretched. */
 const UNIFONT_WIDE_GLYPHS = new Set(['⍼', '⦸', '⤼', '♲', '⩶']);
 
@@ -233,13 +241,16 @@ body {
   line-height: 32cqh;
   text-align: center;
 }
-.cell-fork-mark .glyph {
+.cell-device-mark .glyph {
   display: inline-block;
+  font-family: 'DMD Unifont', 'Noto Emoji', monospace;
+  font-variant-emoji: text;
   font-size: 100cqh;
   line-height: 1;
   letter-spacing: 0;
   transform: scaleX(2);
 }
+.cell-device-mark-square .glyph { transform: none; }
 .cell-hardware.cell-unaffordable { color: var(--ink-dim); }
 .cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
 .dig-bar {
@@ -398,7 +409,7 @@ function renderMineOne(theme: Theme): string {
   grid[1]![7] = rock(0, 4);
 
   // Rows 2-3: 2x2 CPU (x=0..1) + 2x2 buried Device (x=6..7)
-  grid[2]![0] = hwLabel('CPU', 'Intel 4004');
+  grid[2]![0] = hwLabel('🖥', 'Intel 4004', 'cell-device-mark cell-device-mark-square');
   grid[2]![1] = hwLabel('4004', 'Intel 4004');
   grid[3]![0] = hwGlyph(g.collect, 'Collect 13 B');
   grid[3]![1] = hwGlyph(g.upgrade, 'Upgrade CPU (Level 2)', 2);
@@ -440,7 +451,7 @@ function renderMineOne(theme: Theme): string {
 
   // Rows 10-11: 2x2 fork() (x=6..7) + Entry path at x=3
   grid[10]![2] = rock(2, 1, true);
-  grid[10]![6] = hwLabel('⑂', 'fork()', 'cell-fork-mark');
+  grid[10]![6] = hwLabel('⑂', 'fork()', 'cell-device-mark');
   grid[10]![7] = hwLabel('63 B', 'fork()');
   grid[11]![6] = hwGlyph(g.spawn, 'Spawn a dwarf');
   grid[11]![7] = hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1);
@@ -538,13 +549,13 @@ function renderMineTwo(theme: Theme): string {
   // Rows 7-8: 2x2 COPRO Device (x=6..7) + rocks
   grid[7]![1] = rock(0, 2);
   grid[7]![2] = enc(2, 2);
-  grid[7]![6] = hwLabel('COPRO', '8087 Coprocessor');
+  grid[7]![6] = hwLabel('⛭', '8087 Coprocessor', 'cell-device-mark cell-device-mark-square');
   grid[7]![7] = hwLabel('8087', '8087 Coprocessor');
   grid[8]![6] = hwGlyph(g.collect, 'Collect 42 B');
   grid[8]![7] = hwGlyph(g.upgrade, 'Upgrade COPRO (Level 2)', 2);
 
   // Rows 10-11: unaffordable fork() (x=0..1) + idle dwarf near Entry (x=4)
-  grid[10]![0] = hwLabel('⑂', 'fork()', 'cell-fork-mark');
+  grid[10]![0] = hwLabel('⑂', 'fork()', 'cell-device-mark');
   grid[10]![1] = hwLabel('1.2 kB', 'fork() (unaffordable)', 'cell-unaffordable');
   grid[11]![0] = hwGlyph(g.spawn, 'Spawn a dwarf');
   grid[11]![1] = hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1);
@@ -599,6 +610,7 @@ function renderHtml(themes: Readonly<Record<string, Theme>>, theme: Theme, palet
   <meta charset="utf-8">
   <title>Theme Preview: ${esc(theme.name)}</title>
   <link rel="stylesheet" href="/preview/unifont.css">
+  <link rel="stylesheet" href="/preview/noto-emoji.css">
   <link rel="stylesheet" href="/preview/preview.css">
   <link rel="stylesheet" href="/themes/all.css">
   <link rel="stylesheet" href="${varsHref}">
@@ -638,5 +650,19 @@ export function previewRoutes(themes: Readonly<Record<string, Theme>>): Hono {
     .get('/unifont.css', (c) => {
       c.header('Content-Type', 'text/css; charset=utf-8');
       return c.body(UNIFONT_CSS);
+    })
+    .get('/noto-emoji.css', (c) => {
+      c.header('Content-Type', 'text/css; charset=utf-8');
+      return c.body(NOTO_EMOJI_CSS);
+    })
+    .get('/noto-emoji/:file', (c) => {
+      const file = c.req.param('file');
+      const match = NOTO_EMOJI_FILE_RE.exec(file);
+      if (!match) return c.text('Not found', 404);
+      const path = resolve(NOTO_EMOJI_FILES_DIR, file);
+      if (!existsSync(path)) return c.text('Not found', 404);
+      c.header('Content-Type', match[1] === 'woff2' ? 'font/woff2' : 'font/woff');
+      c.header('Cache-Control', 'public, max-age=86400');
+      return c.body(readFileSync(path));
     });
 }

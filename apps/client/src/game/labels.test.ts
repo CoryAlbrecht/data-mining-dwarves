@@ -25,18 +25,28 @@ describe('deviceLabels', () => {
   });
 
   it("draws fork()'s ⑂ big, and dims its price only while the player can't afford it", () => {
-    expect(deviceLabels('fork', 3, { dwarvesBought: 0, bytes: 50 }).map((l) => l.classes)).toEqual([['cell-fork-mark'], [], []]);
-    expect(deviceLabels('fork', 2, { dwarvesBought: 0, bytes: 49 }).map((l) => l.classes)).toEqual([['cell-fork-mark'], ['cell-unaffordable']]);
+    expect(deviceLabels('fork', 3, { dwarvesBought: 0, bytes: 50 }).map((l) => l.classes)).toEqual([['cell-device-mark'], [], []]);
+    expect(deviceLabels('fork', 2, { dwarvesBought: 0, bytes: 49 }).map((l) => l.classes)).toEqual([['cell-device-mark'], ['cell-unaffordable']]);
     expect(deviceLabels('fork', 2, { dwarvesBought: 1, bytes: 50 })[1]!.classes).toEqual(['cell-unaffordable']);
   });
 
-  it('labels coprocessors with COPRO', () => {
-    expect(texts('coprocessor:8087-fpu', 2)).toEqual(['COPRO', '8087 FPU']);
-    expect(texts('coprocessor:8087-fpu', 3)).toEqual(['COPRO', '8087', 'FPU']);
+  it('labels coprocessors with ⛭ and CPUs with 🖥 as square full-cell marks', () => {
+    expect(texts('coprocessor:8087-fpu', 2)).toEqual(['⛭', '8087 FPU']);
+    expect(texts('coprocessor:8087-fpu', 3)).toEqual(['⛭', '8087', 'FPU']);
+    expect(deviceLabels('coprocessor:8087-fpu', 3).map((l) => l.classes)).toEqual([
+      ['cell-device-mark', 'cell-device-mark-square'],
+      [],
+      [],
+    ]);
+    expect(texts('cpu:4004-cpu', 2)).toEqual(['🖥', '4004']);
+    expect(deviceLabels('cpu:4004-cpu', 2).map((l) => l.classes)).toEqual([
+      ['cell-device-mark', 'cell-device-mark-square'],
+      [],
+    ]);
   });
 
-  it("never marks or dims a producing Device's labels", () => {
-    expect(deviceLabels('cpu:4004-cpu', 2, { dwarvesBought: 0, bytes: 0 }).map((l) => l.classes)).toEqual([[], []]);
+  it("never marks or dims non-mark producing Devices' labels", () => {
+    expect(deviceLabels('storage:8-80-kb-floppy', 2, { dwarvesBought: 0, bytes: 0 }).map((l) => l.classes)).toEqual([[], []]);
   });
 });
 
