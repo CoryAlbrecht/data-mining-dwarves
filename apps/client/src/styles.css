@@ -192,7 +192,7 @@ button { font: inherit; color: inherit; }
 .cell-device-mark-small .glyph { transform: none; }
 /* fork()'s price label while the player can't afford the next dwarf. */
 .cell-hardware.cell-unaffordable { color: var(--ink-dim); }
-.cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
+.cell-full .glyph { animation: pulse 1.5s ease-in-out infinite; }
 
 /* Floaters (+2 chips, −1 Lv, Hold, Fumble!): they rise and fade, stacking upwards when several
    share a cell. --floater-seconds and --floater-rise (in cell heights) come from the FLOATER
@@ -282,8 +282,8 @@ button { font: inherit; color: inherit; }
 }
 
 @keyframes blink { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0.1; } }
-/* One soft dip per cycle, then rest: the full Collect button's "come and get it". */
-@keyframes pulse { 0%, 50%, 100% { opacity: 1; } 75% { opacity: 0.45; } }
+/* Four 375ms phases per 1.5s cycle: dim, pause, brighten, pause. */
+@keyframes pulse { 0%, 75%, 100% { opacity: 1; } 25%, 50% { opacity: 0.45; } }
 
 /* Panels */
 .panel { background: var(--panel); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }

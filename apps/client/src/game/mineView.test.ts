@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { batch, effect } from '@preact/signals-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, commPortTechs, type Block, type MineDef, type RockBlock } from '@dmd/shared';
@@ -192,6 +193,16 @@ describe('cellView: Devices', () => {
     expect(cellView(lvl, 6).classes).not.toContain('cell-full');
     lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1)];
     expect(cellView(lvl, 6)).toMatchObject({ glyph: '⇩', classes: expect.arrayContaining(['cell-full']) });
+  });
+
+  it('defines the Collect button pulse as a 1.5s four-phase ease-in-out cycle disabled under reduced motion', () => {
+    const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.cell-full \.glyph \{ animation: pulse 1\.5s ease-in-out infinite; \}/);
+    const keyframes = css.match(/@keyframes pulse \{(?:[^{}]*\{[^}]*\})*\s*\}/)?.[0] ?? '';
+    expect(keyframes).toMatch(/0%,\s*75%,\s*100%\s*\{\s*opacity:\s*1;\s*\}/);
+    expect(keyframes).toMatch(/25%,\s*50%\s*\{\s*opacity:\s*0\.45;\s*\}/);
+    const reducedMotion = css.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+    expect(reducedMotion).toMatch(/\.cell-full \.glyph \{ animation: none; \}/);
   });
 
   it('marks an automated Device ⟳ and never as full', () => {

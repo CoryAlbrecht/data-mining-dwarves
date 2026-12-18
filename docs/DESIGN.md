@@ -178,8 +178,9 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   empty over half a second, and only then follows the Buffer again, rising from empty; what the
   Buffer does meanwhile doesn't show until the drain ends. Reduced motion empties it at once.
   Automated Devices fill and drain too; fork() produces nothing and doesn't fill.
-- When a Device with no cron job is **completely full**, its Collect button gives one soft pulse
-  every 4 seconds. Reduced motion turns the pulse off.
+- When a Device with no cron job is **completely full**, its Collect button pulses on a
+  1.5-second ease-in-out cycle (375 ms dim, 375 ms pause, 375 ms brighten, 375 ms pause). Reduced
+  motion turns the pulse off.
 
 ## Look
 
