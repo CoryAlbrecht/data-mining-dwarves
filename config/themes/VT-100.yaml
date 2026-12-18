@@ -34,7 +34,7 @@ glyphs:
   portBuried: "▒"
   portOpen: " "
   collect: "⇩"
-  spawn: "+"
+  spawn: "⑂"
   upgrade: "⇧"
 
 # A Mine's name, picked at random for each Mine.

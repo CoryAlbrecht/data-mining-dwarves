@@ -78,7 +78,7 @@ glyphs:
   portBuried: { ch: "▒", ink: cyan }
   portOpen: " "
   collect: { ch: "⇩", ink: light-green }
-  spawn: { ch: "+", ink: light-magenta }
+  spawn: { ch: "⑂", ink: light-magenta }
   upgrade: { ch: "⇧", ink: yellow }
   bugs:
     typo-locust: { ch: "¿", ink: light-red }
