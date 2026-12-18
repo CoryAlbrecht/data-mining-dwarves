@@ -34,7 +34,7 @@
 .theme-VGA .glyph.glyph-wide { transform: none; }
 .theme-VGA .tiny, .theme-VGA .cell-label .glyph { font-family: var(--font-face), 'DMD Unifont', monospace; }
 .theme-VGA .cell-label .glyph { font-size: 40cqh; transform: none; }
-.theme-VGA .cell-fork-mark .glyph { font-family: 'DMD Unifont', var(--font-face), monospace; font-size: 100cqh; transform: none; }
+.theme-VGA .cell-device-mark .glyph { font-family: 'DMD Unifont', 'Noto Emoji', var(--font-face), monospace; font-size: 100cqh; transform: none; }
 .theme-VGA .wall .glyph.port-label { font-family: var(--font-face), 'DMD Unifont', monospace; font-size: min(40cqh, calc(180cqw / var(--chars))); }
 .theme-VGA .wall .glyph.port-label-big { font-size: min(56cqh, calc(195cqw / var(--chars))); }
 .theme-VGA .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(195cqw / var(--chars))); }

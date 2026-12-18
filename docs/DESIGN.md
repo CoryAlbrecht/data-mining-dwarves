@@ -156,7 +156,9 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   - The **Collect button** (`⇩`; `+` on fork() for "buy a dwarf") and the **upgrade** spot (`⇧`,
     with the Level as a tiny number) are on the side facing the middle of the Mine, collect lowest.
   - Tapping upgrade spends chips right away, or flashes how many are still needed.
-  - The **label** cells show the kind and model; fork()'s show `⑂`, filling its cell, and the
+  - The **label** cells show the kind and model (CPUs show `🖥` and coprocessors show `⛭`, filling
+    their cell; other producing Devices show their text kind label); fork()'s show `⑂`, filling
+    its cell, and the
     next dwarf's price (`50 B`, `63 B`, … `1.11 kB`), dimmed while you can't afford it; a wide
     price wraps in its cell, the number above the unit, and above 200 of a unit it keeps one
     decimal (`896.8 kB`). Tapping one opens the **Device's dialog** (details, collect, upgrade,
