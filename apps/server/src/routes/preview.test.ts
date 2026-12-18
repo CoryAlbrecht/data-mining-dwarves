@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUGS } from '@dmd/shared';
+import { BUGS, MINE_HEIGHT, MINE_WIDTH } from '@dmd/shared';
 import { app } from '../app.ts';
 
 const THEMES = ['VT-100', 'CGA', 'EGA', 'VGA', 'classic'] as const;
@@ -141,5 +141,110 @@ describe('preview route', () => {
     expect(allCssText).toContain('calc(95cqw / var(--chars))');
     expect(allCssText).toContain('.theme-EGA .cell-label .glyph { font-size: 40cqh; transform: none; }');
     expect(allCssText).toContain('.theme-VGA .cell-label .glyph { font-size: 40cqh; transform: none; }');
+  });
+
+  it('stacks Device upgrade above collect/spawn in the inner column and puts buried Level badge on upgrade', async () => {
+    const res = await app.request('/preview?theme=EGA&palette=0');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    const sections = html.split('<section class="preview-panel').slice(1);
+    expect(sections).toHaveLength(2);
+    const [m1 = [], m2 = []] = sections.map((s) => {
+      const cells = s.match(/<div class="cell[^"]*"[^>]*>[\s\S]*?<\/div>/g) ?? [];
+      expect(cells).toHaveLength(MINE_WIDTH * MINE_HEIGHT);
+      return cells;
+    });
+    const at = (cells: string[], x: number, y: number) => cells[y * MINE_WIDTH + x]!;
+
+    // Mine 1 left-wall CPU (x=0..1, y=2..3)
+    expect(at(m1, 0, 2)).toContain('cell-label');
+    expect(at(m1, 0, 2)).toContain('cell-device-mark-square');
+    expect(at(m1, 0, 2)).toContain('>⚙<');
+    expect(at(m1, 1, 2)).toContain('title="Upgrade CPU (Level 2)"');
+    expect(at(m1, 1, 2)).toContain('<small class="tiny">2</small>');
+    expect(at(m1, 0, 3)).toContain('cell-label');
+    expect(at(m1, 0, 3)).toContain('>4004<');
+    expect(at(m1, 1, 3)).toContain('title="Collect 13 B"');
+
+    // Mine 1 right-wall buried Device (x=6..7, y=2..3)
+    expect(at(m1, 6, 2)).toContain('cell-buried');
+    expect(at(m1, 6, 2)).toContain('cell-lit');
+    expect(at(m1, 6, 2)).toContain('<small class="tiny">3</small>');
+    expect(at(m1, 7, 2)).toContain('cell-buried');
+    expect(at(m1, 7, 2)).not.toContain('class="tiny"');
+    expect(at(m1, 6, 3)).toContain('cell-buried');
+    expect(at(m1, 6, 3)).toContain('cell-lit');
+    expect(at(m1, 6, 3)).not.toContain('class="tiny"');
+    expect(at(m1, 7, 3)).toContain('cell-buried');
+    expect(at(m1, 7, 3)).not.toContain('class="tiny"');
+
+    // Mine 1 right-wall RAM (x=6..7, y=5..6)
+    expect(at(m1, 6, 5)).toContain('title="Upgrade RAM (Level 3)"');
+    expect(at(m1, 6, 5)).toContain('<small class="tiny">3</small>');
+    expect(at(m1, 7, 5)).toContain('cell-label');
+    expect(at(m1, 7, 5)).toContain('cell-device-mark-small');
+    expect(at(m1, 7, 5)).toContain('>▤<');
+    expect(at(m1, 6, 6)).toContain('title="Collect 64 B (full)"');
+    expect(at(m1, 6, 6)).toContain('cell-full');
+    expect(at(m1, 7, 6)).toContain('cell-label');
+    expect(at(m1, 7, 6)).toContain('>64kB<');
+
+    // Mine 1 left-wall DISK (x=0..1, y=8..9)
+    expect(at(m1, 0, 8)).toContain('cell-label');
+    expect(at(m1, 0, 8)).toContain('>DISK<');
+    expect(at(m1, 1, 8)).toContain('title="Upgrade DISK (Level 1)"');
+    expect(at(m1, 1, 8)).toContain('<small class="tiny">1</small>');
+    expect(at(m1, 0, 9)).toContain('cell-label');
+    expect(at(m1, 0, 9)).toContain('>5¼″ FD<');
+    expect(at(m1, 1, 9)).toContain('title="Automated DISK"');
+    expect(at(m1, 1, 9)).toContain('<small class="tiny">⟳</small>');
+
+    // Mine 1 right-wall fork() (x=6..7, y=10..11)
+    expect(at(m1, 6, 10)).toContain('title="Upgrade fork() (Level 1)"');
+    expect(at(m1, 6, 10)).toContain('<small class="tiny">1</small>');
+    expect(at(m1, 7, 10)).toContain('cell-label');
+    expect(at(m1, 7, 10)).toContain('cell-device-mark');
+    expect(at(m1, 7, 10)).toContain('>⑂<');
+    expect(at(m1, 6, 11)).toContain('title="Spawn a dwarf"');
+    expect(at(m1, 7, 11)).toContain('cell-label');
+    expect(at(m1, 7, 11)).toContain('>63 B<');
+
+    // Mine 2 left-wall VRAM (x=0..1, y=7..8)
+    expect(at(m2, 0, 7)).toContain('cell-label');
+    expect(at(m2, 0, 7)).toContain('cell-device-mark-small');
+    expect(at(m2, 0, 7)).toContain('>▦<');
+    expect(at(m2, 1, 7)).toContain('title="Upgrade VRAM (Level 2)"');
+    expect(at(m2, 1, 7)).toContain('<small class="tiny">2</small>');
+    expect(at(m2, 0, 8)).toContain('cell-label');
+    expect(at(m2, 0, 8)).toContain('>16kB CGA<');
+    expect(at(m2, 1, 8)).toContain('title="Collect 24 B"');
+
+    // Mine 2 right-wall COPRO (x=6..7, y=7..8)
+    expect(at(m2, 6, 7)).toContain('title="Upgrade COPRO (Level 2)"');
+    expect(at(m2, 6, 7)).toContain('<small class="tiny">2</small>');
+    expect(at(m2, 7, 7)).toContain('cell-label');
+    expect(at(m2, 7, 7)).toContain('cell-device-mark-square');
+    expect(at(m2, 7, 7)).toContain('>⛮<');
+    expect(at(m2, 6, 8)).toContain('title="Collect 42 B"');
+    expect(at(m2, 7, 8)).toContain('cell-label');
+    expect(at(m2, 7, 8)).toContain('>8087<');
+
+    // Mine 2 left-wall unaffordable fork() (x=0..1, y=10..11)
+    expect(at(m2, 0, 10)).toContain('cell-label');
+    expect(at(m2, 0, 10)).toContain('cell-device-mark');
+    expect(at(m2, 0, 10)).toContain('>⑂<');
+    expect(at(m2, 1, 10)).toContain('title="Upgrade fork() (Level 1)"');
+    expect(at(m2, 1, 10)).toContain('<small class="tiny">1</small>');
+    expect(at(m2, 0, 11)).toContain('cell-label');
+    expect(at(m2, 0, 11)).toContain('cell-unaffordable');
+    expect(at(m2, 0, 11)).toContain('>1.2 kB<');
+    expect(at(m2, 1, 11)).toContain('title="Spawn a dwarf"');
+
+    // .device-fill overlays
+    expect(html).toContain('device-fill-m1-cpu');
+    expect(html).toContain('device-fill-m1-ram');
+    expect(html).toContain('device-fill-m1-disk');
+    expect(html).toContain('device-fill-m2-vram');
+    expect(html).toContain('device-fill-m2-copro');
   });
 });

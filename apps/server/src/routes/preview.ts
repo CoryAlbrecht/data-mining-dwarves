@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Hono } from 'hono';
-import { BUGS, MINE_HEIGHT, MINE_WIDTH, type Glyph, type Theme } from '@dmd/shared';
+import { BUGS, MINE_HEIGHT, MINE_WIDTH, placeDevice, type Block, type Glyph, type Theme } from '@dmd/shared';
 
 const GENERIC_FONTS = new Set([
   'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'math', 'emoji', 'fangsong',
@@ -335,6 +335,38 @@ function emptyGrid(): string[][] {
   return Array.from({ length: MINE_HEIGHT }, () => Array.from({ length: MINE_WIDTH }, () => mineCell('')));
 }
 
+function hwLabel(text: string, title: string, extra = ''): string {
+  return mineCell(`<span class="glyph">${esc(text)}</span>`, `cell-hardware cell-lit cell-label${extra ? ` ${extra}` : ''}`, title);
+}
+
+function hwGlyph(gl: Glyph, title: string, tiny?: string | number, extra = ''): string {
+  return mineCell(
+    `${renderGlyph(gl)}${tiny !== undefined ? `<small class="tiny">${esc(String(tiny))}</small>` : ''}`,
+    `cell-hardware cell-lit${extra ? ` ${extra}` : ''}`,
+    title,
+  );
+}
+
+/** Lay a 2×2 Device into the preview grid using the canonical shared `placeDevice` role mapping. */
+function placePreviewDevice(
+  grid: string[][],
+  x: number,
+  y: number,
+  cells: { upgrade: string; collect: string; labels: [string, string] },
+): void {
+  const blocks: Block[] = Array.from({ length: MINE_WIDTH * MINE_HEIGHT }, () => ({ kind: 'empty' }));
+  placeDevice(blocks, { id: 0, model: '', x, y, w: 2, h: 2, buried: false, level: 1, size: 1 });
+  for (let row = y; row < y + 2; row++) {
+    for (let col = x; col < x + 2; col++) {
+      const b = blocks[row * MINE_WIDTH + col];
+      if (b?.kind !== 'device') continue;
+      if (b.role === 'upgrade') grid[row]![col] = cells.upgrade;
+      else if (b.role === 'collect') grid[row]![col] = cells.collect;
+      else grid[row]![col] = cells.labels[b.label] ?? '';
+    }
+  }
+}
+
 function renderMineGrid(theme: Theme, topWalls: string[], grid: string[][], bottomWalls: string[]): string {
   const g = theme.glyphs;
   const out: string[] = [];
@@ -368,14 +400,6 @@ function renderMineOne(theme: Theme): string {
     );
   const item = (title = 'Chips') =>
     mineCell(`<button type="button" class="item">${renderGlyph(g.item)}</button>`, 'cell-item cell-lit', title);
-  const hwLabel = (text: string, title: string, extra = '') =>
-    mineCell(`<span class="glyph">${esc(text)}</span>`, `cell-hardware cell-lit cell-label${extra ? ` ${extra}` : ''}`, title);
-  const hwGlyph = (gl: Glyph, title: string, tiny?: string | number, extra = '') =>
-    mineCell(
-      `${renderGlyph(gl)}${tiny !== undefined ? `<small class="tiny">${esc(String(tiny))}</small>` : ''}`,
-      `cell-hardware cell-lit${extra ? ` ${extra}` : ''}`,
-      title,
-    );
 
   // Top wall (8 interior cols): open 3-wide Comm port at x=2..4 framed by gapL/gapR
   const topWalls = [
@@ -413,16 +437,21 @@ function renderMineOne(theme: Theme): string {
   grid[1]![7] = rock(0, 4);
 
   // Rows 2-3: 2x2 CPU (x=0..1) + 2x2 buried Device (x=6..7)
-  grid[2]![0] = hwLabel('⚙', 'Intel 4004', 'cell-device-mark cell-device-mark-square');
-  grid[2]![1] = hwLabel('4004', 'Intel 4004');
-  grid[3]![0] = hwGlyph(g.collect, 'Collect 13 B');
-  grid[3]![1] = hwGlyph(g.upgrade, 'Upgrade CPU (Level 2)', 2);
+  placePreviewDevice(grid, 0, 2, {
+    upgrade: hwGlyph(g.upgrade, 'Upgrade CPU (Level 2)', 2),
+    collect: hwGlyph(g.collect, 'Collect 13 B'),
+    labels: [hwLabel('⚙', 'Intel 4004', 'cell-device-mark cell-device-mark-square'), hwLabel('4004', 'Intel 4004')],
+  });
   grid[2]![3] = rock(1, 2, true);
   grid[3]![4] = rock(0, 2);
-  grid[2]![6] = mineCell(renderGlyph(g.rock[0]!), 'cell-buried cell-lit', 'Buried hardware, Level 3');
-  grid[2]![7] = mineCell(renderGlyph(g.rock[0]!), 'cell-buried', 'Buried hardware, Level 3');
-  grid[3]![6] = mineCell(renderGlyph(g.rock[1]!), 'cell-buried cell-lit', 'Buried hardware, Level 3');
-  grid[3]![7] = mineCell(`${renderGlyph(g.rock[0]!)}<small class="tiny">3</small>`, 'cell-buried', 'Buried hardware, Level 3');
+  placePreviewDevice(grid, 6, 2, {
+    upgrade: mineCell(`${renderGlyph(g.rock[0]!)}<small class="tiny">3</small>`, 'cell-buried cell-lit', 'Buried hardware, Level 3'),
+    collect: mineCell(renderGlyph(g.rock[1]!), 'cell-buried cell-lit', 'Buried hardware, Level 3'),
+    labels: [
+      mineCell(renderGlyph(g.rock[0]!), 'cell-buried', 'Buried hardware, Level 3'),
+      mineCell(renderGlyph(g.rock[0]!), 'cell-buried', 'Buried hardware, Level 3'),
+    ],
+  });
 
   // Row 4: scattered rocks & item
   grid[4]![1] = item('16 B');
@@ -434,31 +463,34 @@ function renderMineOne(theme: Theme): string {
   grid[5]![0] = rock(0, 2);
   grid[5]![1] = rock(1, 2, true);
   grid[5]![4] = mineCell(dwarfButton(theme, 2, 'selected'), 'cell-lit', 'Dwarf selected');
-  grid[5]![6] = hwGlyph(g.upgrade, 'Upgrade RAM (Level 3)', 3);
-  grid[5]![7] = hwLabel('▤', '64 kB DRAM', 'cell-device-mark cell-device-mark-small');
   grid[6]![0] = rock(0, 2);
   grid[6]![2] = enc(1, 2, true);
-  grid[6]![6] = hwGlyph(g.collect, 'Collect 64 B (full)', undefined, 'cell-full');
-  grid[6]![7] = hwLabel('64kB', '64 kB DRAM');
+  placePreviewDevice(grid, 6, 5, {
+    upgrade: hwGlyph(g.upgrade, 'Upgrade RAM (Level 3)', 3),
+    collect: hwGlyph(g.collect, 'Collect 64 B (full)', undefined, 'cell-full'),
+    labels: [hwLabel('▤', '64 kB DRAM', 'cell-device-mark cell-device-mark-small'), hwLabel('64kB', '64 kB DRAM')],
+  });
 
   // Row 7: breather
   grid[7]![3] = rock(2, 1, true);
   grid[7]![4] = item('A chip');
 
   // Rows 8-9: 2x2 DISK (x=0..1, automated)
-  grid[8]![0] = hwLabel('DISK', '5¼″ Floppy');
-  grid[8]![1] = hwLabel('5¼″ FD', '5¼″ Floppy');
-  grid[9]![0] = hwGlyph(g.collect, 'Automated DISK', '⟳');
-  grid[9]![1] = hwGlyph(g.upgrade, 'Upgrade DISK (Level 1)', 1);
+  placePreviewDevice(grid, 0, 8, {
+    upgrade: hwGlyph(g.upgrade, 'Upgrade DISK (Level 1)', 1),
+    collect: hwGlyph(g.collect, 'Automated DISK', '⟳'),
+    labels: [hwLabel('DISK', '5¼″ Floppy'), hwLabel('5¼″ FD', '5¼″ Floppy')],
+  });
   grid[8]![4] = rock(0, 1);
   grid[9]![5] = rock(1, 1, true);
 
   // Rows 10-11: 2x2 fork() (x=6..7) + Entry path at x=3
   grid[10]![2] = rock(2, 1, true);
-  grid[10]![6] = hwLabel('⑂', 'fork()', 'cell-device-mark');
-  grid[10]![7] = hwLabel('63 B', 'fork()');
-  grid[11]![6] = hwGlyph(g.spawn, 'Spawn a dwarf');
-  grid[11]![7] = hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1);
+  placePreviewDevice(grid, 6, 10, {
+    upgrade: hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1),
+    collect: hwGlyph(g.spawn, 'Spawn a dwarf'),
+    labels: [hwLabel('⑂', 'fork()', 'cell-device-mark'), hwLabel('63 B', 'fork()')],
+  });
 
   const bottomWalls = [
     wallCell(renderGlyph(g.wall.h)),
@@ -496,14 +528,6 @@ function renderMineTwo(theme: Theme): string {
     );
   const enc = (wear: 0 | 1 | 2, level: number) =>
     mineCell(`${renderGlyph(g.encrypted[wear] ?? g.encrypted[0]!)}<small class="tiny">${level}</small>`, 'cell-rock cell-lit');
-  const hwLabel = (text: string, title: string, extra = '') =>
-    mineCell(`<span class="glyph">${esc(text)}</span>`, `cell-hardware cell-lit cell-label${extra ? ` ${extra}` : ''}`, title);
-  const hwGlyph = (gl: Glyph, title: string, tiny?: string | number) =>
-    mineCell(
-      `${renderGlyph(gl)}${tiny !== undefined ? `<small class="tiny">${esc(String(tiny))}</small>` : ''}`,
-      'cell-hardware cell-lit',
-      title,
-    );
 
   // Top wall: 2-wide buried Comm port (x=1..2) + 2-wide open USB port (x=5..6)
   const topWalls = [
@@ -551,22 +575,25 @@ function renderMineTwo(theme: Theme): string {
   grid[4]![7] = rock(0, 3);
 
   // Rows 7-8: 2x2 VRAM Device (x=0..1) + 2x2 COPRO Device (x=6..7) + rocks
-  grid[7]![0] = hwLabel('▦', '16 kB CGA VRAM', 'cell-device-mark cell-device-mark-small');
-  grid[7]![1] = hwLabel('16kB CGA', '16 kB CGA VRAM');
-  grid[8]![0] = hwGlyph(g.collect, 'Collect 24 B');
-  grid[8]![1] = hwGlyph(g.upgrade, 'Upgrade VRAM (Level 2)', 2);
+  placePreviewDevice(grid, 0, 7, {
+    upgrade: hwGlyph(g.upgrade, 'Upgrade VRAM (Level 2)', 2),
+    collect: hwGlyph(g.collect, 'Collect 24 B'),
+    labels: [hwLabel('▦', '16 kB CGA VRAM', 'cell-device-mark cell-device-mark-small'), hwLabel('16kB CGA', '16 kB CGA VRAM')],
+  });
   grid[7]![3] = rock(0, 2);
   grid[7]![2] = enc(2, 2);
-  grid[7]![6] = hwLabel('⛮', '8087 Coprocessor', 'cell-device-mark cell-device-mark-square');
-  grid[7]![7] = hwLabel('8087', '8087 Coprocessor');
-  grid[8]![6] = hwGlyph(g.collect, 'Collect 42 B');
-  grid[8]![7] = hwGlyph(g.upgrade, 'Upgrade COPRO (Level 2)', 2);
+  placePreviewDevice(grid, 6, 7, {
+    upgrade: hwGlyph(g.upgrade, 'Upgrade COPRO (Level 2)', 2),
+    collect: hwGlyph(g.collect, 'Collect 42 B'),
+    labels: [hwLabel('⛮', '8087 Coprocessor', 'cell-device-mark cell-device-mark-square'), hwLabel('8087', '8087 Coprocessor')],
+  });
 
   // Rows 10-11: unaffordable fork() (x=0..1) + idle dwarf near Entry (x=4)
-  grid[10]![0] = hwLabel('⑂', 'fork()', 'cell-device-mark');
-  grid[10]![1] = hwLabel('1.2 kB', 'fork() (unaffordable)', 'cell-unaffordable');
-  grid[11]![0] = hwGlyph(g.spawn, 'Spawn a dwarf');
-  grid[11]![1] = hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1);
+  placePreviewDevice(grid, 0, 10, {
+    upgrade: hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1),
+    collect: hwGlyph(g.spawn, 'Spawn a dwarf'),
+    labels: [hwLabel('⑂', 'fork()', 'cell-device-mark'), hwLabel('1.2 kB', 'fork() (unaffordable)', 'cell-unaffordable')],
+  });
   grid[11]![4] = mineCell(dwarfButton(theme, 1, 'idle'), 'cell-lit', 'Dwarf idle');
 
   const bottomWalls = [
