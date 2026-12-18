@@ -235,22 +235,26 @@ body {
 .device-fill-m1-ram { left: 70%; top: calc(6 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 1; }
 .device-fill-m1-disk { left: 10%; top: calc(9 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.35; }
 .device-fill-m2-copro { left: 70%; top: calc(8 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.5; }
+.device-fill-m2-vram { left: 10%; top: calc(8 / 14 * 100%); width: 20%; height: calc(2 / 14 * 100%); --fill: 0.75; }
 .cell-label .glyph {
   font-size: 34cqh;
   letter-spacing: -0.02em;
   line-height: 32cqh;
   text-align: center;
 }
+.cell-device-mark { --mark-size: 100cqh; }
 .cell-device-mark .glyph {
   display: inline-block;
   font-family: 'DMD Unifont', 'Noto Emoji', monospace;
   font-variant-emoji: text;
-  font-size: 100cqh;
+  font-size: var(--mark-size);
   line-height: 1;
   letter-spacing: 0;
   transform: scaleX(2);
 }
 .cell-device-mark-square .glyph { transform: none; }
+.cell-device-mark-small { --mark-size: 180cqh; }
+.cell-device-mark-small .glyph { transform: none; }
 .cell-hardware.cell-unaffordable { color: var(--ink-dim); }
 .cell-full .glyph { animation: pulse 4s ease-in-out infinite; }
 .dig-bar {
@@ -431,7 +435,7 @@ function renderMineOne(theme: Theme): string {
   grid[5]![1] = rock(1, 2, true);
   grid[5]![4] = mineCell(dwarfButton(theme, 2, 'selected'), 'cell-lit', 'Dwarf selected');
   grid[5]![6] = hwGlyph(g.upgrade, 'Upgrade RAM (Level 3)', 3);
-  grid[5]![7] = hwLabel('RAM', '64 kB DRAM');
+  grid[5]![7] = hwLabel('▤', '64 kB DRAM', 'cell-device-mark cell-device-mark-small');
   grid[6]![0] = rock(0, 2);
   grid[6]![2] = enc(1, 2, true);
   grid[6]![6] = hwGlyph(g.collect, 'Collect 64 B (full)', undefined, 'cell-full');
@@ -546,8 +550,12 @@ function renderMineTwo(theme: Theme): string {
   grid[4]![4] = mineCell(`<button type="button" class="item">${renderGlyph(g.item)}</button>`, 'cell-item cell-lit', 'A chip');
   grid[4]![7] = rock(0, 3);
 
-  // Rows 7-8: 2x2 COPRO Device (x=6..7) + rocks
-  grid[7]![1] = rock(0, 2);
+  // Rows 7-8: 2x2 VRAM Device (x=0..1) + 2x2 COPRO Device (x=6..7) + rocks
+  grid[7]![0] = hwLabel('▦', '16 kB CGA VRAM', 'cell-device-mark cell-device-mark-small');
+  grid[7]![1] = hwLabel('16kB CGA', '16 kB CGA VRAM');
+  grid[8]![0] = hwGlyph(g.collect, 'Collect 24 B');
+  grid[8]![1] = hwGlyph(g.upgrade, 'Upgrade VRAM (Level 2)', 2);
+  grid[7]![3] = rock(0, 2);
   grid[7]![2] = enc(2, 2);
   grid[7]![6] = hwLabel('⛮', '8087 Coprocessor', 'cell-device-mark cell-device-mark-square');
   grid[7]![7] = hwLabel('8087', '8087 Coprocessor');
@@ -576,6 +584,7 @@ function renderMineTwo(theme: Theme): string {
     <section class="preview-panel level theme-${esc(theme.id)}">
       <h2>Mine 2: All 18 Bug Species &amp; Buried/USB Ports</h2>
       <div class="mine">
+        <div class="device-fill device-fill-m2-vram"></div>
         <div class="device-fill device-fill-m2-copro"></div>
         <div class="mine-grid">
           ${renderMineGrid(theme, topWalls, grid, bottomWalls)}

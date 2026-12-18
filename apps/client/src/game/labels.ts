@@ -36,7 +36,7 @@ const SHORTEN: [RegExp, string][] = [
 /** What a Device's label cell draws: its text, and the classes that style it. */
 export interface DeviceLabel {
   text: string;
-  /** `cell-device-mark` draws a Device kind mark big (⑂, ⚙, ⛮); `cell-device-mark-square` skips the 2× stretch on already-square marks; `cell-unaffordable` dims a price the player is short of. */
+  /** `cell-device-mark` draws a Device kind mark big (⑂, ⚙, ⛮, ▤, ▦); `cell-device-mark-square` skips the 2× stretch on already-square marks; `cell-device-mark-small` scales up half-size square Unifont marks uniformly without horizontal stretch; `cell-unaffordable` dims a price the player is short of. */
   classes: string[];
 }
 
@@ -53,11 +53,14 @@ const noDeviceLabel = () => deviceLabel('');
 const KIND_MARK: Partial<Record<DeviceKind, DeviceLabel>> = {
   cpu: deviceLabel('⚙', 'cell-device-mark', 'cell-device-mark-square'),
   coprocessor: deviceLabel('⛮', 'cell-device-mark', 'cell-device-mark-square'),
+  dram: deviceLabel('▤', 'cell-device-mark', 'cell-device-mark-small'),
+  vram: deviceLabel('▦', 'cell-device-mark', 'cell-device-mark-small'),
 };
 
 /**
  * A Device's label cells, in reading order: the kind first, then the model spread over the
  * remaining cells. E.g. a 2×2 CPU → ["⚙", "4004"]; a 2×2 coprocessor → ["⛮", "8087 FPU"];
+ * a 2×2 DRAM → ["▤", "64kB"]; a 2×2 VRAM → ["▦", "16kB CGA"];
  * a 3×3 floppy → ["DISK", "5¼″", "360kB", "FD"…].
  * When there are more words than cells, the last cell takes the rest joined by spaces, and the
  * cell wraps them across lines: a 2-label-cell 8″ 80 kB Floppy → ["DISK", "8″ 80kB FD"].
