@@ -247,4 +247,41 @@ describe('preview route', () => {
     expect(html).toContain('device-fill-m2-vram');
     expect(html).toContain('device-fill-m2-copro');
   });
+
+  it('includes dig progress in bit-rock and encrypted bit-rock tooltips across both preview Mines', async () => {
+    const res = await app.request('/preview?theme=EGA&palette=0');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    const sections = html.split('<section class="preview-panel').slice(1);
+    expect(sections).toHaveLength(2);
+    const [m1 = [], m2 = []] = sections.map((s) => {
+      const cells = s.match(/<div class="cell[^"]*"[^>]*>[\s\S]*?<\/div>/g) ?? [];
+      expect(cells).toHaveLength(MINE_WIDTH * MINE_HEIGHT);
+      return cells;
+    });
+    const at = (cells: string[], x: number, y: number) => cells[y * MINE_WIDTH + x]!;
+
+    // Mine 1 ordinary bit-rocks
+    expect(at(m1, 0, 0)).toContain('title="Bit-rock, Level 1 — untouched"');
+    expect(at(m1, 1, 0)).toContain('title="Bit-rock, Level 2 — partly dug"');
+    expect(at(m1, 0, 1)).toContain('title="Bit-rock, Level 1 — nearly dug out"');
+
+    // Mine 1 encrypted bit-rocks
+    expect(at(m1, 5, 0)).toContain('title="Encrypted bit-rock, Level 2 — untouched"');
+    expect(at(m1, 4, 1)).toContain('title="Encrypted bit-rock, Level 2 — partly dug"');
+    expect(at(m1, 5, 1)).toContain('title="Encrypted bit-rock, Level 3 — nearly dug out"');
+
+    // Mine 1 buried hardware unchanged
+    expect(at(m1, 6, 2)).toContain('title="Buried hardware, Level 3"');
+
+    // Mine 2 ordinary bit-rocks
+    expect(at(m2, 0, 0)).toContain('title="Bit-rock, Level 3 — untouched"');
+    expect(at(m2, 1, 0)).toContain('title="Bit-rock, Level 3 — partly dug"');
+    expect(at(m2, 3, 2)).toContain('title="Bit-rock, Level 2 — nearly dug out"');
+
+    // Mine 2 encrypted bit-rocks
+    expect(at(m2, 0, 2)).toContain('title="Encrypted bit-rock, Level 3 — untouched"');
+    expect(at(m2, 7, 2)).toContain('title="Encrypted bit-rock, Level 3 — partly dug"');
+    expect(at(m2, 2, 7)).toContain('title="Encrypted bit-rock, Level 2 — nearly dug out"');
+  });
 });
