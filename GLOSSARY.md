@@ -105,7 +105,7 @@ The bytes a producing Device has made but nobody has collected yet. It fills up 
 _Avoid_: Storage (that's a kind of Device), bank
 
 **Collect button**:
-The cell on a producing Device that the player taps to empty its Buffer into their bytes. It pulses slowly while the Buffer is full, unless a cron job collects for it.
+The cell on a producing Device that the player taps to empty its Buffer into their bytes. It pulses while the Buffer is full, unless a cron job collects for it.
 _Avoid_: collect spot
 
 **fork()**:
