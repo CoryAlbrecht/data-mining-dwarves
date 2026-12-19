@@ -210,8 +210,9 @@ describe('cellView: Devices', () => {
     lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1)];
     lvl.automated.value = [0];
     const v = cellView(lvl, 6);
-    expect(v).toMatchObject({ glyph: '⇩', tiny: '⟳' });
+    expect(v).toMatchObject({ glyph: '⇩', tiny: '⟳', tinyCron: true });
     expect(v.classes).not.toContain('cell-full');
+    expect(cellView(lvl, 7).tinyCron).toBeUndefined();
   });
 
   it("draws fork() with a spawn button and 웃 / next dwarf's price labels", () => {
