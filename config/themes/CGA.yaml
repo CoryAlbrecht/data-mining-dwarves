@@ -36,11 +36,11 @@ glyphs:
   rock:
     - { ch: "▓", ink: brown }
     - { ch: "▒", ink: brown }
-    - { ch: "░", ink: dark-grey }
+    - { ch: "░", ink: brown }
   encrypted:
     - { ch: "╬", ink: light-magenta }
     - { ch: "┼", ink: magenta }
-    - { ch: "·", ink: dark-grey }
+    - { ch: "·", ink: magenta }
   item: { ch: "¤", ink: yellow }
   dwarf:
     - { ch: "☺", ink: light-cyan }

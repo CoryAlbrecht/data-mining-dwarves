@@ -184,6 +184,16 @@ describe('loadConfig: Themes and LANs', () => {
     const vt = config.themes['VT-100']!;
     expect(vt).toMatchObject({ name: 'VT-100', font: ['VT323', 'DMD Unifont', 'Noto Emoji'], inks: { normal: '#5dff7a' } });
     expect(vt.glyphs.rock).toEqual(['▓', '▒', '░']);
+    expect(config.themes.CGA!.glyphs.rock).toEqual([
+      { ch: '▓', ink: 'brown' },
+      { ch: '▒', ink: 'brown' },
+      { ch: '░', ink: 'brown' },
+    ]);
+    expect(config.themes.CGA!.glyphs.encrypted).toEqual([
+      { ch: '╬', ink: 'light-magenta' },
+      { ch: '┼', ink: 'magenta' },
+      { ch: '·', ink: 'magenta' },
+    ]);
     expect(vt.devices.vram).toEqual({ ladder: 'VRAM', tiers: [0, 0], firstMine: 2 });
     expect(vt.palettes).toBeUndefined();
     expect(config.themes.VGA!.palettes).toHaveLength(7);
