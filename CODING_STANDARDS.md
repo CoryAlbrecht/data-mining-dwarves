@@ -22,8 +22,12 @@ markup via `npm test`), and the pre-commit hook instead.
   `npm run formulas`). Both in the same change.
 - **Mine generation stays deterministic per depth.** `packages/shared/src/mineGenerator.ts` draws
   every random choice from the depth's seeded streams, never from `Math.random`, the clock or saved
-  state. A diff that changes what any depth generates bumps `GENERATOR_VERSION` (the fingerprint
-  test in `mineGenerator.test.ts` fails until it does), because players' devices cache Mines forever.
+  state. A diff that changes what any depth generates bumps `GENERATOR_VERSION` in
+  `packages/shared/src/layout.ts` and records the new hash in `FINGERPRINTS` in
+  `packages/shared/src/mineGenerator.test.ts` (the fingerprint test fails until it does), because
+  players' devices cache Mines forever. There is no script to update `FINGERPRINTS`: run
+  `npx vitest run packages/shared/src/mineGenerator.test.ts -t "generates exactly"` and copy the
+  `Received` hash into `FINGERPRINTS[GENERATOR_VERSION]`.
 - **Stated Mine numbers are tested on generated Mines.** A number that DESIGN.md or a ticket
   states about what a generated Mine holds needs a test that runs `generateMine` over depths
   1–200 at least (a Mine's seed comes from its depth, so the sample is depths) and checks the

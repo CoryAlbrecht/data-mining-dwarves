@@ -5,7 +5,9 @@ import type { Block, DeviceDef, DeviceRole } from './types.ts';
 
 /**
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
- * players' devices cache Mines forever under a name that includes it.
+ * players' devices cache Mines forever under a name that includes it. After bumping, run
+ * `npx vitest run packages/shared/src/mineGenerator.test.ts -t "generates exactly"` and copy the
+ * `Received` hash into `FINGERPRINTS` in `packages/shared/src/mineGenerator.test.ts`.
  */
 export const GENERATOR_VERSION = 28;
 
