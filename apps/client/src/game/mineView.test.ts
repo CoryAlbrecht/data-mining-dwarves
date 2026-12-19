@@ -208,11 +208,23 @@ describe('cellView: Devices', () => {
   it('marks an automated Device ⟳ and never as full', () => {
     const lvl = uncovered();
     lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1)];
+    expect(cellView(lvl, 6).tinyCron).toBeUndefined();
     lvl.automated.value = [0];
     const v = cellView(lvl, 6);
     expect(v).toMatchObject({ glyph: '⇩', tiny: '⟳', tinyCron: true });
     expect(v.classes).not.toContain('cell-full');
     expect(cellView(lvl, 7).tinyCron).toBeUndefined();
+    expect(cellView(lvl, 0).tinyCron).toBeUndefined();
+  });
+
+  it('gives the cron badge a transparent background and bright ink in CGA, EGA, and VGA', () => {
+    for (const id of ['CGA', 'EGA', 'VGA']) {
+      const css = readFileSync(new URL(`../../../../config/themes/${id}.css`, import.meta.url), 'utf8');
+      expect(css).toMatch(
+        new RegExp(`\\.theme-${id} \\.tiny\\.tiny-cron \\{[^}]*background:\\s*transparent;[^}]*color:\\s*var\\(--ink-bright-white\\);`),
+      );
+      expect(css).not.toMatch(new RegExp(`\\.theme-${id} \\.tiny \\{[^}]*background:\\s*transparent`));
+    }
   });
 
   it("draws fork() with a spawn button and 웃 / next dwarf's price labels", () => {
