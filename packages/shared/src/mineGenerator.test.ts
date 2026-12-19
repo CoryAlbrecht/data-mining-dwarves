@@ -50,7 +50,9 @@ function tally(levels: readonly number[]): [level: number, count: number][] {
 /**
  * Players cache Mines forever under a name that includes GENERATOR_VERSION. This fingerprint of
  * depths 1–200 catches any change to what a depth generates. If it fails on purpose: bump
- * GENERATOR_VERSION in packages/shared/src/layout.ts and record the new hash for the new version.
+ * GENERATOR_VERSION in packages/shared/src/layout.ts, run
+ * `npx vitest run packages/shared/src/mineGenerator.test.ts -t "generates exactly"`, and copy the
+ * `Received` hash into `FINGERPRINTS` for the new version (there is no generator script).
  */
 const FINGERPRINTS: Record<number, string> = {
   4: '9fb6852c371acb59bb4aacd57b845d78444c8c84d4ddacfb66037239e0441c04',
