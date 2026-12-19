@@ -60,7 +60,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   3.2 → 4.9, then 3.6 → 7.4. The very first Mine already spreads over rock Levels 1–6, so its
   port and buried Devices take a long while for a lone L1 dwarf.
 - **Generator version:** Mines are cached forever on the player's device, under a URL and cache
-  name that include the generator's version (`21`) and a hash of any tunable overrides and of the
+  name that include the generator's version (`26`) and a hash of any tunable overrides and of the
   config files in use (the Device ladders and Themes). Any change to what a depth generates bumps the version. The port's position has its own random stream, so retuning never
   moves it under a saved Mine.
 - **One Mine format and Campaigns:** the generator, player saves and authored Campaigns all share
@@ -134,7 +134,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
 
 - Devices are mounted **flush against the left and right sides**, alternating, and stay out of the
   top row and the bottom 2 rows.
-- **Footprint** grows by LAN: 2×2, then 2×3, then 3×3.
+- **Footprint** is 2×2 on every LAN (Authored Mines may still specify other Footprints).
 - **fork()** is a 2×2 in a bottom corner. It's **uncovered and usable from the start**. There is
   only one fork(), and it travels with the dwarves (ADR 0008):
   - Every Mine reserves fork()'s spot beside its Entry: a 2×2 in the bottom corner next to the

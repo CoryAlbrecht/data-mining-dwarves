@@ -21,7 +21,7 @@ import { currentConfig, LADDERS_IN_USE, withConfig, type GameConfig, type Ladder
 import { encryptedMedian, hardwareFor, placeOf, rockMedian, startTech, themeOfLan } from './lans.ts';
 import {
   buriedDeviceSize,
-  deviceFootprint,
+  DEVICE_FOOTPRINT,
   FORK_FOOTPRINT,
   holeChance,
   LAYOUT,
@@ -220,7 +220,7 @@ export function generateMine(depth: number): MineDef {
 
   // 3. Producing Devices against the sides, alternating, spread out vertically
   //    between the top clear row and the bottom clear rows.
-  const { w: dw, h: dh } = deviceFootprint(place.lan);
+  const { w: dw, h: dh } = DEVICE_FOOTPRINT;
   const top = LAYOUT.clearTop;
   const span = H - LAYOUT.clearTop - LAYOUT.clearBottom;
   const firstSide = rand() < LAYOUT.firstSideLeftChance ? 0 : 1;

@@ -4,7 +4,7 @@ import {
   BUG_SPAWN,
   byteLoot,
   CRON_CHIP,
-  deviceFootprint,
+  DEVICE_FOOTPRINT,
   DUPLEX_CHIP,
   encryptedBytes,
   encryptedChipCount,
@@ -75,6 +75,7 @@ const FINGERPRINTS: Record<number, string> = {
   23: 'eecedfc42293f1566c8ff5a33fa48f25ab24a6b5997bb6447e92267a75bf514e',
   24: '9c5994a5ea5e1d37c781b67197a1642d554b384a335db6df2ecc673a94f97c09',
   25: '572005aa795c673c83a9165fcd4b91b930834e17a9b23a1e316bb617a91c4dfd',
+  26: '4836284f9cdb9becfa22e6e9d8a7208bab4dca231020f2238066da718e568b3d',
 };
 
 /**
@@ -211,8 +212,10 @@ describe('generateMine under encrypted bit-rock overrides', () => {
   });
 
   it('refuses a Mine when no eligible cell remains in the allowed rows', async () => {
-    // At depth 40 (LAN 3+, 3×3 Devices), 6 rows have only 2 non-Device cells, so 40 cannot fit under maxPerRow 4.
-    await expect(mineWith({ DMD_LOOT__ENCRYPTED__PER_MINE: '40' }, 40)).rejects.toThrow(/encrypted bit-rock/);
+    // With 2×2 Devices on both sides, 4 eligible rows have only 4 non-Device cells; under maxPerRow 5 (capacity 50), at most 4·4 + 6·5 = 46 fit.
+    await expect(
+      mineWith({ DMD_LOOT__ENCRYPTED__MAX_PER_ROW: '5', DMD_LOOT__ENCRYPTED__PER_MINE: '47' }, 40),
+    ).rejects.toThrow(/encrypted bit-rock/);
   });
 
   it('places up to 40 encrypted bit-rocks (4 per row in the top 10 rows), keeping the bottom 2 rows clear and hardest highest', async () => {
@@ -338,7 +341,7 @@ describe('Mine limits (DESIGN.md)', () => {
     expect(BY_LAN.length).toBeGreaterThanOrEqual(3);
     for (const mine of MINES) {
       const [hardest, second = hardest] = curveLevels(mine);
-      const { w, h } = deviceFootprint(mine.lan);
+      const { w, h } = DEVICE_FOOTPRINT;
       for (const d of mine.devices.filter((d) => d.buried)) {
         expect(d.size).toBe(Math.round(rockSize(second!) * (w * h) * LAYOUT.multiRock));
       }
@@ -346,9 +349,9 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it('Devices are mounted flush against the left and right sides, and stay out of the top row and the bottom 2 rows; footprint grows by LAN: 2×2, then 2×3, then 3×3', () => {
+  it('Devices are mounted flush against the left and right sides, and stay out of the top row and the bottom 2 rows; footprint is 2×2 on every LAN', () => {
     for (const mine of MINES) {
-      const { w, h } = deviceFootprint(mine.lan);
+      const { w, h } = DEVICE_FOOTPRINT;
       for (const d of mine.devices.filter((d) => d.model !== FORGE_ID)) {
         expect([d.w, d.h]).toEqual([w, h]);
         expect(d.x === 0 || d.x + d.w === mine.width).toBe(true);
