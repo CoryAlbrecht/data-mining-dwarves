@@ -482,4 +482,6 @@ export const UNIFONT_WIDE: readonly (readonly [number, number])[] = [
   [0xffd8, 0xffd9],
   [0xffdd, 0xffe7],
   [0xffef, 0xfffc],
+  [0x1fb93, 0x1fb93],
+  [0x1fbfb, 0x1fbff],
 ];

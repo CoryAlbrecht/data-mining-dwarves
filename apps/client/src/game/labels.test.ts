@@ -15,16 +15,16 @@ describe('deviceLabels', () => {
     expect(texts('storage:8-80-kb-floppy', 2)).toEqual(['DISK', '8″ 80kB FD']);
   });
 
-  it("gives fork() 웃 and the next dwarf's price, with a space before the unit so it can wrap", () => {
-    expect(texts('fork', 2)).toEqual(['웃', '50 B']);
-    expect(texts('fork', 2, { dwarvesBought: 1, bytes: 1e9 })).toEqual(['웃', '63 B']);
-    expect(texts('fork', 2, { dwarvesBought: 14, bytes: 1e9 })).toEqual(['웃', '1.11 kB']);
-    expect(texts('fork', 2, { dwarvesBought: 33, bytes: 1e9 })).toEqual(['웃', '77.04 kB']);
+  it("gives fork() 🯅 and the next dwarf's price, with a space before the unit so it can wrap", () => {
+    expect(texts('fork', 2)).toEqual(['🯅', '50 B']);
+    expect(texts('fork', 2, { dwarvesBought: 1, bytes: 1e9 })).toEqual(['🯅', '63 B']);
+    expect(texts('fork', 2, { dwarvesBought: 14, bytes: 1e9 })).toEqual(['🯅', '1.11 kB']);
+    expect(texts('fork', 2, { dwarvesBought: 33, bytes: 1e9 })).toEqual(['🯅', '77.04 kB']);
     // Above 200 of a unit the price keeps one decimal, so the number fits a cell's width.
-    expect(texts('fork', 2, { dwarvesBought: 44, bytes: 1e9 })).toEqual(['웃', '896.8 kB']);
+    expect(texts('fork', 2, { dwarvesBought: 44, bytes: 1e9 })).toEqual(['🯅', '896.8 kB']);
   });
 
-  it("draws fork()'s 웃 big and square, and dims its price only while the player can't afford it", () => {
+  it("draws fork()'s 🯅 big and square, and dims its price only while the player can't afford it", () => {
     expect(deviceLabels('fork', 3, { dwarvesBought: 0, bytes: 50 }).map((l) => l.classes)).toEqual([['cell-device-mark', 'cell-device-mark-square'], [], []]);
     expect(deviceLabels('fork', 2, { dwarvesBought: 0, bytes: 49 }).map((l) => l.classes)).toEqual([['cell-device-mark', 'cell-device-mark-square'], ['cell-unaffordable']]);
     expect(deviceLabels('fork', 2, { dwarvesBought: 1, bytes: 50 })[1]!.classes).toEqual(['cell-unaffordable']);

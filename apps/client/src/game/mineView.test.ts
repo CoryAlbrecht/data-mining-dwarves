@@ -227,10 +227,10 @@ describe('cellView: Devices', () => {
     }
   });
 
-  it("draws fork() with a spawn button and 웃 / next dwarf's price labels", () => {
+  it("draws fork() with a spawn button and 🯅 / next dwarf's price labels", () => {
     const lvl = uncovered('fork');
     expect(cellView(lvl, 6)).toMatchObject({ glyph: '⑂', tiny: null, title: 'Spawn a dwarf' });
-    expect([cellView(lvl, 2).glyph, cellView(lvl, 3).glyph]).toEqual(['웃', '50 B']);
+    expect([cellView(lvl, 2).glyph, cellView(lvl, 3).glyph]).toEqual(['🯅', '50 B']);
     world({ dwarvesBought: 1 });
     expect(cellView(lvl, 3).glyph).toBe('63 B');
     world({ dwarvesBought: 14 });
@@ -254,7 +254,7 @@ describe('cellView: Devices', () => {
     for (const i of [2, 6, 7]) expect(cellView(lvl, i).classes).not.toContain('cell-unaffordable');
   });
 
-  it("draws fork()'s 웃 and CPU's ⚙ marks big, and no other label cell", () => {
+  it("draws fork()'s 🯅 and CPU's ⚙ marks big, and no other label cell", () => {
     const fork = uncovered('fork');
     expect(cellView(fork, 2).classes).toContain('cell-device-mark');
     expect(cellView(fork, 2).classes).toContain('cell-device-mark-square');
