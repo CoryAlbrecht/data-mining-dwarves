@@ -39,6 +39,7 @@
 .theme-EGA .wall .glyph.port-label-big { font-size: min(56cqh, calc(195cqw / var(--chars))); }
 .theme-EGA .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(195cqw / var(--chars))); }
 .theme-EGA .tiny { font-size: 38cqh; text-shadow: none; }
+.theme-EGA .tiny.tiny-cron { background: transparent; color: var(--ink-bright-white); }
 .theme-EGA .panel-actions button { border-radius: 0; font-size: 1rem; }
 .theme-EGA .panel h3 { font-size: 1.15rem; font-weight: 400; }
 .theme-EGA .panel p { font-size: 0.95rem; }

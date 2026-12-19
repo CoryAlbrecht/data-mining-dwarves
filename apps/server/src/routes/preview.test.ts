@@ -138,13 +138,13 @@ describe('preview route', () => {
     const allCssText = await allCss.text();
     expect(allCssText).toContain('.theme-CGA .cell-label .glyph { font-size: 19cqh; line-height: 24cqh; }');
     expect(allCssText).toContain('.theme-CGA .tiny { font-size: 19cqh; text-shadow: none; }');
-    expect(allCssText).toContain('.theme-CGA .tiny.tiny-cron { font-size: 38cqh; }');
+    expect(allCssText).toContain('.theme-CGA .tiny.tiny-cron { font-size: 38cqh; background: transparent; color: var(--ink-bright-white); }');
     expect(allCssText).toContain('.theme-VT-100 .tiny { font-size: 38cqh; text-shadow: none; }');
     expect(allCssText).toContain('.theme-EGA .tiny { font-size: 38cqh; text-shadow: none; }');
     expect(allCssText).toContain('.theme-VGA .tiny { font-size: 38cqh; text-shadow: none; }');
     expect(allCssText).not.toContain('.theme-VT-100 .tiny.tiny-cron');
-    expect(allCssText).not.toContain('.theme-EGA .tiny.tiny-cron');
-    expect(allCssText).not.toContain('.theme-VGA .tiny.tiny-cron');
+    expect(allCssText).toContain('.theme-EGA .tiny.tiny-cron { background: transparent; color: var(--ink-bright-white); }');
+    expect(allCssText).toContain('.theme-VGA .tiny.tiny-cron { background: transparent; color: var(--ink-bright-white); }');
     expect(allCssText).toContain('calc(90cqw / var(--chars))');
     expect(allCssText).toContain('calc(95cqw / var(--chars))');
     expect(allCssText).toContain('.theme-EGA .cell-label .glyph { font-size: 40cqh; transform: none; }');
