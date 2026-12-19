@@ -88,7 +88,7 @@ body::after {
 
 .banner-slot {
   --banner-cols: 185;
-  --banner-rows: 88;
+  --banner-rows: 83;
   --banner-max-w: 540px;
   --banner-target-w: min(94vw, var(--banner-max-w));
   --banner-natural-w: calc(var(--banner-cols) * 8px);
@@ -102,7 +102,7 @@ body::after {
 .banner-slot-narrow {
   display: block;
   --banner-cols: 185;
-  --banner-rows: 88;
+  --banner-rows: 83;
   --banner-max-w: 540px;
 }
 

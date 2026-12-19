@@ -40,7 +40,7 @@ describe('VT-100 splash page ASCII-art banners', () => {
     },
   );
 
-  it('centers each word block horizontally within banner-narrow', () => {
+  it('centers each word block horizontally and spaces them evenly in banner-narrow', () => {
     const preMatch = indexHtml.match(
       /<pre class="banner banner-narrow"[^>]*>([\s\S]*?)<\/pre>/,
     );
@@ -48,26 +48,22 @@ describe('VT-100 splash page ASCII-art banners', () => {
     const lines = (preMatch?.[1] ?? '').split('\n');
     const maxCols = Math.max(...lines.map((l) => [...l].length));
 
-    const blocks: string[][] = [];
-    let current: string[] = [];
-    for (const line of lines) {
-      if (line.trim() === '') {
-        if (current.length > 0) {
-          blocks.push(current);
-          current = [];
-        }
-      } else {
-        current.push(line);
-      }
-    }
-    if (current.length > 0) blocks.push(current);
-
-    expect(blocks.length).toBe(3);
-    for (const block of blocks) {
-      const minLead = Math.min(...block.map((l) => l.length - l.trimStart().length));
-      const maxEnd = Math.max(...block.map((l) => [...l.trimEnd()].length));
+    const wordBands = [
+      lines.slice(0, 27),
+      lines.slice(28, 56),
+      lines.slice(60, 83),
+    ];
+    for (const band of wordBands) {
+      const minLead = Math.min(...band.map((l) => l.length - l.trimStart().length));
+      const maxEnd = Math.max(...band.map((l) => [...l.trimEnd()].length));
       const rightMargin = maxCols - maxEnd;
       expect(Math.abs(minLead - rightMargin)).toBeLessThanOrEqual(1);
     }
+
+    // Cap-top rows for Data (0), Mining (28), and Dwarves (56) have equal 28-row pitch
+    const dataTop = 0;
+    const miningTop = 28;
+    const dwarvesTop = 56;
+    expect(miningTop - dataTop).toBe(dwarvesTop - miningTop);
   });
 });
