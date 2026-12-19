@@ -190,7 +190,7 @@ describe('loadConfig: Themes and LANs', () => {
       { ch: '░', ink: 'brown' },
     ]);
     expect(config.themes.CGA!.glyphs.encrypted).toEqual([
-      { ch: '╬', ink: 'light-magenta' },
+      { ch: '╬', ink: 'magenta' },
       { ch: '┼', ink: 'magenta' },
       { ch: '·', ink: 'magenta' },
     ]);

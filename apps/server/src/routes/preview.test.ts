@@ -313,7 +313,7 @@ describe('preview route', () => {
     expect(at(1, 0)).toContain('<span class="glyph glyph-ink-brown">▒</span>');
     expect(at(0, 1)).toContain('<span class="glyph glyph-ink-brown">░</span>');
 
-    expect(at(5, 0)).toContain('<span class="glyph glyph-ink-light-magenta">╬</span>');
+    expect(at(5, 0)).toContain('<span class="glyph glyph-ink-magenta">╬</span>');
     expect(at(4, 1)).toContain('<span class="glyph glyph-ink-magenta">┼</span>');
     expect(at(5, 1)).toContain('<span class="glyph glyph-ink-magenta">·</span>');
   });
