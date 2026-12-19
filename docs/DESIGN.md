@@ -157,7 +157,7 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
     with the Level as a tiny number) are on the side facing the middle of the Mine, collect lowest.
   - Tapping upgrade spends chips right away, or flashes how many are still needed.
   - The **label** cells show the kind and model (CPUs show `⚙`, coprocessors show `⛮`, DRAM shows `▤`,
-    and VRAM shows `▦`, filling their cell; storage shows its text kind label `DISK`); fork()'s show `웃`, filling
+    and VRAM shows `▦`, filling their cell; storage shows its text kind label `DISK`); fork()'s show `🯅`, filling
     its cell, and the
     next dwarf's price (`50 B`, `63 B`, … `1.11 kB`), dimmed while you can't afford it; a wide
     price wraps in its cell, the number above the unit, and above 200 of a unit it keeps one

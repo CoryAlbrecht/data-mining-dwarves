@@ -4,11 +4,11 @@ import { glyphClass } from './glyphWidth.ts';
 
 describe('glyphClass', () => {
   it('marks glyphs that Unifont draws full-width', () => {
-    for (const g of ['⍼', '⦸', '⤼', '♲', '⩶', '漢']) expect(glyphClass(g)).toBe('glyph glyph-wide');
+    for (const g of ['⍼', '⦸', '⤼', '♲', '⩶', '漢', '\u{1fb93}', '\u{1fbfb}']) expect(glyphClass(g)).toBe('glyph glyph-wide');
   });
 
   it('leaves half-width glyphs stretched', () => {
-    for (const g of ['⇄', '∞', '█', '▒', '║', 'A', ' ', '']) expect(glyphClass(g)).toBe('glyph');
+    for (const g of ['⇄', '∞', '█', '▒', '║', 'A', ' ', '', '🯅']) expect(glyphClass(g)).toBe('glyph');
   });
 
   it('marks exactly the full-width Bugs on the roster', () => {

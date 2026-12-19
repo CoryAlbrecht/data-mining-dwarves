@@ -507,7 +507,7 @@ function renderMineOne(theme: Theme): string {
   placePreviewDevice(grid, 6, 10, {
     upgrade: hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1),
     collect: hwGlyph(g.spawn, 'Spawn a dwarf'),
-    labels: [hwLabel('웃', 'fork()', 'cell-device-mark cell-device-mark-square'), hwLabel('63 B', 'fork()')],
+    labels: [hwLabel('🯅', 'fork()', 'cell-device-mark cell-device-mark-square'), hwLabel('63 B', 'fork()')],
   });
 
   const bottomWalls = [
@@ -606,7 +606,7 @@ function renderMineTwo(theme: Theme): string {
   placePreviewDevice(grid, 0, 10, {
     upgrade: hwGlyph(g.upgrade, 'Upgrade fork() (Level 1)', 1),
     collect: hwGlyph(g.spawn, 'Spawn a dwarf'),
-    labels: [hwLabel('웃', 'fork()', 'cell-device-mark cell-device-mark-square'), hwLabel('1.2 kB', 'fork() (unaffordable)', 'cell-unaffordable')],
+    labels: [hwLabel('🯅', 'fork()', 'cell-device-mark cell-device-mark-square'), hwLabel('1.2 kB', 'fork() (unaffordable)', 'cell-unaffordable')],
   });
   grid[11]![4] = mineCell(dwarfButton(theme, 1, 'idle'), 'cell-lit', 'Dwarf idle');
 

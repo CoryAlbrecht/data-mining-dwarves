@@ -124,6 +124,8 @@ describe('preview route', () => {
 
     const unifont = await app.request('/fonts/unifont/unifont-0000-024f.woff2');
     expect(unifont.status).toBe(200);
+    const upper = await app.request('/fonts/unifont/unifont-1fb00-1fbff.woff2');
+    expect(upper.status).toBe(200);
   });
 
   it('keeps preview .cell-label specificity below theme overrides and sizes CGA labels for square glyphs', async () => {
@@ -213,7 +215,7 @@ describe('preview route', () => {
     expect(at(m1, 7, 10)).toContain('cell-label');
     expect(at(m1, 7, 10)).toContain('cell-device-mark');
     expect(at(m1, 7, 10)).toContain('cell-device-mark-square');
-    expect(at(m1, 7, 10)).toContain('>웃<');
+    expect(at(m1, 7, 10)).toContain('>🯅<');
     expect(at(m1, 6, 11)).toContain('title="Spawn a dwarf"');
     expect(at(m1, 6, 11)).toContain('>⑂<');
     expect(at(m1, 7, 11)).toContain('cell-label');
@@ -243,7 +245,7 @@ describe('preview route', () => {
     expect(at(m2, 0, 10)).toContain('cell-label');
     expect(at(m2, 0, 10)).toContain('cell-device-mark');
     expect(at(m2, 0, 10)).toContain('cell-device-mark-square');
-    expect(at(m2, 0, 10)).toContain('>웃<');
+    expect(at(m2, 0, 10)).toContain('>🯅<');
     expect(at(m2, 1, 10)).toContain('title="Upgrade fork() (Level 1)"');
     expect(at(m2, 1, 10)).toContain('<small class="tiny">1</small>');
     expect(at(m2, 0, 11)).toContain('cell-label');
