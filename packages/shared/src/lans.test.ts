@@ -15,12 +15,15 @@ import {
 import type { Theme } from './themes.ts';
 
 describe('LANs', () => {
-  it('splits depths into the LANs of config/procedural.yaml: 4, 8, 16… Mines', () => {
-    expect(placeOf(1)).toMatchObject({ lan: 0, index: 0, last: false });
-    expect(placeOf(4)).toMatchObject({ lan: 0, index: 3, last: true });
-    expect(placeOf(5)).toMatchObject({ lan: 1, index: 0, firstDepth: 5 });
-    expect(placeOf(12)).toMatchObject({ lan: 1, index: 7, last: true });
-    expect(firstDepthOfLan(2)).toBe(13);
+  it('splits depths into the LANs of config/procedural.yaml', () => {
+    const { lans } = currentConfig();
+    const m0 = lans[0]!.mines;
+    const m1 = lans[1]!.mines;
+    expect(placeOf(1)).toMatchObject({ lan: 0, index: 0, last: m0 === 1 });
+    expect(placeOf(m0)).toMatchObject({ lan: 0, index: m0 - 1, last: true });
+    expect(placeOf(m0 + 1)).toMatchObject({ lan: 1, index: 0, firstDepth: m0 + 1 });
+    expect(placeOf(m0 + m1)).toMatchObject({ lan: 1, index: m1 - 1, last: true });
+    expect(firstDepthOfLan(2)).toBe(m0 + m1 + 1);
   });
 
   it('repeats the last LAN of config/procedural.yaml for every LAN after it', () => {
@@ -107,7 +110,21 @@ describe('tierFor: a Theme picks the tiers its Mines draw from', () => {
   });
 });
 
+const CURVE_FIXTURE_LANS = [
+  { theme: 'VT-100', mines: 4 },
+  { theme: 'CGA', mines: 8 },
+  { theme: 'EGA', mines: 16 },
+  { theme: 'VGA', mines: 32 },
+];
+
 describe('Rock curve', () => {
+  let stock: GameConfig;
+  beforeEach(() => {
+    stock = currentConfig();
+    installConfig({ ...stock, lans: CURVE_FIXTURE_LANS });
+  });
+  afterEach(() => installConfig(stock));
+
   it('raises the Rock curve median 1 Level every Mine', () => {
     expect([1, 2, 3, 4].map(rockMedian)).toEqual([3, 4, 5, 6]);
   });
@@ -164,6 +181,13 @@ describe('layout rules', () => {
 });
 
 describe('Encrypted curve median', () => {
+  let stock: GameConfig;
+  beforeEach(() => {
+    stock = currentConfig();
+    installConfig({ ...stock, lans: CURVE_FIXTURE_LANS });
+  });
+  afterEach(() => installConfig(stock));
+
   it('starts 2.5 Levels above the Rock curve and climbs 1.1 a Mine', () => {
     expect(encryptedMedian(1)).toBeCloseTo(5.5);
     expect(encryptedMedian(4)).toBeCloseTo(8.8);
@@ -185,6 +209,8 @@ describe('Encrypted curve median', () => {
       vi.unstubAllEnvs();
       vi.resetModules();
       for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+      const freshConfig = await import('./gameConfig.ts');
+      freshConfig.installConfig({ ...stock, lans: CURVE_FIXTURE_LANS });
       const fresh = await import('./lans.ts');
       return { rock: fresh.rockMedian(depth), encrypted: fresh.encryptedMedian(depth) };
     }
