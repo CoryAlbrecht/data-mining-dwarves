@@ -39,4 +39,35 @@ describe('VT-100 splash page ASCII-art banners', () => {
       expect(slotMatch?.[1]).toMatch(new RegExp(`--banner-rows:\\s*${rows}\\s*;`));
     },
   );
+
+  it('centers each word block horizontally within banner-narrow', () => {
+    const preMatch = indexHtml.match(
+      /<pre class="banner banner-narrow"[^>]*>([\s\S]*?)<\/pre>/,
+    );
+    expect(preMatch).not.toBeNull();
+    const lines = (preMatch?.[1] ?? '').split('\n');
+    const maxCols = Math.max(...lines.map((l) => [...l].length));
+
+    const blocks: string[][] = [];
+    let current: string[] = [];
+    for (const line of lines) {
+      if (line.trim() === '') {
+        if (current.length > 0) {
+          blocks.push(current);
+          current = [];
+        }
+      } else {
+        current.push(line);
+      }
+    }
+    if (current.length > 0) blocks.push(current);
+
+    expect(blocks.length).toBe(3);
+    for (const block of blocks) {
+      const minLead = Math.min(...block.map((l) => l.length - l.trimStart().length));
+      const maxEnd = Math.max(...block.map((l) => [...l.trimEnd()].length));
+      const rightMargin = maxCols - maxEnd;
+      expect(Math.abs(minLead - rightMargin)).toBeLessThanOrEqual(1);
+    }
+  });
 });
