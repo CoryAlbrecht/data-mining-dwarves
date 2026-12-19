@@ -86,48 +86,72 @@ body::after {
   text-align: center;
 }
 
-.banner {
-  font-family: 'DMD Unifont', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  line-height: 1;
-  letter-spacing: 0;
-  white-space: pre;
-  margin: 0;
-  color: var(--phosphor);
-  text-shadow: 0 0 2px currentColor, 0 0 8px color-mix(in srgb, currentColor 40%, transparent);
-  user-select: none;
+.banner-slot {
+  --banner-cols: 185;
+  --banner-rows: 88;
+  --banner-max-w: 540px;
+  --banner-target-w: min(94vw, var(--banner-max-w));
+  --banner-natural-w: calc(var(--banner-cols) * 8px);
+  --banner-scale: tan(atan2(var(--banner-target-w), var(--banner-natural-w)));
+  width: var(--banner-target-w);
+  height: calc(var(--banner-target-w) * var(--banner-rows) / (var(--banner-cols) * 0.5));
+  position: relative;
+  flex-shrink: 0;
 }
 
-.banner-narrow {
+.banner-slot-narrow {
   display: block;
-  font-size: min(9px, calc(94vw / (113 * 0.52)));
+  --banner-cols: 185;
+  --banner-rows: 88;
+  --banner-max-w: 540px;
 }
 
-.banner-medium {
+.banner-slot-medium {
   display: none;
-  font-size: min(10px, calc(94vw / (190 * 0.52)));
+  --banner-cols: 199;
+  --banner-rows: 44;
+  --banner-max-w: 960px;
 }
 
-.banner-wide {
+.banner-slot-wide {
   display: none;
-  font-size: min(11px, calc(94vw / (320 * 0.52)));
+  --banner-cols: 399;
+  --banner-rows: 27;
+  --banner-max-w: 1800px;
 }
 
 @media (min-width: 640px) {
-  .banner-narrow {
+  .banner-slot-narrow {
     display: none;
   }
-  .banner-medium {
+  .banner-slot-medium {
     display: block;
   }
 }
 
 @media (min-width: 1100px) {
-  .banner-medium {
+  .banner-slot-medium {
     display: none;
   }
-  .banner-wide {
+  .banner-slot-wide {
     display: block;
   }
+}
+
+.banner {
+  font-family: 'DMD Unifont', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  text-align: left;
+  width: max-content;
+  margin: 0;
+  color: var(--phosphor);
+  text-shadow: 0 0 2px currentColor, 0 0 8px color-mix(in srgb, currentColor 40%, transparent);
+  user-select: none;
+  transform-origin: top left;
+  transform: scale(var(--banner-scale));
 }
 
 .splash-nav {
