@@ -53,7 +53,7 @@ it loads from, as `/dmd-env.js`.
 - **Not here**: the Device ladders, Comm Port Technologies included, are config files, not
   tunables: see [Device ladder files](#device-ladder-files) (§7). `FORK_FOOTPRINT` (in
   [`layout.ts`](../packages/shared/src/layout.ts)) cannot be overridden: it is Mine geometry, not
-  balance, and matches `deviceFootprint(0)`, which is not tunable either.
+  balance, and matches `DEVICE_FOOTPRINT`, which is not tunable either.
 - **Where**: `npm run dev`, `npm run mine-stats` and `npm run pace-sim` load these files; for each
   name the first source that sets it wins, in the order shell > `config/dev.local.env` >
   `config/.env.development` > `config/.env`.
@@ -292,7 +292,7 @@ Source: [`layout.ts`](../packages/shared/src/layout.ts).
 ```
 portWidth(c)       = min(4, 2 + c) cells
 startTech(c)       = the Comm Port Technology on tier c, clamped to the Comm ladder (§8)
-deviceFootprint(c) = 2×2 (LAN 1), 2×3 (LAN 2), 3×3 (LAN 3 on)     w × h
+DEVICE_FOOTPRINT   = 2×2 always                                   w × h
 fork() footprint   = 2×2 always
 Mine size          = 8 wide × 12 tall
 ```
@@ -429,15 +429,14 @@ Source: `buriedDeviceSize`, `portSize` and `LAYOUT.multiRock` in
 | --- | --- | --- |
 | `multiRock` | 0.75 | Share of its cells' rock Sizes a buried Device or port holds |
 
-Bigger masses hold more bytes because more dwarves can dig them at once. For example, a LAN 1 Device
-(2×2) is 3 rocks' worth, a LAN 3 Device (3×3) is 6.75, and a LAN 3 port is 3:
+Bigger masses hold more bytes because more dwarves can dig them at once. For example, a 2×2 Device is 3 rocks' worth on every LAN, and a LAN 3 port (4 cells) is 3:
 
 <!-- multi-rock-sizes -->
 | LAN | Device Footprint | Device rocks' worth | Port width | Port rocks' worth |
 | --- | --- | --- | --- | --- |
 | LAN 1 | 2×2 | 3 | 2 | 1.5 |
-| LAN 2 | 2×3 | 4.5 | 3 | 2.25 |
-| LAN 3 on | 3×3 | 6.75 | 4 | 3 |
+| LAN 2 | 2×2 | 3 | 3 | 2.25 |
+| LAN 3 on | 2×2 | 3 | 4 | 3 |
 
 ---
 
@@ -459,7 +458,7 @@ bugSeed        = seed XOR 0x85EBCA6B              (Bugs, below)
 
 The port has its own stream, so retuning the generator never moves it. The encrypted bit-rocks
 have their own too, so retuning them never reshuffles holes, ordinary rocks or their loot. Any
-change to what a depth generates must bump `GENERATOR_VERSION` (now 20), because browsers and the service worker cache
+change to what a depth generates must bump `GENERATOR_VERSION` (now 26), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1–200 fails until it does.
 
@@ -648,9 +647,7 @@ row of `portWidth(c)` cells (§4). By Footprint, at the default
 <!-- uncover-reward -->
 | Footprint | LAN | Bytes rocks' worth | L5, depth 5 | L9, depth 13 | L12, depth 28 |
 | --- | --- | --- | --- | --- | --- |
-| 2×2 | LAN 1 | 3 | 2,667 | 28,956 | 408,234 |
-| 2×3 | LAN 2 | 4.5 | 4,001 | 43,434 | 612,351 |
-| 3×3 | LAN 3 on | 6.75 | 6,001 | 65,151 | 918,527 |
+| 2×2 | All LANs | 3 | 2,667 | 28,956 | 408,234 |
 
 ### Chip stacks
 

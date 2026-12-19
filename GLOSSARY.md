@@ -89,7 +89,7 @@ _Avoid_: Drop, pickup
 A stretch of a Mine's bottom Wall. Dwarves arrive on the cell just inside it from the previous Mine, and with duplex they can leave back through it.
 
 **Device**:
-A fixed piece of hardware mounted against a Mine's side, 2×2 cells or larger: CPU, DRAM, storage, VRAM, coprocessor, or fork(). Most start buried and producing Devices make bytes; fork() starts uncovered.
+A fixed piece of hardware mounted against a Mine's side, 2×2 cells: CPU, DRAM, storage, VRAM, coprocessor, or fork(). Most start buried and producing Devices make bytes; fork() starts uncovered.
 _Avoid_: Peripheral, socket, slot
 
 **Device model**:

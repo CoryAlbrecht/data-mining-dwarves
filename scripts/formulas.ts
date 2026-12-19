@@ -32,7 +32,7 @@ import {
   LAYOUT,
   buriedDeviceSize,
   multiRockReward,
-  deviceFootprint,
+  DEVICE_FOOTPRINT,
   portSize,
   portWidth,
   ladder,
@@ -80,9 +80,9 @@ function wide<T>(label: string, xs: T[], head: (x: T) => string | number, rows: 
   return table([label, ...xs.map(head)], rows.map(([name, f]) => [name, ...xs.map(f)]));
 }
 
-/** Each LAN whose Device Footprint differs (LAN 1, LAN 2, then LAN 3 on), with its label and Footprint. */
-const footprintLans = () =>
-  range(0, 2).map((c) => ({ c, label: c === 2 ? 'LAN 3 on' : `LAN ${c + 1}`, ...deviceFootprint(c) }));
+/** Each LAN whose port width differs (LAN 1, LAN 2, then LAN 3 on). */
+const portLans = () =>
+  range(0, 2).map((c) => ({ c, label: c === 2 ? 'LAN 3 on' : `LAN ${c + 1}` }));
 
 const KINDS = PRODUCING_KINDS;
 const KIND_NAME: Record<ProducingKind, string> = { cpu: 'CPU', dram: 'DRAM', storage: 'Storage', vram: 'VRAM', coprocessor: 'Coprocessor' };
@@ -220,10 +220,10 @@ export function tables(): Table[] {
     'multi-rock-sizes',
     table(
       ['LAN', 'Device Footprint', "Device rocks' worth", 'Port width', "Port rocks' worth"],
-      footprintLans().map(({ c, label, w, h }) => [
+      portLans().map(({ c, label }) => [
         label,
-        `${w}×${h}`,
-        worth(buriedDeviceSize(20, w, h)),
+        `${DEVICE_FOOTPRINT.w}×${DEVICE_FOOTPRINT.h}`,
+        worth(buriedDeviceSize(20, DEVICE_FOOTPRINT.w, DEVICE_FOOTPRINT.h)),
         portWidth(c),
         worth(portSize(20, portWidth(c))),
       ]),
@@ -293,12 +293,14 @@ export function tables(): Table[] {
     'uncover-reward',
     table(
       ['Footprint', 'LAN', "Bytes rocks' worth", ...rewardAt.map(([r, d]) => `L${r}, depth ${d}`)],
-      footprintLans().map(({ label, w, h }) => [
-        `${w}×${h}`,
-        label,
-        lootWorth(w * h),
-        ...rewardAt.map(([r, d]) => fmt(multiRockReward(r, w * h, d))),
-      ]),
+      [
+        [
+          `${DEVICE_FOOTPRINT.w}×${DEVICE_FOOTPRINT.h}`,
+          'All LANs',
+          lootWorth(DEVICE_FOOTPRINT.w * DEVICE_FOOTPRINT.h),
+          ...rewardAt.map(([r, d]) => fmt(multiRockReward(r, DEVICE_FOOTPRINT.w * DEVICE_FOOTPRINT.h, d))),
+        ],
+      ],
     ),
   );
   const { levelsPerChip } = LOOT;

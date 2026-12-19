@@ -7,7 +7,7 @@ import type { Block, DeviceDef, DeviceRole } from './types.ts';
  * Version of the Mine generator. Bump it whenever generation changes what a depth produces:
  * players' devices cache Mines forever under a name that includes it.
  */
-export const GENERATOR_VERSION = 25;
+export const GENERATOR_VERSION = 26;
 
 /** Every generator's Mines cache name starts with this (the first one was just this). */
 export const LEVELS_CACHE_PREFIX = 'dmd-levels';
@@ -127,12 +127,8 @@ export function portWidth(lan: number): number {
   return Math.min(4, 2 + lan);
 }
 
-/** Device footprint grows by LAN: 2×2, then 2×3, then 3×3. */
-export function deviceFootprint(lan: number): { w: number; h: number } {
-  if (lan === 0) return { w: 2, h: 2 };
-  if (lan === 1) return { w: 2, h: 3 };
-  return { w: 3, h: 3 };
-}
+/** Footprint of every generated producing Device: 2×2 on every LAN. */
+export const DEVICE_FOOTPRINT = { w: 2, h: 2 } as const;
 
 /** Maximum producing Devices placed in one Mine (two per side wall). */
 export const MAX_PRODUCING_DEVICES = 4;

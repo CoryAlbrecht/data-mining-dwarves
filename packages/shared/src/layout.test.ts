@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { rockSize } from './digging.ts';
-import { buriedDeviceSize, deviceFootprint, holeChance, portSize, portWidth } from './layout.ts';
+import { buriedDeviceSize, DEVICE_FOOTPRINT, holeChance, portSize, portWidth } from './layout.ts';
 
 // Worked examples from FORMULAS.md §4 "Hardness of Devices and ports", at the default multiRock.
 describe('Size of a multi-rock', () => {
-  it("a buried Device holds 3, 4.5 and 6.75 rocks' worth on LANs 1, 2 and 3+", () => {
-    const rocks = [3, 4.5, 6.75];
-    rocks.forEach((worth, lan) => {
-      const { w, h } = deviceFootprint(lan);
-      expect(buriedDeviceSize(6, w, h)).toBe(Math.round(rockSize(6) * worth));
-    });
+  it("a buried Device holds 3 rocks' worth on every LAN (2×2)", () => {
+    expect(DEVICE_FOOTPRINT).toEqual({ w: 2, h: 2 });
+    expect(buriedDeviceSize(6, DEVICE_FOOTPRINT.w, DEVICE_FOOTPRINT.h)).toBe(Math.round(rockSize(6) * 3));
   });
 
   it("a port holds 1.5, 2.25 and 3 rocks' worth on LANs 1, 2 and 3+", () => {
