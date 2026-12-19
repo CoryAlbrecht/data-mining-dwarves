@@ -181,7 +181,7 @@ function Cell({ view, depth, i, frames }: { view: ReadonlySignal<CellView>; dept
       ) : (
         <>
           <Glyph glyph={v.glyph} />
-          {v.tiny !== null && <small className="tiny">{v.tiny}</small>}
+          {v.tiny !== null && <small className={v.tinyCron ? 'tiny tiny-cron' : 'tiny'}>{v.tiny}</small>}
         </>
       )}
       <CellDigBar v={v} />

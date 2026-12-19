@@ -43,7 +43,8 @@
 .theme-CGA .wall .glyph.port-label { font-family: var(--font-face), 'DMD Unifont', 'Noto Emoji', monospace; font-size: min(40cqh, calc(90cqw / var(--chars))); }
 .theme-CGA .wall .glyph.port-label-big { font-size: min(56cqh, calc(95cqw / var(--chars))); }
 .theme-CGA .wall .glyph.port-label-big.port-label-stack { font-size: min(48cqh, calc(95cqw / var(--chars))); }
-.theme-CGA .tiny { font-size: 38cqh; text-shadow: none; }
+.theme-CGA .tiny { font-size: 19cqh; text-shadow: none; }
+.theme-CGA .tiny.tiny-cron { font-size: 38cqh; }
 .theme-CGA .panel-actions button { border-radius: 0; font-size: 1rem; }
 .theme-CGA .panel h3 { font-size: 1.15rem; font-weight: 400; }
 .theme-CGA .panel p { font-size: 0.95rem; }

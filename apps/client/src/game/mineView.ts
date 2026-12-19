@@ -81,6 +81,8 @@ export interface CellView {
   glyph: Glyph;
   /** Small number or mark in the bottom-right corner, if any. */
   tiny: string | number | null;
+  /** True when `tiny` is the ⟳ cron indicator on an automated Collect cell (keeps full badge size in CGA). */
+  tinyCron?: true;
   /** Hover text; '' for none. */
   title: string;
   classes: string[];
@@ -218,7 +220,10 @@ function deviceCell(lvl: LevelState, b: Extract<Block, { kind: 'device' }>, v: C
       const auto = lvl.automated.value.includes(b.device);
       v.glyph = g.collect;
       if (full && !auto) v.classes.push('cell-full');
-      if (auto) v.tiny = '⟳';
+      if (auto) {
+        v.tiny = '⟳';
+        v.tinyCron = true;
+      }
     }
     v.title = model.kind === 'forge' ? 'Spawn a dwarf' : `Collect ${formatBytes(buffer)}`;
   } else if (b.role === 'upgrade') {

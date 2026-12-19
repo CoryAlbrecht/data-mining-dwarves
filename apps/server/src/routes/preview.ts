@@ -340,8 +340,9 @@ function hwLabel(text: string, title: string, extra = ''): string {
 }
 
 function hwGlyph(gl: Glyph, title: string, tiny?: string | number, extra = ''): string {
+  const tinyClass = tiny === '⟳' ? 'tiny tiny-cron' : 'tiny';
   return mineCell(
-    `${renderGlyph(gl)}${tiny !== undefined ? `<small class="tiny">${esc(String(tiny))}</small>` : ''}`,
+    `${renderGlyph(gl)}${tiny !== undefined ? `<small class="${tinyClass}">${esc(String(tiny))}</small>` : ''}`,
     `cell-hardware cell-lit${extra ? ` ${extra}` : ''}`,
     title,
   );
