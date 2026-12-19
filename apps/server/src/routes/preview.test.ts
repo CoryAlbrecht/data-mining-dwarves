@@ -298,4 +298,23 @@ describe('preview route', () => {
     expect(at(m2, 7, 2)).toContain('title="Encrypted bit-rock, Level 3 — partly dug"');
     expect(at(m2, 2, 7)).toContain('title="Encrypted bit-rock, Level 2 — nearly dug out"');
   });
+
+  it('renders CGA bit-rock and encrypted bit-rock wear stages with brown and magenta inks', async () => {
+    const res = await app.request('/preview?theme=CGA');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    const sections = html.split('<section class="preview-panel').slice(1);
+    expect(sections).toHaveLength(2);
+    const m1 = sections[0]!.match(/<div class="cell[^"]*"[^>]*>[\s\S]*?<\/div>/g) ?? [];
+    expect(m1).toHaveLength(MINE_WIDTH * MINE_HEIGHT);
+    const at = (x: number, y: number) => m1[y * MINE_WIDTH + x]!;
+
+    expect(at(0, 0)).toContain('<span class="glyph glyph-ink-brown">▓</span>');
+    expect(at(1, 0)).toContain('<span class="glyph glyph-ink-brown">▒</span>');
+    expect(at(0, 1)).toContain('<span class="glyph glyph-ink-brown">░</span>');
+
+    expect(at(5, 0)).toContain('<span class="glyph glyph-ink-light-magenta">╬</span>');
+    expect(at(4, 1)).toContain('<span class="glyph glyph-ink-magenta">┼</span>');
+    expect(at(5, 1)).toContain('<span class="glyph glyph-ink-magenta">·</span>');
+  });
 });
