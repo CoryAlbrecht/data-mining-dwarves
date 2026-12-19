@@ -15,7 +15,18 @@ export function App() {
   return (
     <div className="app">
       <div className="top">
-        <h1 className="title">Data Mining Dwarves</h1>
+        <div className="top-bar">
+          <h1 className="title">Data Mining Dwarves</h1>
+          <nav className="top-nav" aria-label="Site">
+            <a href="/">Home</a>
+            <a href="/instructions" target="_blank" rel="noopener">
+              Instructions
+            </a>
+            <a href="/about" target="_blank" rel="noopener">
+              About
+            </a>
+          </nav>
+        </div>
         <Hud />
         <Ticker />
       </div>

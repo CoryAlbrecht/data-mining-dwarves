@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import babel from '@rolldown/plugin-babel';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -77,11 +78,72 @@ const clearSiteData: Plugin = {
   },
 };
 
+/**
+ * Mirrors production MPA route canonicalization and clean URLs in Vite dev and preview servers.
+ */
+const mpaRoutesPlugin: Plugin = {
+  name: 'dmd-mpa-routes',
+  configureServer(server) {
+    server.middlewares.use(mpaRouteMiddleware);
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(mpaRouteMiddleware);
+  },
+};
+function mpaRouteMiddleware(
+  req: import('node:http').IncomingMessage,
+  res: import('node:http').ServerResponse,
+  next: () => void,
+) {
+  const url = new URL(req.url ?? '/', 'http://x');
+  if (url.pathname === '/game') {
+    res.statusCode = 301;
+    res.setHeader('Location', `/game/${url.search}`);
+    res.end();
+    return;
+  }
+  if (url.pathname === '/instructions/' || url.pathname === '/about/') {
+    res.statusCode = 301;
+    res.setHeader('Location', `${url.pathname.slice(0, -1)}${url.search}`);
+    res.end();
+    return;
+  }
+  if (url.pathname === '/instructions' || url.pathname === '/about') {
+    req.url = `${url.pathname}.html${url.search}`;
+  }
+  next();
+}
+
+/**
+ * Strips the PWA manifest link from non-game HTML pages so only `/game/` is installable.
+ */
+const gameOnlyManifestPlugin: Plugin = {
+  name: 'dmd-game-only-manifest',
+  enforce: 'post',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      if (ctx.filename.replace(/\\/g, '/').endsWith('/game/index.html')) return html;
+      return html.replace(/<link\s+rel=["']manifest["'][^>]*>\s*/gi, '');
+    },
+  },
+};
+
 export default defineConfig({
   ...(env.VITE_CACHE_DIR ? { cacheDir: env.VITE_CACHE_DIR } : {}),
   // Fonts stay files under /assets, never data: URLs inlined in the CSS: the production CSP's
   // font-src is 'self' only (docs/adr/0004-strict-same-origin-csp.md).
-  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+  build: {
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        game: resolve(import.meta.dirname, 'game/index.html'),
+        instructions: resolve(import.meta.dirname, 'instructions.html'),
+        about: resolve(import.meta.dirname, 'about.html'),
+      },
+    },
+  },
   // The signals Babel transform injects `@preact/signals-react/runtime` imports that the dep scanner
   // can't see. Pre-bundle them up front, or Vite re-optimizes mid-load and the page can end up with
   // two copies of signals-core (components then never re-render, e.g. stuck on "No signal.").
@@ -89,6 +151,7 @@ export default defineConfig({
     include: ['@preact/signals-react', '@preact/signals-react/runtime', '@preact/signals-core'],
   },
   plugins: [
+    mpaRoutesPlugin,
     clearSiteData,
     envScriptPlugin,
     react(),
@@ -105,6 +168,9 @@ export default defineConfig({
       // The worker is registered from main.tsx, so no registerSW.js is injected.
       registerType: 'prompt',
       injectRegister: false,
+      scope: '/game/',
+      filename: 'game/sw.js',
+      manifestFilename: 'game/manifest.webmanifest',
       includeAssets: ['icons/icon.svg'],
       manifest: {
         name: 'Data Mining Dwarves',
@@ -114,11 +180,12 @@ export default defineConfig({
         background_color: '#1b1a24',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/',
+        start_url: '/game/',
+        scope: '/game/',
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
@@ -126,14 +193,24 @@ export default defineConfig({
         // reloads it the moment the new worker takes over. A later worker activates only when the
         // game asks (SKIP_WAITING), so this never puts an old page under a new worker unasked.
         clientsClaim: true,
+        navigateFallback: '/game/index.html',
         navigateFallbackDenylist: [...SW_NAVIGATE_FALLBACK_DENYLIST],
+        globIgnores: ['index.html', 'instructions.html', 'about.html', 'assets/vt100-*.css'],
+        manifestTransforms: [
+          (entries) => ({
+            manifest: entries.map((e) => ({
+              ...e,
+              url: e.url.startsWith('/') ? e.url : `/${e.url}`,
+            })),
+          }),
+        ],
         // Precached so an installed game starts offline. Its revision, like the Mines cache name
         // below, is the no-override value here; the server patches both per its own overrides
         // (serviceWorkerFor, packages/shared/src/envScript.ts), so new overrides are an Update.
         // The Themes' CSS is generated from the same config files, so it shares the revision.
         additionalManifestEntries: [
-          { url: ENV_SCRIPT_PATH.slice(1), revision: SW_BUILD_VALUES.envScriptRevision },
-          { url: THEMES_CSS_PATH.slice(1), revision: SW_BUILD_VALUES.envScriptRevision },
+          { url: ENV_SCRIPT_PATH, revision: SW_BUILD_VALUES.envScriptRevision },
+          { url: THEMES_CSS_PATH, revision: SW_BUILD_VALUES.envScriptRevision },
         ],
         runtimeCaching: [
           {
@@ -158,6 +235,7 @@ export default defineConfig({
         ],
       },
     }),
+    gameOnlyManifestPlugin,
   ],
   server: {
     port: Number(env.CLIENT_PORT ?? 5173),
