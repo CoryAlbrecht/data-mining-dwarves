@@ -38,7 +38,7 @@ glyphs:
     - { ch: "▒", ink: brown }
     - { ch: "░", ink: brown }
   encrypted:
-    - { ch: "╬", ink: light-magenta }
+    - { ch: "╬", ink: magenta }
     - { ch: "┼", ink: magenta }
     - { ch: "·", ink: magenta }
   item: { ch: "¤", ink: yellow }
@@ -90,7 +90,7 @@ mineNames:
 
 # The Device ladder each type uses here, and the tiers its Mines draw from (FORMULAS.md §7).
 devices:
-  cpu: { ladder: CPUs, tiers: [2, 6] }
+  cpu: { ladder: CPUs, tiers: [3, 6] }
   dram: { ladder: DRAM, tiers: [2, 7] }
   storage: { ladder: Storage, tiers: [2, 6] }
   vram: { ladder: VRAM, tiers: [1, 3] }

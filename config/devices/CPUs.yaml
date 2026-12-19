@@ -19,6 +19,10 @@ devices:
     name: "Z80 CPU"
     pun: "Zilog, not Zzz-log."
     tier: 3
+  - id: cpu:8088-cpu
+    name: "8088 CPU"
+    pun: "8 bits, pretends to be 16 bits"
+    tier: 3
   - id: cpu:8086-cpu
     name: "8086 CPU"
     pun: "Segmentation fault? Segmentation feature."
