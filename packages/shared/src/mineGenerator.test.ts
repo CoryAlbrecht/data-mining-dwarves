@@ -76,6 +76,7 @@ const FINGERPRINTS: Record<number, string> = {
   24: '9c5994a5ea5e1d37c781b67197a1642d554b384a335db6df2ecc673a94f97c09',
   25: '572005aa795c673c83a9165fcd4b91b930834e17a9b23a1e316bb617a91c4dfd',
   26: '4836284f9cdb9becfa22e6e9d8a7208bab4dca231020f2238066da718e568b3d',
+  27: '4668343cdabf2cc76b98863adea8c007d918ea3798bb9d71c15736ca41f893aa',
 };
 
 /**
@@ -317,11 +318,11 @@ describe('Mine limits (DESIGN.md)', () => {
     }
   });
 
-  it('The Comm port (or the USB port on a LAN\'s last Mine) is 2 cells wide on LAN 1, 3 on LAN 2 and 4 after that', () => {
+  it('The Comm port (or the USB port on a LAN\'s last Mine) is 2 cells wide on LAN 1, 3 on LAN 2 and 4 after that, inset at least 1 cell from each corner in generated Mines', () => {
     MINES.forEach((mine, i) => {
       expect(mine.exit.width).toBe(portWidth(mine.lan));
-      expect(mine.exit.x).toBeGreaterThanOrEqual(0);
-      expect(mine.exit.x + mine.exit.width).toBeLessThanOrEqual(mine.width);
+      expect(mine.exit.x).toBeGreaterThanOrEqual(1);
+      expect(mine.exit.x + mine.exit.width).toBeLessThanOrEqual(mine.width - 1);
       const next = MINES[i + 1];
       if (next) expect(mine.exit.kind).toBe(next.lan === mine.lan ? 'port' : 'usb');
     });

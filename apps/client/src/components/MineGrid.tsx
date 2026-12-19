@@ -50,12 +50,14 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
 
   // ── Top Wall, with the port's stretch ──
   for (let x = -1; x <= width; x++) {
-    let glyph = x === -1 ? g.wall.tl : x === width ? g.wall.tr : g.wall.h;
-    if (x === def.exit.x - 1) glyph = g.gapL;
-    if (x === def.exit.x + def.exit.width) glyph = g.gapR;
     if (x >= 0 && x < width && inPort(x)) {
       cells.push(<PortCell key={`t${x}`} view={view.port(x)} depth={depth} />);
     } else {
+      let glyph = x === -1 ? g.wall.tl : x === width ? g.wall.tr : g.wall.h;
+      if (x >= 0 && x < width) {
+        if (x === def.exit.x - 1) glyph = g.gapL;
+        if (x === def.exit.x + def.exit.width) glyph = g.gapR;
+      }
       cells.push(<Wall key={`t${x}`} glyph={glyph} />);
     }
   }
@@ -73,9 +75,11 @@ export function MineGrid({ lvl }: { lvl: LevelState }) {
   // ── Bottom Wall, with the Entry ──
   for (let x = -1; x <= width; x++) {
     let glyph = x === -1 ? g.wall.bl : x === width ? g.wall.br : g.wall.h;
-    if (x === def.entry - 1) glyph = g.gapL;
-    if (x === def.entry + 1) glyph = g.gapR;
-    if (x === def.entry) glyph = ' ';
+    if (x >= 0 && x < width) {
+      if (x === def.entry - 1) glyph = g.gapL;
+      if (x === def.entry + 1) glyph = g.gapR;
+      if (x === def.entry) glyph = ' ';
+    }
     cells.push(<Wall key={`b${x}`} glyph={glyph} className={x === def.entry ? 'wall-entry' : ''} title={x === def.entry ? 'Entry' : undefined} />);
   }
 

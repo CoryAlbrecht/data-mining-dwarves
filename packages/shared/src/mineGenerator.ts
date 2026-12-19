@@ -115,7 +115,7 @@ function forkChipCount(roll: number): number {
  * loot never moves the port under a saved Mine.
  */
 function portX(seed: number, width: number): number {
-  return Math.floor(mulberry32(portSeed(seed))() * (W - width + 1));
+  return 1 + Math.floor(mulberry32(portSeed(seed))() * (W - width - 1));
 }
 
 const pickWith = <T>(rand: () => number, xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
