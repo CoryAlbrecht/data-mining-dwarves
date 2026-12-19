@@ -43,7 +43,29 @@ button { font: inherit; color: inherit; }
   flex-direction: column;
   gap: 8px;
 }
-.title { margin: 0; font-size: 1.1rem; text-align: center; color: var(--gold); letter-spacing: 0.04em; }
+.top-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.title { margin: 0; font-size: 1.1rem; color: var(--gold); letter-spacing: 0.04em; }
+.top-nav {
+  display: flex;
+  gap: 10px;
+  font-size: 0.75rem;
+}
+.top-nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.top-nav a:hover,
+.top-nav a:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+  outline: none;
+}
 
 .hud {
   position: relative; /* for ♽ */

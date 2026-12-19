@@ -12,11 +12,13 @@ import { clientDistDir, DEFAULT_CLIENT_DIST, servesClient, withClient } from './
 /** A small stand-in for apps/client/dist, one file per cache class. */
 const FILES: Record<string, string> = {
   'index.html': '<!doctype html><title>Data Mining Dwarves</title>',
+  'game/index.html': '<!doctype html><title>Game — Data Mining Dwarves</title>',
+  'instructions.html': '<!doctype html><title>Instructions — Data Mining Dwarves</title>',
+  'about.html': '<!doctype html><title>About — Data Mining Dwarves</title>',
   // The two strings the server patches, as the build writes them with no overrides.
-  'sw.js': `precacheAndRoute([{url:"dmd-env.js",revision:"dmd-env-default"}]);cacheName:"dmd-levels-v${GENERATOR_VERSION}";`,
-  'registerSW.js': 'navigator.serviceWorker.register("/sw.js");',
-  'workbox-6829fd8d.js': '/* workbox runtime */',
-  'manifest.webmanifest': '{"name":"Data Mining Dwarves"}',
+  'game/sw.js': `precacheAndRoute([{url:"/dmd-env.js",revision:"dmd-env-default"}]);cacheName:"dmd-levels-v${GENERATOR_VERSION}";`,
+  'game/workbox-6829fd8d.js': '/* workbox runtime */',
+  'game/manifest.webmanifest': '{"name":"Data Mining Dwarves"}',
   'assets/index-BaQ6xA8W.js': 'console.log("dig");',
   'fonts/unifont/unifont-0000-024f.woff2': 'woff2',
   'icons/icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
@@ -73,7 +75,38 @@ describe('withClient', () => {
     expect(res.headers.get('cache-control')).toBe('no-cache');
   });
 
-  it.each(['/', '/assets/index-BaQ6xA8W.js'])(
+  it('serves game/index.html at /game/ with no-cache', async () => {
+    const res = await server.request('/game/');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(await res.text()).toBe(FILES['game/index.html']);
+    expect(res.headers.get('cache-control')).toBe('no-cache');
+  });
+
+  it('redirects /game to /game/ preserving query strings', async () => {
+    const res = await server.request('/game?speed=10&reset');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('/game/?speed=10&reset');
+  });
+
+  it.each([
+    ['/instructions', 'instructions.html'],
+    ['/about', 'about.html'],
+  ])('serves %s from %s with no-cache', async (path, file) => {
+    const res = await server.request(path);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(await res.text()).toBe(FILES[file]);
+    expect(res.headers.get('cache-control')).toBe('no-cache');
+  });
+
+  it.each(['/instructions/', '/about/'])('redirects %s to slashless path', async (path) => {
+    const res = await server.request(path);
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe(path.slice(0, -1));
+  });
+
+  it.each(['/', '/game/', '/assets/index-BaQ6xA8W.js'])(
     'emits upgrade-insecure-requests, HSTS and Vary on %s when X-Forwarded-Proto is https',
     async (path) => {
       const res = await server.request(path, { headers: { 'x-forwarded-proto': 'https' } });
@@ -85,10 +118,10 @@ describe('withClient', () => {
   it.each([
     ['/assets/index-BaQ6xA8W.js', 'public, max-age=31536000, immutable'],
     ['/index.html', 'no-cache'],
-    ['/sw.js', 'no-cache'],
-    ['/registerSW.js', 'no-cache'],
-    ['/manifest.webmanifest', 'no-cache'],
-    ['/workbox-6829fd8d.js', 'no-cache'],
+    ['/game/index.html', 'no-cache'],
+    ['/game/sw.js', 'no-cache'],
+    ['/game/manifest.webmanifest', 'no-cache'],
+    ['/game/workbox-6829fd8d.js', 'no-cache'],
     ['/fonts/unifont/unifont-0000-024f.woff2', 'public, max-age=86400'],
     ['/icons/icon.svg', 'public, max-age=86400'],
   ])('serves %s with Cache-Control: %s', async (path, cacheControl) => {
@@ -161,7 +194,7 @@ describe('withClient', () => {
   });
 
   describe('sw.js', () => {
-    const swFor = async (env: Record<string, string>) => (await withClient(app, dist, env).request('/sw.js')).text();
+    const swFor = async (env: Record<string, string>) => (await withClient(app, dist, env).request('/game/sw.js')).text();
 
     it('with no overrides, names the Mines cache after the config files alone', async () => {
       const sw = await swFor({ HOME: '/home/dwarf' });
@@ -187,7 +220,7 @@ describe('withClient', () => {
       const sw = await swFor(env);
       expect(sw).toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}-${identityHash(env)}"`);
       expect(sw).not.toContain(`cacheName:"dmd-levels-v${GENERATOR_VERSION}"`);
-      expect(sw).toContain('url:"dmd-env.js"');
+      expect(sw).toContain('url:"/dmd-env.js"');
       expect(sw).not.toContain('revision:"dmd-env-default"');
     });
 
@@ -195,11 +228,11 @@ describe('withClient', () => {
       const a = await swFor({ DMD_LOOT__BYTES__BASE: '10' });
       const b = await swFor({ DMD_LOOT__BYTES__BASE: '11' });
       expect(a).not.toBe(b);
-      expect(a).not.toBe(FILES['sw.js']);
+      expect(a).not.toBe(FILES['game/sw.js']);
     });
 
     it('is served as a no-cache script', async () => {
-      const res = await withClient(app, dist, { DMD_LOOT__BYTES__BASE: '10' }).request('/sw.js');
+      const res = await withClient(app, dist, { DMD_LOOT__BYTES__BASE: '10' }).request('/game/sw.js');
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('text/javascript');
       expect(res.headers.get('cache-control')).toBe('no-cache');
@@ -209,9 +242,10 @@ describe('withClient', () => {
     it('stops startup when the built worker lacks what the server patches, naming the file', () => {
       const old = mkdtempSync(join(tmpdir(), 'dmd-old-dist-'));
       try {
+        mkdirSync(join(old, 'game'), { recursive: true });
         writeFileSync(join(old, 'index.html'), FILES['index.html']!);
-        writeFileSync(join(old, 'sw.js'), 'self.addEventListener("install", () => {});');
-        expect(() => withClient(app, old, {})).toThrow(join(old, 'sw.js'));
+        writeFileSync(join(old, 'game', 'sw.js'), 'self.addEventListener("install", () => {});');
+        expect(() => withClient(app, old, {})).toThrow(join(old, 'game', 'sw.js'));
       } finally {
         rmSync(old, { recursive: true, force: true });
       }
@@ -251,9 +285,9 @@ describe('withClient', () => {
   it('logs client requests like API ones', async () => {
     const logs = captureLogs();
     try {
-      await server.request('/sw.js');
+      await server.request('/game/sw.js');
       await logs.settled();
-      expect(logs.entries.find((e) => e.message === 'request')).toMatchObject({ path: '/sw.js', status: 200 });
+      expect(logs.entries.find((e) => e.message === 'request')).toMatchObject({ path: '/game/sw.js', status: 200 });
     } finally {
       logs.stop();
     }

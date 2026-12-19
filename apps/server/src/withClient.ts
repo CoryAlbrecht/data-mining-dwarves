@@ -62,17 +62,18 @@ const clientFiles = (distDir: string): MiddlewareHandler => {
 
 /**
  * Wraps the API with the built client from `distDir`, for production: one origin serves both.
- * A file that exists is served as is (`/` is index.html); any other path outside `/api` is a
- * plain-text 404 (the game has no client routes, and the service worker answers offline
- * navigations itself); a missing `/api` path stays a JSON 404. The API's security headers and
- * request log cover the client's responses too.
+ * Static MPA pages are served at `/`, `/instructions`, `/about`, and `/game/` (with `/game`
+ * redirecting to `/game/`, and `/instructions/` and `/about/` redirecting to their slashless
+ * paths); any other path outside `/api` is a plain-text 404 (the service worker at `/game/sw.js`
+ * answers offline navigations under `/game/` itself); a missing `/api` path stays a JSON 404.
+ * The API's security headers and request log cover the client's responses too.
  *
  * `/dmd-env.js` is generated, not a file: it hands the client the `DMD_*` overrides in `env`, the
  * ones the server itself started with (docs/adr/0006-tunables-served-at-runtime.md). So is
  * THEMES_CSS_PATH, the CSS of the Themes in use, and under THEME_FONTS_PATH their fonts, both from
- * `themes` (default: read from `env`'s config directories, as loadInstall reads them). `/sw.js` is
- * the built worker patched once, here, for those overrides (`serviceWorkerFor`), so a restart with
- * new ones reaches installed players as an Update.
+ * `themes` (default: read from `env`'s config directories, as loadInstall reads them). `/game/sw.js`
+ * is the built worker patched once, here, for those overrides (`serviceWorkerFor`), so a restart
+ * with new ones reaches installed players as an Update.
  *
  * In Dev mode (`devMode`) `/dmd-env.js` says so, which turns on the client's `?reset` and
  * `?speed=N`, and `CLEAR_SITE_DATA_PATH` answers with `Clear-Site-Data` for `?reset`. Outside Dev
@@ -114,14 +115,28 @@ export function withClient(
       return c.body(null, 204);
     });
   }
-  const swFile = join(distDir, 'sw.js');
+  const swFile = join(distDir, 'game', 'sw.js');
   if (existsSync(swFile)) {
     try {
-      serveScript('/sw.js', serviceWorkerFor(readFileSync(swFile, 'utf8'), env));
+      serveScript('/game/sw.js', serviceWorkerFor(readFileSync(swFile, 'utf8'), env));
     } catch (err) {
       throw new Error(`${swFile}: ${(err as Error).message}. Rebuild the client with \`npm run build\`.`);
     }
   }
+  const serveHtmlPage = (path: string, fileName: string) => {
+    const filePath = join(distDir, fileName);
+    generated.get(path, (c, next) => {
+      if (!existsSync(filePath)) return next();
+      c.header('Content-Type', 'text/html; charset=utf-8');
+      c.header('Cache-Control', NO_CACHE);
+      return c.body(readFileSync(filePath, 'utf8'));
+    });
+  };
+  generated.get('/game', (c) => c.redirect(`/game/${new URL(c.req.url).search}`, 301));
+  generated.get('/instructions/', (c) => c.redirect(`/instructions${new URL(c.req.url).search}`, 301));
+  generated.get('/about/', (c) => c.redirect(`/about${new URL(c.req.url).search}`, 301));
+  serveHtmlPage('/instructions', 'instructions.html');
+  serveHtmlPage('/about', 'about.html');
   return generated
     .use('*', clientFiles(distDir))
     .notFound((c) => (isApi(c.req.path) ? c.json(API_NOT_FOUND, 404) : c.text('not found', 404)));
