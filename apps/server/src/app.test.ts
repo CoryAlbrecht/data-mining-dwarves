@@ -64,8 +64,8 @@ describe('api', () => {
 describe('mine layout', () => {
 
   it('keeps each port where it is when holes, rocks or loot are retuned, so saved Mines line up', async () => {
-    // Recorded when the port got its own random stream (#6). Retuning must not move these.
-    const before = [1,2,5,6,5,5,0,5,0,5,0,1,3,2,1,3,2,1,4,1,1,3,1,2,1,1,0,0,0,4,3,2,4,3,4,0,0,2,0,4];
+    // Recorded when the port got its own random stream (#6), updated when #279 inset ports from corners. Retuning must not move these.
+    const before = [1,2,4,5,4,4,1,4,1,4,1,2,2,2,2,3,2,1,3,1,1,3,2,2,2,2,1,1,1,3,3,2,3,3,3,1,1,2,1,3];
     const now = await Promise.all(before.map(async (_, k) => (await mine(k + 1)).exit.x));
     expect(now).toEqual(before);
   });

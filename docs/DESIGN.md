@@ -39,8 +39,8 @@ Terms are defined in `GLOSSARY.md`. The layout is built for portrait phones and 
   - The **Entry** is a 1-cell stretch of the **bottom Wall**, in the column beside fork()'s
     reserved spot, so fork() never blocks it. Dwarves arrive on the cell just inside it.
   - The **Comm port** (or the **USB port** on a LAN's last Mine) is a stretch of the
-    **top Wall**, 2 cells wide on LAN 1, 3 on LAN 2 and 4 after that. It's visible
-    from the start.
+    **top Wall**, 2 cells wide on LAN 1, 3 on LAN 2 and 4 after that, inset at least 1 cell
+    from each corner in generated Mines. It's visible from the start.
   - Dwarves in the top row dig into the port as one mass. Once it's open, they walk up into it to
     go through. With duplex installed, a dwarf walks down into the Entry to go back up the Chain.
 - The **Chain grows upward**: the newest Mine is at the top of the page, and you scroll down to
@@ -223,7 +223,7 @@ the curve is fitted to our own pacing targets, from seconds for an L1 rock to ho
 The curves and targets are in [`FORMULAS.md` §1](FORMULAS.md#1-digging).
 
 | Dwarf vs. rock | Time |
-|---|---|
+| --- | --- |
 | L1 vs. L1 | 20 s |
 | L1 vs. L5 | about 20 minutes |
 | L1 vs. L7 | about 5 hours |
@@ -370,7 +370,7 @@ it starts at. For now every generated Mine starts its Devices at Level 1; Campai
 procedural rules to come can set it higher. fork() is the exception: it has one Level, game-wide.
 
 | Kind | Role |
-|---|---|
+| --- | --- |
 | CPU, DRAM, storage, VRAM, coprocessor | Produce bytes. Upgrade with that model's chips. |
 | `fork()` (the dwarf forge) | Sells a new dwarf for bytes. Each one costs a bit more than the last, for the whole game. Its game-wide Level (from `fork()` chips) sets the Level of the dwarves it makes. |
 | Comm port | Sends dwarves to the next Mine (below). |

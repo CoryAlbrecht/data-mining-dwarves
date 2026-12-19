@@ -2,8 +2,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Block } from '@dmd/shared';
-import { empty } from '../state/testMine.ts';
+import { generateMine, type Block, type Glyph as GlyphDef, type MineDef } from '@dmd/shared';
+import { empty, fixture } from '../state/testMine.ts';
 import { titleShape } from './frozenTitle.ts';
 
 vi.mock('../api/client.ts', async () => {
@@ -157,5 +157,70 @@ describe('Mine cell tooltips', () => {
     expect(port().title).toBe(before);
     leave(port());
     expect(port().title).toMatch(/: 100 B of rock/);
+  });
+});
+
+describe('MineGrid Wall corners and port end-caps', () => {
+  const ch = (glyph: GlyphDef) => (typeof glyph === 'string' ? glyph : glyph.ch);
+
+  function renderWalls(def: MineDef) {
+    act(() => root.render(<MineGrid lvl={W.makeLevelState(def)} />));
+    const gridCells = [...host.querySelectorAll<HTMLElement>('.mine-grid > *')];
+    return {
+      top: gridCells.slice(0, def.width + 2),
+      bottom: gridCells.slice(-(def.width + 2)),
+      g: def.theme.glyphs,
+    };
+  }
+
+  it('preserves top corners when a port is flush against the left edge (exit.x === 0)', () => {
+    const base = fixture(1);
+    const def: MineDef = { ...base, exit: { ...base.exit, x: 0, width: 2 } };
+    const { top, g } = renderWalls(def);
+    expect(top[0]!.textContent).toBe(ch(g.wall.tl));
+    expect(top[1]!.hasAttribute('data-exit')).toBe(true);
+    expect(top[2]!.hasAttribute('data-exit')).toBe(true);
+    expect(top[3]!.textContent).toBe(ch(g.gapR));
+    expect(top[def.width + 1]!.textContent).toBe(ch(g.wall.tr));
+  });
+
+  it('preserves top corners when a port is flush against the right edge (exit.x + exit.width === width)', () => {
+    const base = fixture(1);
+    const def: MineDef = { ...base, exit: { ...base.exit, x: 2, width: 2 } };
+    const { top, g } = renderWalls(def);
+    expect(top[0]!.textContent).toBe(ch(g.wall.tl));
+    expect(top[2]!.textContent).toBe(ch(g.gapL));
+    expect(top[3]!.hasAttribute('data-exit')).toBe(true);
+    expect(top[4]!.hasAttribute('data-exit')).toBe(true);
+    expect(top[def.width + 1]!.textContent).toBe(ch(g.wall.tr));
+  });
+
+  it('preserves bottom corners when the Entry is flush against the left or right edge', () => {
+    const base = fixture(1);
+    const left = renderWalls({ ...base, entry: 0 });
+    expect(left.bottom[0]!.textContent).toBe(ch(left.g.wall.bl));
+    expect(left.bottom[1]!.classList.contains('wall-entry')).toBe(true);
+    expect(left.bottom[2]!.textContent).toBe(ch(left.g.gapR));
+    expect(left.bottom[base.width + 1]!.textContent).toBe(ch(left.g.wall.br));
+
+    const right = renderWalls({ ...base, entry: base.width - 1 });
+    expect(right.bottom[0]!.textContent).toBe(ch(right.g.wall.bl));
+    expect(right.bottom[base.width - 1]!.textContent).toBe(ch(right.g.gapL));
+    expect(right.bottom[base.width]!.classList.contains('wall-entry')).toBe(true);
+    expect(right.bottom[base.width + 1]!.textContent).toBe(ch(right.g.wall.br));
+  });
+
+  it('renders wall.tl, gapL, port cells, gapR, and wall.tr on Generated Mines', () => {
+    for (const depth of [1, 5, 13]) {
+      const def = generateMine(depth);
+      const { top, g } = renderWalls(def);
+      expect(top[0]!.textContent).toBe(ch(g.wall.tl));
+      expect(top[def.exit.x]!.textContent).toBe(ch(g.gapL));
+      for (let k = 0; k < def.exit.width; k++) {
+        expect(top[def.exit.x + 1 + k]!.hasAttribute('data-exit')).toBe(true);
+      }
+      expect(top[def.exit.x + def.exit.width + 1]!.textContent).toBe(ch(g.gapR));
+      expect(top[def.width + 1]!.textContent).toBe(ch(g.wall.tr));
+    }
   });
 });
