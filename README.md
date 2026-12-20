@@ -35,8 +35,8 @@ Campaign YAML files live in `config/campaigns/<id>.yaml`. The `campaign` CLI use
 generator and the same validation checks the server runs at startup (see [docs/CAMPAIGNS.md](docs/CAMPAIGNS.md) for full CLI flags, YAML schema, and validation rules):
 
 ```sh
-npm run campaign -- new config/campaigns/my-run.yaml --theme VT-100 --mines 4 [--tunable LAYOUT.holesLow=0.4]
-npm run campaign -- add-mine config/campaigns/my-run.yaml [--tunable ...]
+npm run campaign -- new config/campaigns/my-run.yaml --theme VT-100 --mines 4 [--tunable LAYOUT.holesLow=0.4] [--tunables config/dev.local.env]
+npm run campaign -- add-mine config/campaigns/my-run.yaml [--tunable ...] [--tunables ...]
 npm run campaign -- render config/campaigns/my-run.yaml [mine]
 npm run campaign -- validate config/campaigns/my-run.yaml
 ```
