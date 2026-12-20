@@ -18,8 +18,8 @@ markup via `npm test`), and the pre-commit hook instead.
   lookups in `devices.ts` and `commPort.ts`, never by hard-coding an id or a tier's model. A new
   field gets its check in `deviceLadders.ts`, a refusal test, and a line in FORMULAS.md §7 or §8.
 - **Docs move with the code.** A diff that changes a rule updates `docs/DESIGN.md`; a diff that
-  changes a curve, constant or formula updates `docs/FORMULAS.md` (regenerate its tables with
-  `npm run formulas`). Both in the same change.
+  changes a curve, constant or formula updates `docs/FORMULAS.md` (`npm run formulas` updates
+  `docs/FORMULAS.md` in place; pass `--stdout` for print-only output). Both in the same change.
 - **Mine generation stays deterministic per depth.** `packages/shared/src/mineGenerator.ts` draws
   every random choice from the depth's seeded streams, never from `Math.random`, the clock or saved
   state. A diff that changes what any depth generates bumps `GENERATOR_VERSION` in

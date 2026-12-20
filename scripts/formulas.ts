@@ -1,17 +1,20 @@
 /**
  * Builds every computed table in docs/FORMULAS.md from the real game code.
  *
- *   npm run formulas          print all tables as Markdown, each under its id
+ *   npm run formulas              rewrite marked tables in docs/FORMULAS.md in place (stock defaults)
+ *   npm run formulas -- --stdout  print all tables as Markdown to stdout without modifying the file
  *
- * scripts/formulas.test.ts fails when a table here doesn't appear verbatim in FORMULAS.md, so after
- * retuning, run this and paste the changed tables into the doc.
+ * scripts/formulas.test.ts fails when a table here doesn't match docs/FORMULAS.md, so after
+ * retuning, run `npm run formulas` to update the doc in place.
  */
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from '@dmd/shared/node';
 import {
   bufferCap,
   chipCount,
   chipsToUpgrade,
+  COMBAT,
   combatOdds,
   CLOCK,
   lanLength,
@@ -26,19 +29,25 @@ import {
   firstDepthOfLan,
   bugChipCount,
   bugsAtLevel,
+  BUG_SPAWN,
+  GENERATOR_VERSION,
   hardwareFor,
   holeChance,
   MAX_BUG_LEVEL,
+  MAX_PRODUCING_DEVICES,
   LAYOUT,
   buriedDeviceSize,
   multiRockReward,
   DEVICE_FOOTPRINT,
+  FORK_FOOTPRINT,
   portSize,
   portWidth,
   ladder,
   LOOT,
   MINE_HEIGHT,
+  MINE_WIDTH,
   PACE_SIM,
+  UPDATES,
   commPortTechs,
   installConfig,
   currentConfig,
@@ -155,6 +164,18 @@ export function tables(): Table[] {
       ['Mines', (c) => lanLength(c)],
       ['Depths', (c) => `${firstDepthOfLan(c)}–${firstDepthOfLan(c) + lanLength(c) - 1}`],
     ]),
+  );
+  add(
+    'mine-dimensions',
+    table(
+      ['Constant', 'Value', 'Meaning'],
+      [
+        ['`MINE_WIDTH`', MINE_WIDTH, 'Mine grid width in cells'],
+        ['`MINE_HEIGHT`', MINE_HEIGHT, 'Mine grid height in cells'],
+        ['`DEVICE_FOOTPRINT`', `${DEVICE_FOOTPRINT.w}×${DEVICE_FOOTPRINT.h}`, 'Producing Device footprint (`w × h`)'],
+        ['`FORK_FOOTPRINT`', `${FORK_FOOTPRINT.w}×${FORK_FOOTPRINT.h}`, '`fork()` footprint (`w × h`)'],
+      ],
+    ),
   );
 
   // ── 4. Rock curve ──
@@ -462,6 +483,18 @@ export function tables(): Table[] {
   );
 
   // ── 12. Combat ──
+  add(
+    'combat-params',
+    table(
+      ['Constant', 'Value', 'Meaning'],
+      [
+        ['`dieSides`', COMBAT.dieSides, 'Die sides (`dN`)'],
+        ['`levelWeight`', COMBAT.levelWeight, 'Attacker bonus per Level over defender'],
+        ['`fumbleMargin`', COMBAT.fumbleMargin, 'Fumble if total ≤ defender roll − `fumbleMargin`'],
+        ['`advantage`', `${COMBAT.advantage} (${COMBAT.advantage ? 'on' : 'off'})`, 'Roll twice and keep higher when `1`'],
+      ],
+    ),
+  );
   // Exact odds of each result by how many Levels the attacker has over the defender.
   add(
     'combat-odds',
@@ -477,7 +510,172 @@ export function tables(): Table[] {
   return t;
 }
 
+export interface Value {
+  id: string;
+  value: string;
+}
+
+export interface RewriteResult {
+  doc: string;
+  updated: string[];
+  updatedValues: string[];
+}
+
+const MARKER = /^<!-- ([\w-]+) -->$/;
+const VAL_OPEN = /<!-- val:([\w-]+) -->/g;
+const VAL_CLOSE = '<!-- /val -->';
+
+function rewriteInlineValues(doc: string, values: Value[]): { doc: string; updatedValues: string[] } {
+  const byId = new Map(values.map((v) => [v.id, v.value]));
+  const seen = new Set<string>();
+  const updatedSet = new Set<string>();
+  const updatedValues: string[] = [];
+
+  let out = '';
+  let cursor = 0;
+
+  for (const match of doc.matchAll(VAL_OPEN)) {
+    const id = match[1]!;
+    const openStart = match.index!;
+    if (openStart < cursor) continue;
+
+    const openEnd = openStart + match[0].length;
+    const closeStart = doc.indexOf(VAL_CLOSE, openEnd);
+    if (closeStart < 0) {
+      throw new Error(`Unclosed value marker: <!-- val:${id} -->`);
+    }
+
+    const nextOpen = doc.indexOf('<!-- val:', openEnd);
+    if (nextOpen >= 0 && nextOpen < closeStart) {
+      throw new Error(`Unclosed value marker: <!-- val:${id} -->`);
+    }
+
+    const target = byId.get(id);
+    if (target === undefined) {
+      throw new Error(`Unknown value marker: <!-- val:${id} -->`);
+    }
+    seen.add(id);
+
+    const existing = doc.slice(openEnd, closeStart);
+    if (existing !== target && !updatedSet.has(id)) {
+      updatedSet.add(id);
+      updatedValues.push(id);
+    }
+
+    out += doc.slice(cursor, openEnd) + target + VAL_CLOSE;
+    cursor = closeStart + VAL_CLOSE.length;
+  }
+
+  out += doc.slice(cursor);
+
+  const unused = values.filter((v) => !seen.has(v.id)).map((v) => v.id);
+  if (unused.length > 0) {
+    throw new Error(`Unused value generator(s): ${unused.join(', ')}`);
+  }
+
+  return { doc: out, updatedValues };
+}
+
+/**
+ * Rewrites every `<!-- <id> -->` table and `<!-- val:<id> -->...<!-- /val -->` span in `doc`
+ * with the matching entries from `generated` and `values`.
+ * Throws if any table marker is duplicated/unknown/missing, or any value marker is unknown/unclosed/unused.
+ */
+export function rewriteFormulasDoc(
+  doc: string,
+  generated: Table[],
+  values: Value[] = [],
+): RewriteResult {
+  const byId = new Map(generated.map((t) => [t.id, t.markdown]));
+  const lines = doc.split('\n');
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const updated: string[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    out.push(line);
+    const id = line.match(MARKER)?.[1];
+    if (!id) continue;
+
+    if (seen.has(id)) throw new Error(`Duplicate table marker: <!-- ${id} -->`);
+    seen.add(id);
+
+    const markdown = byId.get(id);
+    if (markdown === undefined) throw new Error(`Unknown table marker: <!-- ${id} -->`);
+
+    let end = i + 1;
+    while (end < lines.length && lines[end]!.startsWith('|')) end++;
+    const existing = lines.slice(i + 1, end).join('\n');
+    if (existing !== markdown) updated.push(id);
+    out.push(markdown);
+    i = end - 1;
+  }
+
+  const missing = generated.filter((t) => !seen.has(t.id)).map((t) => t.id);
+  if (missing.length > 0) throw new Error(`Missing table marker(s): ${missing.join(', ')}`);
+
+  const withValues = rewriteInlineValues(out.join('\n'), values);
+  return { doc: withValues.doc, updated, updatedValues: withValues.updatedValues };
+}
+
+export function values(): Value[] {
+  const procedural = currentConfig().lans;
+  return [
+    { id: 'generator-version', value: String(GENERATOR_VERSION) },
+    { id: 'procedural-lans', value: procedural.map((l) => `${l.theme} (${l.mines})`).join(', ') },
+    { id: 'encrypted-per-mine', value: String(LOOT.encrypted.perMine) },
+    { id: 'encrypted-clear-bottom', value: String(LOOT.encrypted.clearBottom) },
+    { id: 'encrypted-max-per-row', value: String(LOOT.encrypted.maxPerRow) },
+    {
+      id: 'encrypted-max-total',
+      value: String((MINE_HEIGHT - LOOT.encrypted.clearBottom) * LOOT.encrypted.maxPerRow),
+    },
+    { id: 'encrypted-eligible-max-row', value: String(MINE_HEIGHT - LOOT.encrypted.clearBottom - 1) },
+    { id: 'layout-jitter-chance', value: String(LAYOUT.jitterChance) },
+    { id: 'layout-jitter-rows', value: String(LAYOUT.jitterRows) },
+    { id: 'layout-clear-top', value: String(LAYOUT.clearTop) },
+    { id: 'layout-clear-bottom', value: String(LAYOUT.clearBottom) },
+    { id: 'layout-multi-rock', value: String(LAYOUT.multiRock) },
+    { id: 'bug-spawn-clear-bottom', value: String(BUG_SPAWN.clearBottom) },
+    { id: 'economy-min-collect', value: String(ECONOMY.minCollect) },
+    { id: 'max-producing-devices', value: String(MAX_PRODUCING_DEVICES) },
+    { id: 'updates-check-minutes', value: String(UPDATES.checkMinutes) },
+    { id: 'updates-mismatch-wait-seconds', value: String(UPDATES.mismatchWaitSeconds) },
+  ];
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  installConfig(loadConfig(process.env));
-  for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
+  const args = process.argv.slice(2);
+  const stdout = args.includes('--stdout');
+  const docIndex = args.indexOf('--doc');
+  const docTarget: string | URL =
+    docIndex >= 0 && args[docIndex + 1] ? args[docIndex + 1]! : new URL('../docs/FORMULAS.md', import.meta.url);
+
+  // Ignore local DMD_* and CONFIG_DIR overrides so stock defaults are always written.
+  installConfig(loadConfig({}));
+
+  if (stdout) {
+    for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
+    for (const { id, value } of values()) console.log(`<!-- val:${id} -->${value}<!-- /val -->`);
+  } else {
+    try {
+      const before = readFileSync(docTarget, 'utf8');
+      const { doc: after, updated, updatedValues } = rewriteFormulasDoc(before, tables(), values());
+      if (updated.length === 0 && updatedValues.length === 0) {
+        console.log('docs/FORMULAS.md: all tables and values already up to date');
+      } else {
+        writeFileSync(docTarget, after);
+        if (updated.length > 0) {
+          console.log(`docs/FORMULAS.md: updated ${updated.length} table(s): ${updated.join(', ')}`);
+        }
+        if (updatedValues.length > 0) {
+          console.log(`docs/FORMULAS.md: updated ${updatedValues.length} value(s): ${updatedValues.join(', ')}`);
+        }
+      }
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+    }
+  }
 }

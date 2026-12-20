@@ -269,8 +269,7 @@ lanLength(c) = mines of LAN c in config/procedural.yaml      c = 0-based LAN num
                (its last LAN repeats for every LAN after it)
 ```
 
-`config/procedural.yaml` lists the LANs in order, each a Theme and a number of Mines: VT-100 with
-4, then `classic` with 8, 16, 32, 64 and 128. It is interim: the real rule is still to be decided,
+`config/procedural.yaml` lists the LANs in order, each a Theme and a number of Mines: <!-- val:procedural-lans -->VT-100 (4), CGA (8), EGA (16), VGA (32), classic (64), classic (128)<!-- /val -->. It is interim: the real rule is still to be decided,
 apart from always being a power of two, and Campaigns replace the file (#210).
 
 <!-- lan-length -->
@@ -292,10 +291,15 @@ Source: [`layout.ts`](../packages/shared/src/layout.ts).
 ```
 portWidth(c)       = min(4, 2 + c) cells
 startTech(c)       = the Comm Port Technology on tier c, clamped to the Comm ladder (§8)
-DEVICE_FOOTPRINT   = 2×2 always                                   w × h
-fork() footprint   = 2×2 always
-Mine size          = 8 wide × 12 tall
 ```
+
+<!-- mine-dimensions -->
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `MINE_WIDTH` | 8 | Mine grid width in cells |
+| `MINE_HEIGHT` | 12 | Mine grid height in cells |
+| `DEVICE_FOOTPRINT` | 2×2 | Producing Device footprint (`w × h`) |
+| `FORK_FOOTPRINT` | 2×2 | `fork()` footprint (`w × h`) |
 
 ---
 
@@ -374,7 +378,7 @@ w(L)  = (1 − share) · BELL centred on low  +  share · BELL centred on low+1
 - For `n` rocks, each Level gets `floor(w(L) · n)` rocks, and the leftover rocks go to the
   Levels with the largest remainders, so the counts add up to exactly `n`.
 - The encrypted bit-rocks take their own Levels first, from the Encrypted curve: the same
-  `rockLevelCounts` over `LOOT.encrypted.perMine = 16` rocks at `encryptedMedian(depth)`
+  `rockLevelCounts` over `LOOT.encrypted.perMine = <!-- val:encrypted-per-mine -->16<!-- /val -->` rocks at `encryptedMedian(depth)`
   ([§6](#encrypted-bit-rocks)). The Rock curve then shares Levels among whatever cells are left
   after holes, Devices and the encrypted bit-rocks (Bugs hide in rocks, so they take none), so
   its counts hold exactly for the ordinary rocks.
@@ -392,7 +396,7 @@ Example spreads for a Mine of 60 rocks (Level: count):
 
 ### Placement
 
-Encrypted bit-rocks go first, from their own random stream (§5), across the eligible rows `0 .. MINE_HEIGHT − LOOT.encrypted.clearBottom − 1` (rows `0..9` by default, keeping the bottom 2 rows clear), with at most `LOOT.encrypted.maxPerRow = 4` per row:
+Encrypted bit-rocks go first, from their own random stream (§5), across the eligible rows `0 .. MINE_HEIGHT − LOOT.encrypted.clearBottom − 1` (rows `0..<!-- val:encrypted-eligible-max-row -->9<!-- /val -->` by default, keeping the bottom <!-- val:encrypted-clear-bottom -->2<!-- /val --> rows clear), with at most `LOOT.encrypted.maxPerRow = <!-- val:encrypted-max-per-row -->4<!-- /val -->` per row:
 
 1. Rocks are distributed evenly top-down across eligible rows: rock *k* aims at row `k mod eligibleRows` (one per row from row 0 down on the first pass, then subsequent passes from row 0 down), and takes a random **free** cell in it: not a hole, not part of a Device and not already an encrypted rock.
 2. If its row has reached `maxPerRow` or has no free cell, it spills down to the next eligible row (within `0 .. eligibleRows − 1`) that has room and a free cell, wrapping within eligible rows before falling back to holes.
@@ -403,8 +407,8 @@ Then the ordinary rocks, in the cells left:
 
 1. Rock cells are listed bottom row first, and each row is shuffled.
 2. The sorted Levels are handed out easiest first, so easy rocks end up low and hard rocks high.
-3. **Jitter:** each ordinary rock has a `jitterChance = 0.5` chance to swap Levels with a random
-   ordinary rock up to `jitterRows = 1` row away, in any column.
+3. **Jitter:** each ordinary rock has a `jitterChance = <!-- val:layout-jitter-chance -->0.5<!-- /val -->` chance to swap Levels with a random
+   ordinary rock up to `jitterRows = <!-- val:layout-jitter-rows -->1<!-- /val -->` row away, in any column.
 
 `hardest` and `second` below come from the ordinary rocks' Rock curve only.
 
@@ -458,7 +462,7 @@ bugSeed        = seed XOR 0x85EBCA6B              (Bugs, below)
 
 The port has its own stream, so retuning the generator never moves it. The encrypted bit-rocks
 have their own too, so retuning them never reshuffles holes, ordinary rocks or their loot. Any
-change to what a depth generates must bump `GENERATOR_VERSION` (now 29), because browsers and the service worker cache
+change to what a depth generates must bump `GENERATOR_VERSION` (now <!-- val:generator-version -->29<!-- /val -->), because browsers and the service worker cache
 Mines forever, under a URL that carries the version (see "Overriding a tunable").
 A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1–200 fails until it does.
 
@@ -479,7 +483,7 @@ A fingerprint test (`packages/shared/src/mineGenerator.test.ts`) over depths 1�
 
 - **Producing Devices** alternate left and right walls (the first goes on the left with
   `LAYOUT.firstSideLeftChance = 0.5`). They are spread evenly through the rows between
-  `LAYOUT.clearTop = 1` and `LAYOUT.clearBottom = 2`:
+  `LAYOUT.clearTop = <!-- val:layout-clear-top -->1<!-- /val -->` and `LAYOUT.clearBottom = <!-- val:layout-clear-bottom -->2<!-- /val -->`:
 
   ```
   span = 12 − 1 − 2 = 9 rows
@@ -503,7 +507,7 @@ holeChance(r) = 0.60 + (0.12 − 0.60) · (r − 1) / 10      r = row from the b
 ### Bugs
 
 Every Mine has `BUG_SPAWN.perMine = 6` Bugs, each hidden in an ordinary bit-rock: never an
-encrypted bit-rock, a Device or the port, and never in the bottom `BUG_SPAWN.clearBottom = 3`
+encrypted bit-rock, a Device or the port, and never in the bottom `BUG_SPAWN.clearBottom = <!-- val:bug-spawn-clear-bottom -->3<!-- /val -->`
 rows. The generator lays every rock first, then shuffles the eligible rocks (in cell-index order)
 and hides a Bug in the first 6. Each Bug's Level comes from its rock's Level, and its species is a
 50/50 pick between the two at that Level. Placement, species and chip all come from the Bugs' own
@@ -642,7 +646,7 @@ Source: `multiRockReward` in [`loot.ts`](../packages/shared/src/loot.ts). The cl
 out from the Mine definition when the Device is uncovered or the port opened, so it pays in Mines
 cached under an older generator too. fork() is never buried, so it never pays. A port pays as a
 row of `portWidth(c)` cells (§4). By Footprint, at the default
-`multiRock` (0.75):
+`multiRock` (<!-- val:layout-multi-rock -->0.75<!-- /val -->):
 
 <!-- uncover-reward -->
 | Footprint | LAN | Bytes rocks' worth | L5, depth 5 | L9, depth 13 | L12, depth 28 |
@@ -664,9 +668,9 @@ fork(), duplex, cron  = always 1 in an ordinary bit-rock
 ### Encrypted bit-rocks
 
 ```
-LOOT.encrypted.perMine         = 16 in every Mine (max (MINE_HEIGHT − clearBottom) · maxPerRow = 40)
-LOOT.encrypted.maxPerRow       = 4 max encrypted bit-rocks per row
-LOOT.encrypted.clearBottom     = 2 bottom rows kept clear of encrypted bit-rocks
+LOOT.encrypted.perMine         = <!-- val:encrypted-per-mine -->16<!-- /val --> in every Mine (max (MINE_HEIGHT − clearBottom) · maxPerRow = <!-- val:encrypted-max-total -->40<!-- /val -->)
+LOOT.encrypted.maxPerRow       = <!-- val:encrypted-max-per-row -->4<!-- /val --> max encrypted bit-rocks per row
+LOOT.encrypted.clearBottom     = <!-- val:encrypted-clear-bottom -->2<!-- /val --> bottom rows kept clear of encrypted bit-rocks
 LOOT.encrypted.chipsAboveLevel = 3 chips added to the rock's Level
 Levels                         = rockLevelCounts(perMine, m), hardest first  m = encryptedMedian(depth), §4
 Size                           = rockSize(Level), as for any bit-rock
@@ -777,7 +781,7 @@ Buffer holds 300 s of its Device's output at every tier and Level.
   Output past the cap carries over into the emptied Buffer, so nothing is lost. Scheduling the
   cron job also collects whatever the Buffer holds at that moment.
 - Devices on every Mine in the Chain keep producing, buried ones excepted.
-- Collecting needs at least `ECONOMY.minCollect = 0.5` B in the Buffer.
+- Collecting needs at least `ECONOMY.minCollect = <!-- val:economy-min-collect -->0.5<!-- /val -->` B in the Buffer.
 
 <!-- device-output -->
 | Model | Tier | L1 B/s | L5 B/s | L10 B/s | Buffer at L1 |
@@ -834,7 +838,7 @@ Comm     = the port's starting Comm Port Technology, the same way
 ```
 
 The tier rises from `from` toward `to` over the LAN, so two Mines in a row may share one, and it
-never leaves the range. A Mine holds at most `MAX_PRODUCING_DEVICES` = 4 producing Devices; when
+never leaves the range. A Mine holds at most `MAX_PRODUCING_DEVICES` = <!-- val:max-producing-devices -->4<!-- /val --> producing Devices; when
 more types are active for a depth, CPU is kept and the remaining slots are picked deterministically
 from the rest by `rollFor("slot:<depth>:<type>")`. The loader refuses a Theme whose ladder file is
 missing or of another type, or whose range is outside the ladder's tiers. For now every Theme in use
@@ -1029,8 +1033,8 @@ leaves the remainder. A Device uncovered during the catch-up produces from that 
 
 Updates (see DESIGN.md, Updates) are operational, not game rules: `UPDATES` in
 [`updates.ts`](../packages/shared/src/updates.ts) sets how often a visible page checks for a new
-deploy (`checkMinutes`, 60) and how long a remodelled Mine waits for the new build before the
-pop-up offers Reload (`mismatchWaitSeconds`, 10).
+deploy (`checkMinutes`, <!-- val:updates-check-minutes -->60<!-- /val -->) and how long a remodelled Mine waits for the new build before the
+pop-up offers Reload (`mismatchWaitSeconds`, <!-- val:updates-mismatch-wait-seconds -->10<!-- /val -->).
 
 Bytes are displayed with 1024-based units (`1536 → "1.5 kB"`), in
 `apps/client/src/game/format.ts`.
@@ -1120,7 +1124,7 @@ decisions. Change the tuning in `packages/shared`, then update this page.
    grows ×2.4 and bends steeper. On depth 1 an L1 rock pays back its whole 120 B size, an L3 rock
    270 B of its 824 B, and an L7 rock 1,367 B of its 111,850 B. Depth adds only ×1.1 per Mine, and
    it keeps going across a Sneakernet while the Rock curve drops back, so LAN 2's first Mine (depth 5,
-   median 3.1875) pays 395 B for an L3 rock, against 270 B on depth 1.
+   median 3.75) pays 395 B for an L3 rock, against 270 B on depth 1.
 2. **Early byte loot helps buy the first dwarves.** On depth 1 a bytes rock pays 180 B to 405 B
    for under a minute to 7 minutes of digging (an L2 to L4 rock for one L1 dwarf), so one rock
    pays for the first extra dwarf (50 B) and the next few. Each encrypted bit-rock adds 1.5 times
@@ -1134,8 +1138,8 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 4. **Upgrades return the same on every Level.** Each Device Level costs ×1.5 more chips and gives
    ×1.5 more output. A newer model doubles base output for every tier it climbs. DRAM climbs a
    tier every Mine, so new models soon matter more than Levels.
-5. **DRAM and storage reach the end of their ladders on long LANs.** DRAM hits 256 MB at
-   depth 17 (LAN 3 #5), and storage hits 1 GB at depth 24 (LAN 3 #12). The ladders need more models,
+5. **DRAM and storage reach the end of their ladders on long LANs.** At depth 17 (LAN 3 #5) DRAM is
+   64 kB DRAM, and at depth 24 (LAN 3 #12) storage is 3½″ 1.44 MB Floppy. The ladders need more models,
    or the pace needs to slow down.
 6. **Bug chips scale with Level, up to Level 9.** A Bug pays `ceil(B/2 + 1)` chips, from 2 at
    Level 1 to 6 at Level 9, for that Mine's own Devices, fork() or Comm Port Technologies. Bugs stop at
@@ -1158,9 +1162,15 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 Source: `COMBAT`, `combat` and `combatOdds` in [`combat.ts`](../packages/shared/src/combat.ts); the
 client resolves attacks in [`actions.ts`](../apps/client/src/state/actions.ts) (`fight`).
 
-```
-dieSides = 20     levelWeight = 2     fumbleMargin = 10     advantage = 1 (on)
+<!-- combat-params -->
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `dieSides` | 20 | Die sides (`dN`) |
+| `levelWeight` | 2 | Attacker bonus per Level over defender |
+| `fumbleMargin` | 10 | Fumble if total ≤ defender roll − `fumbleMargin` |
+| `advantage` | 1 (on) | Roll twice and keep higher when `1` |
 
+```
 attacker total = max(dN, dN) + levelWeight · (attacker Level − defender Level)
                  (one dN when advantage = 0)
 defender roll  = dN
