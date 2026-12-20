@@ -29,6 +29,8 @@ npm run fonts:unifont  # regenerate the Unifont chunks (needs Python: fonttools 
 npm run campaign -- <command>  # author and validate Campaign files in config/campaigns/
 ```
 
+For the full reference of all npm scripts and utilities in `scripts/`, see [docs/SCRIPTS.md](docs/SCRIPTS.md).
+
 ## Authoring Campaigns
 
 Campaign YAML files live in `config/campaigns/<id>.yaml`. The `campaign` CLI uses the shared

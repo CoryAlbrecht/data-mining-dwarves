@@ -19,7 +19,11 @@ markup via `npm test`), and the pre-commit hook instead.
   field gets its check in `deviceLadders.ts`, a refusal test, and a line in FORMULAS.md §7 or §8.
 - **Docs move with the code.** A diff that changes a rule updates `docs/DESIGN.md`; a diff that
   changes a curve, constant or formula updates `docs/FORMULAS.md` (`npm run formulas` updates
-  `docs/FORMULAS.md` in place; pass `--stdout` for print-only output). Both in the same change.
+  `docs/FORMULAS.md` in place; pass `--stdout` for print-only output). A diff that adds, removes,
+  renames, or changes the CLI or behavior of a root `package.json` script or a file in `scripts/`
+  updates `docs/SCRIPTS.md` (and any dedicated script doc such as `docs/CAMPAIGNS.md`,
+  `docs/PACE_SIM.md`, or `docker/README.md`) in the same change (`scripts/scripts-docs.test.ts`
+  checks script and file coverage). Both in the same change.
 - **Mine generation stays deterministic per depth.** `packages/shared/src/mineGenerator.ts` draws
   every random choice from the depth's seeded streams, never from `Math.random`, the clock or saved
   state. A diff that changes what any depth generates bumps `GENERATOR_VERSION` in
