@@ -1,13 +1,14 @@
 /**
  * Campaign CLI (`npm run campaign -- <command> ...`):
- *   campaign new <file> --theme <theme> --mines <N> [--tunable <K=V>...] [--id <id>] [--title <title>] [--description <desc>] [--procedural]
- *   campaign add-mine <file> [--tunable <K=V>...]
+ *   campaign new <file> --theme <theme> --mines <N> [--tunable <K=V>...] [--tunables <file>...] [--id <id>] [--title <title>] [--description <desc>] [--procedural]
+ *   campaign add-mine <file> [--tunable <K=V>...] [--tunables <file>...]
  *   campaign render <file> [mine]
  *   campaign validate <file>
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { parse as parseEnv } from '@dotenvx/dotenvx';
 
 function envKeyPart(key: string): string {
   return key
@@ -23,12 +24,29 @@ function toOverrideName(rawKey: string): string {
   return `DMD_${parts.map(envKeyPart).join('__')}`;
 }
 
-/** Extract `--tunable KEY=VALUE` flags from argv before importing `@dmd/shared`, which reads `process.env` on load. */
+/** Extract `--tunable KEY=VALUE` and `--tunables <file>` flags from argv before importing `@dmd/shared`, which reads `process.env` on load. */
 function applyTunableFlags(argv: readonly string[]): { rest: string[]; envOverrides: Record<string, string> } {
   const rest: string[] = [];
   const envOverrides: Record<string, string> = {};
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
+    if (arg === '--tunables' || arg.startsWith('--tunables=')) {
+      const filePath = arg === '--tunables' ? argv[++i] : arg.slice('--tunables='.length);
+      if (!filePath) throw new Error('Missing value after --tunables (expected <file>)');
+      let content: string;
+      try {
+        content = readFileSync(resolve(filePath), 'utf8');
+      } catch (err) {
+        throw new Error(`Failed to read --tunables file "${filePath}": ${(err as Error).message}`);
+      }
+      const parsed = parseEnv(content, { override: true });
+      for (const [key, val] of Object.entries(parsed)) {
+        if (!key.startsWith('DMD_')) continue;
+        envOverrides[key] = val;
+        process.env[key] = val;
+      }
+      continue;
+    }
     let spec: string | undefined;
     if (arg === '--tunable') {
       spec = argv[++i];
@@ -52,8 +70,8 @@ function applyTunableFlags(argv: readonly string[]): { rest: string[]; envOverri
 function usage(): string {
   return [
     'Usage:',
-    '  npm run campaign -- new <file> --theme <theme> --mines <N> [--tunable K=V ...] [--id <id>] [--title <title>] [--description <desc>] [--procedural]',
-    '  npm run campaign -- add-mine <file> [--tunable K=V ...]',
+    '  npm run campaign -- new <file> --theme <theme> --mines <N> [--tunable K=V ...] [--tunables <file> ...] [--id <id>] [--title <title>] [--description <desc>] [--procedural]',
+    '  npm run campaign -- add-mine <file> [--tunable K=V ...] [--tunables <file> ...]',
     '  npm run campaign -- render <file> [mine]',
     '  npm run campaign -- validate <file>',
   ].join('\n');

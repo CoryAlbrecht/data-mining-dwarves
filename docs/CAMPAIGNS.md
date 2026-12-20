@@ -21,7 +21,7 @@ Running `npm run campaign -- --help`, `npm run campaign -- -h`, or `npm run camp
 ### `new` — Create a Campaign
 
 ```sh
-npm run campaign -- new <file> --theme <theme> --mines <N> [--tunable K=V ...] [--id <id>] [--title <title>] [--description <desc>] [--procedural]
+npm run campaign -- new <file> --theme <theme> --mines <N> [--tunable K=V ...] [--tunables <file> ...] [--id <id>] [--title <title>] [--description <desc>] [--procedural]
 ```
 
 - **Required:**
@@ -34,13 +34,14 @@ npm run campaign -- new <file> --theme <theme> --mines <N> [--tunable K=V ...] [
   - `--description <desc>`: short description (defaults to `Campaign <id> (<theme>, <N> Mines)`).
   - `--procedural`: writes `mines: <N>` instead of generating explicit Authored Mines.
   - `--tunable K=V` (repeatable): overrides a tunable while generating the initial Mines.
+  - `--tunables <file>` (repeatable): loads `DMD_*` tunable overrides from a `.env` file (such as `config/dev.local.env` or `config/presets/*.env`).
 
 `new` sets `version: 1`, validates the Campaign before writing, and formats the YAML with literal `|` blocks for `grid` and compact flow objects for `cells`, `devices`, and `port`.
 
 ### `add-mine` — Append a Mine to the last LAN
 
 ```sh
-npm run campaign -- add-mine <file> [--tunable K=V ...]
+npm run campaign -- add-mine <file> [--tunable K=V ...] [--tunables <file> ...]
 ```
 
 Loads and validates `<file>` first (exits `1` if it already has structural errors), then appends one Mine to the Campaign's **last** LAN:
@@ -82,10 +83,12 @@ Parses and validates `<file>` against all installed Themes, Device ladders, and 
 
 ---
 
-## Using `--tunable` and `CONFIG_DIR`
+## Using `--tunable`, `--tunables`, and `CONFIG_DIR`
 
 - **`--tunable KEY=VALUE`** (or `--tunable=KEY=VALUE`) can be repeated and placed anywhere in the arguments; it is extracted before `@dmd/shared` loads.
 - Accepts either dotted tunable paths (e.g. `LAYOUT.holesLow=0.4`, `BUG_SPAWN.perMine=2`) or `DMD_` environment variable names (e.g. `DMD_LAYOUT__HOLES_LOW=0.4`). Unknown keys fail immediately. See `config/.env` (or run `npm run tunables:env`) and `docs/FORMULAS.md` for all tunable names.
+- **`--tunables <file>`** (or `--tunables=<file>`) can be repeated and placed anywhere in the arguments; it loads a `.env` file (parsed with `@dotenvx/dotenvx`, supporting `#` full-line and inline comments, blank lines, and quoted values). Non-`DMD_*` settings that can appear in `config/.env` (such as `PORT`, `LOG_LEVEL`, `TLS_CERT_FILE`, `TLS_KEY_FILE`) are ignored, while unknown `DMD_*` keys or invalid values fail validation.
+- `--tunable` and `--tunables` are applied in strict left-to-right CLI order, so later flags/files override earlier ones, and all CLI-supplied values override inherited `process.env`.
 - **`CONFIG_DIR`**: if set in the environment, `npm run campaign` loads custom Themes, Device ladders, and Campaign ids from `CONFIG_DIR` on top of stock `config/`.
 
 ---
