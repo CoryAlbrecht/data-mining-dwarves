@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { rewriteFormulasDoc, tables, values } from './formulas.ts';
+import { buildToc, rewriteFormulasDoc, tables, values } from './formulas.ts';
 
 const doc = readFileSync(new URL('../docs/FORMULAS.md', import.meta.url), 'utf8');
 const lines = doc.split('\n');
@@ -35,7 +35,7 @@ describe('docs/FORMULAS.md', () => {
   });
 
   it('has a marker for every generated table and a generator for every marker', () => {
-    const markers = lines.flatMap((line) => line.match(MARKER)?.[1] ?? []);
+    const markers = lines.flatMap((line) => line.match(MARKER)?.[1] ?? []).filter((id) => id !== 'toc');
     expect(markers.sort()).toEqual(generated.map((t) => t.id).sort());
   });
 
@@ -51,6 +51,86 @@ describe('docs/FORMULAS.md', () => {
     const result = rewriteFormulasDoc(doc, generated, generatedValues);
     expect(result.updatedValues).toEqual([]);
     expect(result.doc).toBe(doc);
+  });
+
+  it('has a current <!-- toc --> ... <!-- /toc --> block', () => {
+    const openIdx = lines.indexOf('<!-- toc -->');
+    const closeIdx = lines.indexOf('<!-- /toc -->');
+    expect(openIdx).toBeGreaterThanOrEqual(0);
+    expect(closeIdx).toBeGreaterThan(openIdx);
+    expect(lines.slice(openIdx + 1, closeIdx).join('\n')).toBe(buildToc(doc));
+    const result = rewriteFormulasDoc(doc, generated, generatedValues);
+    expect(result.updatedToc).toBe(false);
+  });
+});
+
+describe('buildToc', () => {
+  it('builds a nested list for ## and ### headings, ignoring # and ####+', () => {
+    const sample = [
+      '# Document Title',
+      '## First Section',
+      '### Sub One',
+      '#### Deep Heading',
+      '## Second Section',
+      '### Sub Two',
+    ].join('\n');
+    expect(buildToc(sample)).toBe([
+      '- [First Section](#first-section)',
+      '  - [Sub One](#sub-one)',
+      '- [Second Section](#second-section)',
+      '  - [Sub Two](#sub-two)',
+    ].join('\n'));
+  });
+
+  it('excludes ## Contents', () => {
+    const sample = [
+      '## Contents',
+      '<!-- toc -->',
+      '<!-- /toc -->',
+      '## Real Section',
+    ].join('\n');
+    expect(buildToc(sample)).toBe('- [Real Section](#real-section)');
+  });
+
+  it('ignores headings inside fenced code blocks', () => {
+    const sample = [
+      '## Before',
+      '```markdown',
+      '## Inside Backticks',
+      '### Also Inside',
+      '```',
+      '~~~sh',
+      '## Inside Tildes',
+      '~~~',
+      '## After',
+    ].join('\n');
+    expect(buildToc(sample)).toBe([
+      '- [Before](#before)',
+      '- [After](#after)',
+    ].join('\n'));
+  });
+
+  it('follows GitHub-flavored Markdown anchor slug rules and deduplicates repeated headings', () => {
+    const sample = [
+      '## 1. Digging',
+      '### fork() price',
+      '### fork(), Entry and Devices',
+      '### Dig time grid (one dwarf, seconds)',
+      '### Bit-rock size',
+      '### `code` heading',
+      '### Bit-rock size',
+      '### Bit-rock size',
+    ].join('\n');
+    expect(buildToc(sample)).toBe([
+      '- [1. Digging](#1-digging)',
+      '  - [fork() price](#fork-price)',
+      '  - [fork(), Entry and Devices](#fork-entry-and-devices)',
+      '  - [Dig time grid (one dwarf, seconds)](#dig-time-grid-one-dwarf-seconds)',
+      '  - [Bit-rock size](#bit-rock-size)',
+      '  - [`code` heading](#code-heading)',
+      '  - [Bit-rock size](#bit-rock-size-1)',
+      '  - [Bit-rock size](#bit-rock-size-2)',
+    ].join('\n'));
   });
 });
 
@@ -127,6 +207,54 @@ describe('rewriteFormulasDoc', () => {
       /Unused value generator.*unused-val/,
     );
   });
+
+  it('rewrites a stale TOC block and reports updatedToc: true', () => {
+    const sample = [
+      '## Contents',
+      '<!-- toc -->',
+      '- [Old](#old)',
+      '<!-- /toc -->',
+      '## New Section',
+    ].join('\n');
+    const result = rewriteFormulasDoc(sample, []);
+    expect(result.updatedToc).toBe(true);
+    expect(result.doc).toBe([
+      '## Contents',
+      '<!-- toc -->',
+      '- [New Section](#new-section)',
+      '<!-- /toc -->',
+      '## New Section',
+    ].join('\n'));
+  });
+
+  it('returns updatedToc: false when TOC is current or absent', () => {
+    const withToc = [
+      '## Contents',
+      '<!-- toc -->',
+      '- [Section](#section)',
+      '<!-- /toc -->',
+      '## Section',
+    ].join('\n');
+    const res1 = rewriteFormulasDoc(withToc, []);
+    expect(res1.updatedToc).toBe(false);
+    expect(res1.doc).toBe(withToc);
+
+    const withoutToc = '## Section\n';
+    const res2 = rewriteFormulasDoc(withoutToc, []);
+    expect(res2.updatedToc).toBe(false);
+    expect(res2.doc).toBe(withoutToc);
+  });
+
+  it('throws on malformed TOC markers', () => {
+    expect(() => rewriteFormulasDoc('<!-- toc -->\n## A\n', [])).toThrow(/Unclosed TOC marker/);
+    expect(() =>
+      rewriteFormulasDoc('<!-- toc -->\n<!-- /toc -->\n<!-- toc -->\n<!-- /toc -->\n', []),
+    ).toThrow(/Duplicate TOC marker/);
+    expect(() => rewriteFormulasDoc('<!-- /toc -->\n## A\n', [])).toThrow(/Unmatched TOC closing marker/);
+    expect(() =>
+      rewriteFormulasDoc('<!-- toc -->\n<!-- /toc -->\n<!-- /toc -->\n', []),
+    ).toThrow(/Duplicate TOC closing marker/);
+  });
 });
 
 describe('formulas CLI', () => {
@@ -176,11 +304,30 @@ describe('formulas CLI', () => {
     expect(readFileSync(file, 'utf8')).toBe(doc);
   });
 
+  it('rewrites a stale TOC in place, reports it, and is idempotent', () => {
+    const stale = doc.replace(
+      /<!-- toc -->\n[\s\S]*?\n<!-- \/toc -->/,
+      '<!-- toc -->\n- [Stale](#stale)\n<!-- /toc -->',
+    );
+    const file = makeTempDoc(stale);
+    const res1 = runCli(['--doc', file]);
+    expect(res1.status).toBe(0);
+    expect(res1.stdout).toMatch(/Table of Contents/);
+    expect(readFileSync(file, 'utf8')).toBe(doc);
+
+    const res2 = runCli(['--doc', file]);
+    expect(res2.status).toBe(0);
+    expect(res2.stdout).toMatch(/up to date/i);
+  }, 15_000);
+
   it('prints all tables and inline values to stdout with --stdout without modifying the file', () => {
     const stale = doc.replace('<!-- dig-curve -->', '<!-- dig-curve -->\n| stale |');
     const file = makeTempDoc(stale);
     const res = runCli(['--stdout', '--doc', file]);
     expect(res.status).toBe(0);
+    expect(res.stdout).toContain('<!-- toc -->');
+    expect(res.stdout).toContain('- [1. Digging](#1-digging)');
+    expect(res.stdout).toContain('<!-- /toc -->');
     expect(res.stdout).toContain('<!-- dig-curve -->');
     expect(res.stdout).toContain('<!-- combat-odds -->');
     expect(res.stdout).toContain('<!-- val:generator-version -->');
@@ -198,6 +345,8 @@ describe('formulas CLI', () => {
       doc.replace(/<!-- val:generator-version -->[^<]*<!-- \/val -->/g, '29'),
       /Unused value generator/,
     ],
+    ['unclosed toc marker', doc.replace('<!-- /toc -->\n', ''), /Unclosed TOC marker/],
+    ['duplicate toc marker', `${doc}\n<!-- toc -->\n<!-- /toc -->\n`, /Duplicate TOC marker/],
   ])('exits non-zero on %s and leaves file untouched', (_label, badDoc, errPattern) => {
     const file = makeTempDoc(badDoc);
     const res = runCli(['--doc', file]);

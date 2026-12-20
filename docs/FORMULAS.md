@@ -28,6 +28,59 @@ is the first LAN. `c` in a formula is a 0-based LAN number, so LAN 1 is `c = 0`.
 
 ---
 
+## Contents
+
+<!-- toc -->
+- [Overriding a tunable](#overriding-a-tunable)
+- [1. Digging](#1-digging)
+  - [Bit-rock size](#bit-rock-size)
+  - [Strike damage](#strike-damage)
+  - [Time to dig](#time-to-dig)
+  - [Dig time grid (one dwarf, seconds)](#dig-time-grid-one-dwarf-seconds)
+  - [Pacing targets](#pacing-targets)
+- [2. Dwarves](#2-dwarves)
+  - [Walking](#walking)
+  - [Auto-mining order](#auto-mining-order)
+  - [Merge](#merge)
+  - [fork() price](#fork-price)
+- [3. LANs and Depth](#3-lans-and-depth)
+  - [LAN length](#lan-length)
+  - [Per-LAN layout values](#per-lan-layout-values)
+- [4. The Rock curve](#4-the-rock-curve)
+  - [Median Level per Mine](#median-level-per-mine)
+  - [Encrypted curve median](#encrypted-curve-median)
+  - [Level spread](#level-spread)
+  - [Placement](#placement)
+  - [Hardness of Devices and ports](#hardness-of-devices-and-ports)
+- [5. Mine generation](#5-mine-generation)
+  - [Seeds and random streams](#seeds-and-random-streams)
+  - [fork(), Entry and Devices](#fork-entry-and-devices)
+  - [Holes](#holes)
+  - [Bugs](#bugs)
+  - [Authored LANs and Tunables](#authored-lans-and-tunables)
+- [6. Loot](#6-loot)
+  - [What an ordinary bit-rock holds](#what-an-ordinary-bit-rock-holds)
+  - [Byte loot](#byte-loot)
+  - [Chip stacks](#chip-stacks)
+  - [Encrypted bit-rocks](#encrypted-bit-rocks)
+- [7. Devices](#7-devices)
+  - [Device ladder files](#device-ladder-files)
+  - [Output](#output)
+  - [Upgrade cost](#upgrade-cost)
+  - [Which models a Mine has](#which-models-a-mine-has)
+- [8. Comm ports](#8-comm-ports)
+  - [Comm port capacity](#comm-port-capacity)
+  - [Bandwidth](#bandwidth)
+  - [Comm Port Technologies](#comm-port-technologies)
+- [9. Sneakernet](#9-sneakernet)
+- [10. Time](#10-time)
+  - [Pace simulator](#pace-simulator)
+- [11. Balance notes](#11-balance-notes)
+- [12. Combat](#12-combat)
+<!-- /toc -->
+
+---
+
 ## Overriding a tunable
 
 Every table below shows the code's defaults, which tests, `npm run formulas` and production play.
