@@ -8,6 +8,7 @@ Puns are encouraged everywhere: chip names, Bugs, level themes, UI copy.
 - Coding rules (doc sync, where tunables go, generator determinism, signals, imports), for
   writing code and for review: `CODING_STANDARDS.md`.
 - Root npm scripts and `scripts/` utilities: `docs/SCRIPTS.md` (plus dedicated docs for `campaign`, `pace-sim`, and Docker).
+- Editing stock files in `config/` and keeping pre-commit checks green: `docs/CONFIG.md`.
 - Monorepo using npm workspaces: `apps/client` (React+Vite PWA), `apps/server` (Hono), `packages/shared`.
 - Keep all names, art and level designs original. The game shares genre mechanics with other idle
   mining games but must not copy their names, characters, art or look.

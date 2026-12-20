@@ -30,6 +30,7 @@ npm run campaign -- <command>  # author and validate Campaign files in config/ca
 ```
 
 For the full reference of all npm scripts and utilities in `scripts/`, see [docs/SCRIPTS.md](docs/SCRIPTS.md).
+When editing files in `config/`, see [docs/CONFIG.md](docs/CONFIG.md) for the follow-up steps needed to pass the pre-commit checks.
 
 ## Authoring Campaigns
 
