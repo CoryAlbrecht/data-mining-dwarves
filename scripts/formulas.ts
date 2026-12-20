@@ -28,9 +28,12 @@ import {
   firstDepthOfLan,
   bugChipCount,
   bugsAtLevel,
+  BUG_SPAWN,
+  GENERATOR_VERSION,
   hardwareFor,
   holeChance,
   MAX_BUG_LEVEL,
+  MAX_PRODUCING_DEVICES,
   LAYOUT,
   buriedDeviceSize,
   multiRockReward,
@@ -41,6 +44,7 @@ import {
   LOOT,
   MINE_HEIGHT,
   PACE_SIM,
+  UPDATES,
   commPortTechs,
   installConfig,
   currentConfig,
@@ -479,18 +483,82 @@ export function tables(): Table[] {
   return t;
 }
 
+export interface Value {
+  id: string;
+  value: string;
+}
+
 export interface RewriteResult {
   doc: string;
   updated: string[];
+  updatedValues: string[];
 }
 
 const MARKER = /^<!-- ([\w-]+) -->$/;
+const VAL_OPEN = /<!-- val:([\w-]+) -->/g;
+const VAL_CLOSE = '<!-- /val -->';
+
+function rewriteInlineValues(doc: string, values: Value[]): { doc: string; updatedValues: string[] } {
+  const byId = new Map(values.map((v) => [v.id, v.value]));
+  const seen = new Set<string>();
+  const updatedSet = new Set<string>();
+  const updatedValues: string[] = [];
+
+  let out = '';
+  let cursor = 0;
+
+  for (const match of doc.matchAll(VAL_OPEN)) {
+    const id = match[1]!;
+    const openStart = match.index!;
+    if (openStart < cursor) continue;
+
+    const openEnd = openStart + match[0].length;
+    const closeStart = doc.indexOf(VAL_CLOSE, openEnd);
+    if (closeStart < 0) {
+      throw new Error(`Unclosed value marker: <!-- val:${id} -->`);
+    }
+
+    const nextOpen = doc.indexOf('<!-- val:', openEnd);
+    if (nextOpen >= 0 && nextOpen < closeStart) {
+      throw new Error(`Unclosed value marker: <!-- val:${id} -->`);
+    }
+
+    const target = byId.get(id);
+    if (target === undefined) {
+      throw new Error(`Unknown value marker: <!-- val:${id} -->`);
+    }
+    seen.add(id);
+
+    const existing = doc.slice(openEnd, closeStart);
+    if (existing !== target && !updatedSet.has(id)) {
+      updatedSet.add(id);
+      updatedValues.push(id);
+    }
+
+    out += doc.slice(cursor, openEnd) + target + VAL_CLOSE;
+    cursor = closeStart + VAL_CLOSE.length;
+  }
+
+  out += doc.slice(cursor);
+
+  const unused = values.filter((v) => !seen.has(v.id)).map((v) => v.id);
+  if (unused.length > 0) {
+    throw new Error(`Unused value generator(s): ${unused.join(', ')}`);
+  }
+
+  return { doc: out, updatedValues };
+}
 
 /**
- * Rewrites every `<!-- <id> -->` table in `doc` with the matching entry from `generated`.
- * Throws if any marker is duplicated, unknown, or missing.
+ * Rewrites every `<!-- <id> -->` table and `<!-- val:<id> -->...<!-- /val -->` span in `doc`
+ * with the matching entries from `generated` and `values`.
+ * Throws if any table marker is duplicated/unknown/missing, or any value marker is unknown/unclosed/unused.
  */
-export function rewriteFormulasDoc(doc: string, generated: Table[]): RewriteResult {
+export function rewriteFormulasDoc(
+  doc: string,
+  generated: Table[],
+  values: Value[] = [],
+): RewriteResult {
   const byId = new Map(generated.map((t) => [t.id, t.markdown]));
   const lines = doc.split('\n');
   const out: string[] = [];
@@ -520,7 +588,34 @@ export function rewriteFormulasDoc(doc: string, generated: Table[]): RewriteResu
   const missing = generated.filter((t) => !seen.has(t.id)).map((t) => t.id);
   if (missing.length > 0) throw new Error(`Missing table marker(s): ${missing.join(', ')}`);
 
-  return { doc: out.join('\n'), updated };
+  const withValues = rewriteInlineValues(out.join('\n'), values);
+  return { doc: withValues.doc, updated, updatedValues: withValues.updatedValues };
+}
+
+export function values(): Value[] {
+  const procedural = currentConfig().lans;
+  return [
+    { id: 'generator-version', value: String(GENERATOR_VERSION) },
+    { id: 'procedural-lans', value: procedural.map((l) => `${l.theme} (${l.mines})`).join(', ') },
+    { id: 'encrypted-per-mine', value: String(LOOT.encrypted.perMine) },
+    { id: 'encrypted-clear-bottom', value: String(LOOT.encrypted.clearBottom) },
+    { id: 'encrypted-max-per-row', value: String(LOOT.encrypted.maxPerRow) },
+    {
+      id: 'encrypted-max-total',
+      value: String((MINE_HEIGHT - LOOT.encrypted.clearBottom) * LOOT.encrypted.maxPerRow),
+    },
+    { id: 'encrypted-eligible-max-row', value: String(MINE_HEIGHT - LOOT.encrypted.clearBottom - 1) },
+    { id: 'layout-jitter-chance', value: String(LAYOUT.jitterChance) },
+    { id: 'layout-jitter-rows', value: String(LAYOUT.jitterRows) },
+    { id: 'layout-clear-top', value: String(LAYOUT.clearTop) },
+    { id: 'layout-clear-bottom', value: String(LAYOUT.clearBottom) },
+    { id: 'layout-multi-rock', value: String(LAYOUT.multiRock) },
+    { id: 'bug-spawn-clear-bottom', value: String(BUG_SPAWN.clearBottom) },
+    { id: 'economy-min-collect', value: String(ECONOMY.minCollect) },
+    { id: 'max-producing-devices', value: String(MAX_PRODUCING_DEVICES) },
+    { id: 'updates-check-minutes', value: String(UPDATES.checkMinutes) },
+    { id: 'updates-mismatch-wait-seconds', value: String(UPDATES.mismatchWaitSeconds) },
+  ];
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -538,12 +633,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else {
     try {
       const before = readFileSync(docTarget, 'utf8');
-      const { doc: after, updated } = rewriteFormulasDoc(before, tables());
-      if (updated.length === 0) {
-        console.log('docs/FORMULAS.md: all tables already up to date');
+      const { doc: after, updated, updatedValues } = rewriteFormulasDoc(before, tables(), values());
+      if (updated.length === 0 && updatedValues.length === 0) {
+        console.log('docs/FORMULAS.md: all tables and values already up to date');
       } else {
         writeFileSync(docTarget, after);
-        console.log(`docs/FORMULAS.md: updated ${updated.length} table(s): ${updated.join(', ')}`);
+        if (updated.length > 0) {
+          console.log(`docs/FORMULAS.md: updated ${updated.length} table(s): ${updated.join(', ')}`);
+        }
+        if (updatedValues.length > 0) {
+          console.log(`docs/FORMULAS.md: updated ${updatedValues.length} value(s): ${updatedValues.join(', ')}`);
+        }
       }
     } catch (err) {
       console.error(err instanceof Error ? err.message : String(err));

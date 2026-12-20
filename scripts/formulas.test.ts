@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { rewriteFormulasDoc, tables } from './formulas.ts';
+import { rewriteFormulasDoc, tables, values } from './formulas.ts';
 
 const doc = readFileSync(new URL('../docs/FORMULAS.md', import.meta.url), 'utf8');
 const lines = doc.split('\n');
 const generated = tables();
+const generatedValues = values();
 const MARKER = /^<!-- ([\w-]+) -->$/;
 
 /** The table under `<!-- id -->`: every `|` line straight after the marker. */
@@ -44,6 +45,12 @@ describe('docs/FORMULAS.md', () => {
       unmarked.map((t) => t.first),
       'every table in FORMULAS.md must come from scripts/formulas.ts; put hand-written ones in prose, or delete an old copy',
     ).toEqual([]);
+  });
+
+  it('has current inline val: markers with no unknown or unused generators', () => {
+    const result = rewriteFormulasDoc(doc, generated, generatedValues);
+    expect(result.updatedValues).toEqual([]);
+    expect(result.doc).toBe(doc);
   });
 });
 
@@ -89,6 +96,35 @@ describe('rewriteFormulasDoc', () => {
     const doc = ['<!-- alpha -->', table, '', '<!-- alpha -->', table].join('\n');
     expect(() => rewriteFormulasDoc(doc, [{ id: 'alpha', markdown: table }])).toThrow(
       /Duplicate table marker.*alpha/,
+    );
+  });
+
+  it('rewrites inline val: spans, allows repeated IDs, and reports updated value IDs', () => {
+    const doc = 'Version <!-- val:ver -->1<!-- /val --> and again <!-- val:ver -->2<!-- /val -->, plus <!-- val:keep -->ok<!-- /val -->.';
+    const result = rewriteFormulasDoc(doc, [], [
+      { id: 'ver', value: '3' },
+      { id: 'keep', value: 'ok' },
+    ]);
+    expect(result.updatedValues).toEqual(['ver']);
+    expect(result.doc).toBe(
+      'Version <!-- val:ver -->3<!-- /val --> and again <!-- val:ver -->3<!-- /val -->, plus <!-- val:keep -->ok<!-- /val -->.',
+    );
+  });
+
+  it('throws on unknown val: ID', () => {
+    const doc = 'Value <!-- val:nope -->1<!-- /val -->.';
+    expect(() => rewriteFormulasDoc(doc, [], [])).toThrow(/Unknown value marker.*nope/);
+  });
+
+  it('throws on unclosed val: span', () => {
+    const doc = 'Value <!-- val:ver -->1 without closing tag.';
+    expect(() => rewriteFormulasDoc(doc, [], [{ id: 'ver', value: '1' }])).toThrow(/Unclosed value marker.*ver/);
+  });
+
+  it('throws on unused val: generator', () => {
+    const doc = 'No markers here.';
+    expect(() => rewriteFormulasDoc(doc, [], [{ id: 'unused-val', value: '1' }])).toThrow(
+      /Unused value generator.*unused-val/,
     );
   });
 });
@@ -154,6 +190,13 @@ describe('formulas CLI', () => {
     ['missing marker', doc.replace('<!-- dig-curve -->\n', ''), /Missing table marker/],
     ['unknown marker', `${doc}\n<!-- unknown-table -->\n| A |\n`, /Unknown table marker/],
     ['duplicate marker', `${doc}\n<!-- dig-curve -->\n| A |\n`, /Duplicate table marker/],
+    ['unknown val: marker', `${doc}\n<!-- val:unknown-val -->x<!-- /val -->\n`, /Unknown value marker/],
+    ['unclosed val: marker', `${doc}\n<!-- val:generator-version -->29\n`, /Unclosed value marker/],
+    [
+      'unused val: generator',
+      doc.replace(/<!-- val:generator-version -->[^<]*<!-- \/val -->/g, '29'),
+      /Unused value generator/,
+    ],
   ])('exits non-zero on %s and leaves file untouched', (_label, badDoc, errPattern) => {
     const file = makeTempDoc(badDoc);
     const res = runCli(['--doc', file]);
