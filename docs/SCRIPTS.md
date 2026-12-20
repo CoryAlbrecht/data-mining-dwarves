@@ -93,7 +93,7 @@ Runs via `dotenvx` (`config/dev.local.env`, `config/.env.development`, `config/.
 
 | Script | Backing file / command | Summary | Documentation |
 | --- | --- | --- | --- |
-| `campaign` | `scripts/campaign.ts` | Create, extend, render, and validate Campaign YAML files | [docs/CAMPAIGNS.md](CAMPAIGNS.md) |
+| `campaign` | `scripts/campaign.ts` | Create, extend (`add-lan`, `add-mine`), render, and validate Campaign YAML files | [docs/CAMPAIGNS.md](CAMPAIGNS.md) |
 | `pace-sim` | `scripts/pace-sim.ts` | Simulate active-player Mine/chain pacing across strategies and seeds | [docs/PACE_SIM.md](PACE_SIM.md) |
 | `docker:build` | `docker compose -f docker/compose.yaml build` | Build the production Docker image | [docker/README.md](../docker/README.md) |
 | `docker:start` | `docker compose -f docker/compose.yaml up -d` | Start the Docker container in detached mode | [docker/README.md](../docker/README.md) |

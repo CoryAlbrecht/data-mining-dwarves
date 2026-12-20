@@ -222,9 +222,185 @@ describe('campaign CLI', () => {
     expect(invalidVal.stderr).toContain('expected a number');
   });
 
-  it('mentions --tunables <file> in --help usage output', () => {
+  it('mentions add-lan, --fork-level, --next, and --tunables <file> in --help usage output', () => {
     const help = runCli(['--help']);
     expect(help.status).toBe(0);
+    expect(help.stdout).toContain('add-lan <file>');
+    expect(help.stdout).toContain('--fork-level <N>');
+    expect(help.stdout).toContain('--next <id>');
     expect(help.stdout).toContain('--tunables <file>');
   });
+
+  it('supports add-lan for authored LANs, continuing Depths, rendering, and validation', () => {
+    const file = join(dir, 'multi-lan.yaml');
+    expect(runCli(['new', file, '--theme', 'VT-100', '--mines', '2']).status).toBe(0);
+
+    const added = runCli(['add-lan', file, '--theme', 'CGA', '--mines', '2']);
+    expect(added.status).toBe(0);
+    expect(added.stdout).toContain('Added LAN #2');
+
+    const parsed = parseCampaign(file, parse(readFileSync(file, 'utf8')));
+    expect(parsed.lans).toHaveLength(2);
+    expect(parsed.lans[1]!.theme).toBe('CGA');
+    const lan2Mines = parsed.lans[1]!.mines;
+    expect(Array.isArray(lan2Mines)).toBe(true);
+    if (Array.isArray(lan2Mines)) {
+      expect(lan2Mines).toHaveLength(2);
+      expect(lan2Mines[0]!.port.kind).toBe('port');
+      expect(lan2Mines[1]!.port.kind).toBe('usb');
+    }
+
+    const val = runCli(['validate', file]);
+    expect(val.status).toBe(0);
+    expect(val.stdout).toContain('OK: multi-lan (4 Mines, 0 errors, 0 warnings)');
+
+    const ren = runCli(['render', file]);
+    expect(ren.status).toBe(0);
+    expect(ren.stdout).toContain('Mine 1');
+    expect(ren.stdout).toContain('[VT-100]');
+    expect(ren.stdout).toContain('Mine 4');
+    expect(ren.stdout).toContain('[CGA]');
+  }, 15_000);
+
+  it('supports add-lan --procedural, Theme reuse, and --tunable / --tunables overrides', () => {
+    const file = join(dir, 'mixed.yaml');
+    expect(runCli(['new', file, '--theme', 'VT-100', '--mines', '1']).status).toBe(0);
+
+    const proc = runCli(['add-lan', file, '--theme', 'CGA', '--mines', '3', '--procedural']);
+    expect(proc.status).toBe(0);
+
+    const envFile = join(dir, 'bugs.env');
+    writeFileSync(envFile, 'DMD_BUG_SPAWN__PER_MINE=2\n');
+    const reused = runCli([
+      'add-lan',
+      file,
+      '--theme',
+      'VT-100',
+      '--mines',
+      '1',
+      '--tunables',
+      envFile,
+      '--tunable',
+      'BUG_SPAWN.perMine=3',
+    ]);
+    expect(reused.status).toBe(0);
+
+    const parsed = parseCampaign(file, parse(readFileSync(file, 'utf8')));
+    expect(parsed.lans).toHaveLength(3);
+    expect(parsed.lans[1]!.mines).toBe(3);
+    const lan3Mines = parsed.lans[2]!.mines;
+    expect(Array.isArray(lan3Mines)).toBe(true);
+    if (Array.isArray(lan3Mines)) {
+      const bugs = Object.values(lan3Mines[0]!.cells).filter((c) => c.bug);
+      expect(bugs).toHaveLength(3);
+    }
+
+    const val = runCli(['validate', file]);
+    expect(val.status).toBe(0);
+    expect(val.stdout).toContain('OK: mixed (5 Mines, 0 errors, 0 warnings)');
+  }, 15_000);
+
+  it('rejects Campaign-header flags and invalid/broken files on add-lan', () => {
+    const file = join(dir, 'header-reject.yaml');
+    expect(runCli(['new', file, '--theme', 'VT-100', '--mines', '1']).status).toBe(0);
+
+    for (const flag of ['--id', '--title', '--description']) {
+      const res = runCli(['add-lan', file, '--theme', 'CGA', '--mines', '1', flag, 'val']);
+      expect(res.status).toBe(1);
+    }
+
+    expect(runCli(['add-lan', join(dir, 'missing.yaml'), '--theme', 'CGA', '--mines', '1']).status).toBe(1);
+
+    const malformed = join(dir, 'malformed.yaml');
+    writeFileSync(malformed, ':\n  - [\n');
+    expect(runCli(['add-lan', malformed, '--theme', 'CGA', '--mines', '1']).status).toBe(1);
+
+    const broken = join(dir, 'broken.yaml');
+    expect(runCli(['new', broken, '--theme', 'VT-100', '--mines', '1']).status).toBe(0);
+    writeFileSync(broken, readFileSync(broken, 'utf8').replace('#####E##', '########'));
+    const brokenRes = runCli(['add-lan', broken, '--theme', 'CGA', '--mines', '1']);
+    expect(brokenRes.status).toBe(1);
+    expect(brokenRes.stderr).toContain('ERROR [no-entry]');
+  }, 15_000);
+
+  it('supports --fork-level and --next on new and add-lan, including forward-reference warnings', () => {
+    const forwardFile = join(dir, 'forward-new.yaml');
+    const createdForward = runCli([
+      'new',
+      forwardFile,
+      '--theme',
+      'VT-100',
+      '--mines',
+      '1',
+      '--fork-level',
+      '3',
+      '--next',
+      'future-run',
+    ]);
+    expect(createdForward.status).toBe(0);
+    expect(createdForward.stderr).toContain('WARN: next Campaign "future-run"');
+
+    const valMissing = runCli(['validate', forwardFile]);
+    expect(valMissing.status).toBe(1);
+    expect(valMissing.stderr).toContain('ERROR [unknown-id]');
+
+    const sibling = join(dir, 'part2.yaml');
+    expect(runCli(['new', sibling, '--theme', 'CGA', '--mines', '1', '--next', 'sample']).status).toBe(0);
+
+    const file = join(dir, 'chained.yaml');
+    const created = runCli([
+      'new',
+      file,
+      '--theme',
+      'VT-100',
+      '--mines',
+      '1',
+      '--fork-level',
+      '3',
+      '--next',
+      'part2',
+    ]);
+    expect(created.status).toBe(0);
+    expect(created.stderr).toBe('');
+
+    const added = runCli([
+      'add-lan',
+      file,
+      '--theme',
+      'CGA',
+      '--mines',
+      '1',
+      '--fork-level',
+      '2',
+      '--next',
+      'future-lan-target',
+    ]);
+    expect(added.status).toBe(0);
+    expect(added.stderr).toContain('WARN: next Campaign "future-lan-target"');
+
+    const parsed = parseCampaign(file, parse(readFileSync(file, 'utf8')));
+    expect(parsed.lans[0]!.forkLevel).toBe(3);
+    expect(parsed.lans[0]!.next).toBe('part2');
+    expect(parsed.lans[1]!.forkLevel).toBe(2);
+    expect(parsed.lans[1]!.next).toBe('future-lan-target');
+
+    const valAddedMissing = runCli(['validate', file]);
+    expect(valAddedMissing.status).toBe(1);
+    expect(valAddedMissing.stderr).toContain('ERROR [unknown-id]');
+
+    // Remove forward reference on LAN 2 and verify validation passes with sibling part2
+    writeFileSync(file, readFileSync(file, 'utf8').replace('    next: future-lan-target\n', ''));
+    const valOk = runCli(['validate', file]);
+    expect(valOk.status).toBe(0);
+
+    for (const badFork of ['0', '-1', '1.5', 'abc', '']) {
+      expect(runCli(['new', join(dir, 'bad-fork.yaml'), '--theme', 'VT-100', '--mines', '1', '--fork-level', badFork]).status).toBe(1);
+      expect(runCli(['add-lan', file, '--theme', 'CGA', '--mines', '1', '--fork-level', badFork]).status).toBe(1);
+    }
+
+    for (const badNext of ['', '   ']) {
+      expect(runCli(['new', join(dir, 'bad-next.yaml'), '--theme', 'VT-100', '--mines', '1', '--next', badNext]).status).toBe(1);
+      expect(runCli(['add-lan', file, '--theme', 'CGA', '--mines', '1', '--next', badNext]).status).toBe(1);
+    }
+  }, 30_000);
 });
