@@ -5,7 +5,6 @@ import {
   dwarfPrice,
   getDeviceModel,
   type CommPortState,
-  type CommPortTech,
   type DeviceKind,
 } from '@dmd/shared';
 import { formatBytes } from './format.ts';
@@ -91,44 +90,36 @@ export function deviceLabels(model: string, cells: number, wallet: ForkWallet = 
   return padTo([first, ...rest.map((t) => deviceLabel(t))], cells, noDeviceLabel);
 }
 
-/**
- * A Comm Port Technology's short name for the port's label cell, one string per line: its ladder
- * file's `label` (the Ethernet and Token Ring ones have one), else `RS-232` over its bit rate (its
- * speed), as for a Serial technology.
- */
-function techShortName(tech: CommPortTech): string[] {
-  return tech.label === undefined ? ['RS-232', tech.speed] : [tech.label];
-}
-
-/**
- * One label cell of a dug-out port: its lines of text, top to bottom, and whether it's drawn big.
- * Comm port capacity and Bandwidth cells are big; the technology name and speed are not.
- */
+/** One label cell of a dug-out port: its lines of text, top to bottom. */
 export interface PortLabel {
   lines: string[];
-  big: boolean;
 }
 
-/** A port label cell drawn small: the technology name, speed or `USB`. */
-export const smallLabel = (...lines: string[]): PortLabel => ({ lines, big: false });
-/** A port label cell drawn big: Comm port capacity and Bandwidth. */
-export const bigLabel = (...lines: string[]): PortLabel => ({ lines, big: true });
+/** A dug-out port label cell with one or more stacked lines of text. */
+export const labelCell = (...lines: string[]): PortLabel => ({ lines });
 /** A port cell with no label text. */
-export const noLabel = (): PortLabel => smallLabel();
+export const noLabel = (): PortLabel => labelCell();
 
 /**
  * A dug-out Comm port's label cells, left to right, by port width:
- * 2 → [tech, "in use/capacity" over "≤L<Bandwidth>"]; 3 → [tech, "in use/capacity", "≤L<Bandwidth>"];
- * 4 → [tech, speed, "in use/capacity", "≤L<Bandwidth>"]. Capacity and Bandwidth are big.
+ * 2 → [tech, "in use/capacity" over "≤L<Bandwidth>"];
+ * 3 → [tech name, speed, "in use/capacity" over "≤L<Bandwidth>"];
+ * 4 → [tech name, speed, "in use/capacity", "≤L<Bandwidth>"].
+ * On 2-wide ports a Serial technology stacks "RS-232" over its speed in cell 1;
+ * on 3+ cells "RS-232" sits alone in cell 1 and the speed takes cell 2.
  */
 export function portLabels(port: CommPortState, cells: number): PortLabel[] {
   const tech = commPortTech(port.tech);
-  const name = smallLabel(...techShortName(tech));
   const use = `${port.passed}/${commPortCapacityOf(port)}`;
   const bandwidth = `≤L${commPortBandwidthOf(port)}`;
+  if (cells <= 2) {
+    const name = tech.label === undefined ? labelCell('RS-232', tech.speed) : labelCell(tech.label);
+    return padTo([name, labelCell(use, bandwidth)], cells, noLabel);
+  }
+  const name = labelCell(tech.label ?? 'RS-232');
+  const speed = labelCell(tech.speed);
   const out =
-    cells <= 2 ? [name, bigLabel(use, bandwidth)]
-    : cells === 3 ? [name, bigLabel(use), bigLabel(bandwidth)]
-    : [name, smallLabel(tech.speed), bigLabel(use), bigLabel(bandwidth)];
+    cells === 3 ? [name, speed, labelCell(use, bandwidth)]
+    : [name, speed, labelCell(use), labelCell(bandwidth)];
   return padTo(out, cells, noLabel);
 }

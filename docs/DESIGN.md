@@ -510,17 +510,19 @@ restart `npm run dev`. The numbers are `UPDATES` in [`FORMULAS.md` §10](FORMULA
   dwarves up into it work as before. By the port's width:
   - 2 cells: `[tech] [in use/capacity over ≤L<Bandwidth>]`: Comm port capacity and Bandwidth are
     stacked on two lines in the second cell, capacity on top.
-  - 3 cells: `[tech] [in use/capacity] [≤L<Bandwidth>]`
-  - 4 cells: `[tech] [speed] [in use/capacity] [≤L<Bandwidth>]`
+  - 3 cells: `[tech name] [speed] [in use/capacity over ≤L<Bandwidth>]`: Comm port capacity and
+    Bandwidth are stacked on two lines in the third cell, capacity on top.
+  - 4 cells: `[tech name] [speed] [in use/capacity] [≤L<Bandwidth>]`
 
-  The capacity and Bandwidth labels are drawn about 40% bigger than the technology name
-  and speed, shrinking only as far as they need to fit in their cell.
+  Every dug-out Comm port label cell uses the same base font size, shrinking only when a line is
+  too wide to fit in its cell.
 
   *In use* is the dwarves through the port now, *capacity* its Comm port capacity, *Bandwidth*
   the highest dwarf Level it passes, and *speed* its technology's speed (e.g. `1 Mbps`). The
-  technology is shown short. A Serial technology shows `RS-232` over its bit rate, two lines in one
-  cell (e.g. `RS-232` over `1200 bps`); the Ethernet and Token Ring technologies show `1Mb ETH`, `TOKEN`,
-  `10BASE-T`, `FAST ETH` and `GbE`. With duplex installed, a
+  technology is shown short. On a 2-cell port, a Serial technology shows `RS-232` over its bit
+  rate, two lines in one cell (e.g. `RS-232` over `1200 bps`); on a 3- or 4-cell port, `RS-232`
+  sits alone in the first cell and its bit rate takes the second cell. The Ethernet and Token Ring
+  technologies show `1Mb ETH`, `TOKEN`, `10BASE-T`, `FAST ETH` and `GbE`. With duplex installed, a
   small `⇅` sits in the top-right corner of the leftmost cell. A dug-out **USB port** just shows
   `USB` in its first cell, with no count, Level or duplex mark. The labels update as soon as
   anything they show changes.
