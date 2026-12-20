@@ -63,7 +63,7 @@ Runs `git config core.hooksPath .githooks || true` automatically on `npm install
 
 ### `formulas`
 
-Runs `tsx` on `scripts/formulas.ts` to rewrite marked computed tables and inline values in `docs/FORMULAS.md` in place using stock defaults (intentionally ignores `DMD_*` and `CONFIG_DIR`). Verified by `scripts/formulas.test.ts`.
+Runs `tsx` on `scripts/formulas.ts` to rewrite marked computed tables, inline values, and the Table of Contents in `docs/FORMULAS.md` in place using stock defaults (intentionally ignores `DMD_*` and `CONFIG_DIR`). Verified by `scripts/formulas.test.ts`.
 
 - **CLI flags:** `--stdout` (print Markdown to stdout without modifying `docs/FORMULAS.md`), `--doc <path>` (alternate target file).
 - **Side effects:** Updates `docs/FORMULAS.md` in place unless `--stdout` is passed.

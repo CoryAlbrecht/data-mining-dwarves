@@ -1,11 +1,11 @@
 /**
- * Builds every computed table in docs/FORMULAS.md from the real game code.
+ * Builds every computed table, inline value, and Table of Contents in docs/FORMULAS.md from the real game code.
  *
- *   npm run formulas              rewrite marked tables in docs/FORMULAS.md in place (stock defaults)
- *   npm run formulas -- --stdout  print all tables as Markdown to stdout without modifying the file
+ *   npm run formulas              rewrite marked tables, values, and TOC in docs/FORMULAS.md in place (stock defaults)
+ *   npm run formulas -- --stdout  print the TOC, all tables, and inline values as Markdown to stdout without modifying the file
  *
- * scripts/formulas.test.ts fails when a table here doesn't match docs/FORMULAS.md, so after
- * retuning, run `npm run formulas` to update the doc in place.
+ * scripts/formulas.test.ts fails when a table, value, or TOC here doesn't match docs/FORMULAS.md, so after
+ * retuning or editing headings, run `npm run formulas` to update the doc in place.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -519,11 +519,104 @@ export interface RewriteResult {
   doc: string;
   updated: string[];
   updatedValues: string[];
+  updatedToc: boolean;
 }
 
 const MARKER = /^<!-- ([\w-]+) -->$/;
 const VAL_OPEN = /<!-- val:([\w-]+) -->/g;
 const VAL_CLOSE = '<!-- /val -->';
+const TOC_OPEN = '<!-- toc -->';
+const TOC_CLOSE = '<!-- /toc -->';
+
+function slugifyHeading(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} -]/gu, '')
+    .replace(/ /g, '-');
+}
+
+/**
+ * Extracts `##` and `###` headings from `doc` (ignoring fenced code blocks and `## Contents`)
+ * and renders a nested Markdown Table of Contents with GitHub-compatible anchor slugs.
+ */
+export function buildToc(doc: string): string {
+  const entries: string[] = [];
+  const seenSlugs = new Set<string>();
+  let fence: { char: string; len: number } | null = null;
+
+  for (const rawLine of doc.split('\n')) {
+    const line = rawLine.replace(/\r$/, '');
+    if (fence === null) {
+      const m = line.match(/^ {0,3}(`{3,}|~{3,})/);
+      if (m) {
+        fence = { char: m[1]![0]!, len: m[1]!.length };
+        continue;
+      }
+    } else {
+      if (new RegExp(`^ {0,3}${fence.char}{${fence.len},}[ \\t]*$`).test(line)) {
+        fence = null;
+      }
+      continue;
+    }
+
+    const m = line.match(/^(#{2,3})[ \t]+(.+?)[ \t]*$/);
+    if (!m) continue;
+
+    const level = m[1]!.length;
+    const text = m[2]!.trim();
+    if (level === 2 && text === 'Contents') continue;
+
+    const base = slugifyHeading(text);
+    let slug = base;
+    let n = 1;
+    while (seenSlugs.has(slug)) {
+      slug = `${base}-${n}`;
+      n++;
+    }
+    seenSlugs.add(slug);
+
+    entries.push(level === 2 ? `- [${text}](#${slug})` : `  - [${text}](#${slug})`);
+  }
+
+  return entries.join('\n');
+}
+
+function rewriteToc(doc: string): { doc: string; updatedToc: boolean } {
+  const lines = doc.split('\n');
+  const openIndices: number[] = [];
+  const closeIndices: number[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] === TOC_OPEN) openIndices.push(i);
+    else if (lines[i] === TOC_CLOSE) closeIndices.push(i);
+  }
+
+  if (openIndices.length === 0 && closeIndices.length === 0) {
+    return { doc, updatedToc: false };
+  }
+  if (openIndices.length > 1) {
+    throw new Error(`Duplicate TOC marker: ${TOC_OPEN}`);
+  }
+  if (openIndices.length === 0 && closeIndices.length > 0) {
+    throw new Error(`Unmatched TOC closing marker: ${TOC_CLOSE}`);
+  }
+  if (closeIndices.length > 1) {
+    throw new Error(`Duplicate TOC closing marker: ${TOC_CLOSE}`);
+  }
+  if (closeIndices.length === 0 || closeIndices[0]! < openIndices[0]!) {
+    throw new Error(`Unclosed TOC marker: ${TOC_OPEN}`);
+  }
+
+  const openIdx = openIndices[0]!;
+  const closeIdx = closeIndices[0]!;
+  const toc = buildToc(doc);
+  const existing = lines.slice(openIdx + 1, closeIdx).join('\n');
+  const updatedToc = existing !== toc;
+  const middle = toc === '' ? [] : [toc];
+  const nextDoc = [...lines.slice(0, openIdx + 1), ...middle, ...lines.slice(closeIdx)].join('\n');
+  return { doc: nextDoc, updatedToc };
+}
 
 function rewriteInlineValues(doc: string, values: Value[]): { doc: string; updatedValues: string[] } {
   const byId = new Map(values.map((v) => [v.id, v.value]));
@@ -577,9 +670,11 @@ function rewriteInlineValues(doc: string, values: Value[]): { doc: string; updat
 }
 
 /**
- * Rewrites every `<!-- <id> -->` table and `<!-- val:<id> -->...<!-- /val -->` span in `doc`
- * with the matching entries from `generated` and `values`.
- * Throws if any table marker is duplicated/unknown/missing, or any value marker is unknown/unclosed/unused.
+ * Rewrites every `<!-- <id> -->` table, `<!-- val:<id> -->...<!-- /val -->` span, and
+ * optional `<!-- toc -->...<!-- /toc -->` block in `doc` with the matching entries from
+ * `generated`, `values`, and `buildToc(doc)`.
+ * Throws if any table marker is duplicated/unknown/missing, any value marker is
+ * unknown/unclosed/unused, or any TOC marker is unclosed/unmatched/duplicated.
  */
 export function rewriteFormulasDoc(
   doc: string,
@@ -596,7 +691,7 @@ export function rewriteFormulasDoc(
     const line = lines[i]!;
     out.push(line);
     const id = line.match(MARKER)?.[1];
-    if (!id) continue;
+    if (!id || id === 'toc') continue;
 
     if (seen.has(id)) throw new Error(`Duplicate table marker: <!-- ${id} -->`);
     seen.add(id);
@@ -616,7 +711,13 @@ export function rewriteFormulasDoc(
   if (missing.length > 0) throw new Error(`Missing table marker(s): ${missing.join(', ')}`);
 
   const withValues = rewriteInlineValues(out.join('\n'), values);
-  return { doc: withValues.doc, updated, updatedValues: withValues.updatedValues };
+  const withToc = rewriteToc(withValues.doc);
+  return {
+    doc: withToc.doc,
+    updated,
+    updatedValues: withValues.updatedValues,
+    updatedToc: withToc.updatedToc,
+  };
 }
 
 export function values(): Value[] {
@@ -656,16 +757,26 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   installConfig(loadConfig({}));
 
   if (stdout) {
-    for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
-    for (const { id, value } of values()) console.log(`<!-- val:${id} -->${value}<!-- /val -->`);
+    try {
+      const docText = readFileSync(docTarget, 'utf8');
+      console.log(`${TOC_OPEN}\n${buildToc(docText)}\n${TOC_CLOSE}\n`);
+      for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
+      for (const { id, value } of values()) console.log(`<!-- val:${id} -->${value}<!-- /val -->`);
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+    }
   } else {
     try {
       const before = readFileSync(docTarget, 'utf8');
-      const { doc: after, updated, updatedValues } = rewriteFormulasDoc(before, tables(), values());
-      if (updated.length === 0 && updatedValues.length === 0) {
-        console.log('docs/FORMULAS.md: all tables and values already up to date');
+      const { doc: after, updated, updatedValues, updatedToc } = rewriteFormulasDoc(before, tables(), values());
+      if (updated.length === 0 && updatedValues.length === 0 && !updatedToc) {
+        console.log('docs/FORMULAS.md: all tables, values, and TOC already up to date');
       } else {
         writeFileSync(docTarget, after);
+        if (updatedToc) {
+          console.log('docs/FORMULAS.md: updated Table of Contents');
+        }
         if (updated.length > 0) {
           console.log(`docs/FORMULAS.md: updated ${updated.length} table(s): ${updated.join(', ')}`);
         }
