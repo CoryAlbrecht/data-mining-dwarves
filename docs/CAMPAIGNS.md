@@ -21,7 +21,7 @@ Running `npm run campaign -- --help`, `npm run campaign -- -h`, or `npm run camp
 ### `new` — Create a Campaign
 
 ```sh
-npm run campaign -- new <file> --theme <theme> --mines <N> [--tunable K=V ...] [--tunables <file> ...] [--id <id>] [--title <title>] [--description <desc>] [--procedural]
+npm run campaign -- new <file> --theme <theme> --mines <N> [--procedural] [--fork-level <N>] [--next <id>] [--tunable K=V ...] [--tunables <file> ...] [--id <id>] [--title <title>] [--description <desc>]
 ```
 
 - **Required:**
@@ -33,10 +33,32 @@ npm run campaign -- new <file> --theme <theme> --mines <N> [--tunable K=V ...] [
   - `--title <title>`: display title (defaults to `id`).
   - `--description <desc>`: short description (defaults to `Campaign <id> (<theme>, <N> Mines)`).
   - `--procedural`: writes `mines: <N>` instead of generating explicit Authored Mines.
+  - `--fork-level <N>`: whole number `>= 1`; sets `forkLevel` on the created LAN.
+  - `--next <id>`: non-empty Campaign id; sets `next` on the created LAN. If `<id>` does not match an installed Campaign or sibling `.yaml` file in `<file>`'s directory, prints a warning to `stderr` and still writes `<file>` (`campaign validate` still reports `ERROR [unknown-id]` until the target exists).
   - `--tunable K=V` (repeatable): overrides a tunable while generating the initial Mines.
   - `--tunables <file>` (repeatable): loads `DMD_*` tunable overrides from a `.env` file (such as `config/dev.local.env` or `config/presets/*.env`).
 
 `new` sets `version: 1`, validates the Campaign before writing, and formats the YAML with literal `|` blocks for `grid` and compact flow objects for `cells`, `devices`, and `port`.
+
+### `add-lan` — Append a LAN to a Campaign
+
+```sh
+npm run campaign -- add-lan <file> --theme <theme> --mines <N> [--procedural] [--fork-level <N>] [--next <id>] [--tunable K=V ...] [--tunables <file> ...]
+```
+
+Loads and validates `<file>` first (exits `1` if `<file>` is missing, malformed, or already has structural errors), then appends one new LAN to the end of `lans`:
+
+- **Required:**
+  - `<file>`: existing Campaign YAML path.
+  - `--theme <theme>`: Theme id for the new LAN (may reuse a Theme already present in an earlier LAN).
+  - `--mines <N>`: whole number `>= 1` of Mines in the new LAN.
+- **Optional:**
+  - `--procedural`: appends `{ theme, mines: <N>, ... }` instead of generating Authored Mines.
+  - `--fork-level <N>`: whole number `>= 1`; sets `forkLevel` on the appended LAN.
+  - `--next <id>`: non-empty Campaign id; sets `next` on the appended LAN. Prints a warning to `stderr` if `<id>` is not yet in installed Campaigns or sibling `.yaml` files, while still writing `<file>`.
+  - `--tunable K=V` / `--tunables <file>`: overrides tunables while generating the new LAN's Mines.
+
+Campaign-header flags (`--id`, `--title`, `--description`) are rejected. When generating Authored Mines, `add-lan` generates `N` Mines at continuing Depths (`prevTotal + 1 .. prevTotal + N`) using the full updated LAN plan so Rock curves, Comm Port Technology, and the trailing USB port match the new LAN's position.
 
 ### `add-mine` — Append a Mine to the last LAN
 
@@ -209,16 +231,11 @@ npm run campaign -- validate config/campaigns/my-run.yaml
 
 ### 2. Build a multi-LAN or mixed Campaign
 
-Add more entries under `lans:` in the YAML—each LAN can use `mines: [...]` (authored) or `mines: N` (generated):
+Use `add-lan` to append additional authored or procedural LANs:
 
-```yaml
-lans:
-  - theme: VT-100
-    forkLevel: 2
-    mines:
-      - ...
-  - theme: CGA
-    mines: 8
+```sh
+npm run campaign -- new config/campaigns/my-run.yaml --theme VT-100 --mines 4 --fork-level 2
+npm run campaign -- add-lan config/campaigns/my-run.yaml --theme CGA --mines 8 --procedural
 ```
 
 ### 3. Extend the last LAN with `add-mine`
