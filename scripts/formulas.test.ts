@@ -176,13 +176,14 @@ describe('formulas CLI', () => {
     expect(readFileSync(file, 'utf8')).toBe(doc);
   });
 
-  it('prints all tables to stdout with --stdout without modifying the file', () => {
+  it('prints all tables and inline values to stdout with --stdout without modifying the file', () => {
     const stale = doc.replace('<!-- dig-curve -->', '<!-- dig-curve -->\n| stale |');
     const file = makeTempDoc(stale);
     const res = runCli(['--stdout', '--doc', file]);
     expect(res.status).toBe(0);
     expect(res.stdout).toContain('<!-- dig-curve -->');
     expect(res.stdout).toContain('<!-- combat-odds -->');
+    expect(res.stdout).toContain('<!-- val:generator-version -->');
     expect(readFileSync(file, 'utf8')).toBe(stale);
   });
 

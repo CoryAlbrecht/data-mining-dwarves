@@ -657,6 +657,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   if (stdout) {
     for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
+    for (const { id, value } of values()) console.log(`<!-- val:${id} -->${value}<!-- /val -->`);
   } else {
     try {
       const before = readFileSync(docTarget, 'utf8');
