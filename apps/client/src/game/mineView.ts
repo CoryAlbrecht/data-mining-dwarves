@@ -5,7 +5,7 @@ import {
   type Dwarf, type Floater, type FloaterCell, type LevelState,
 } from '../state/world.ts';
 import { formatBytes, formatDuration } from './format.ts';
-import { deviceLabels, noLabel, portLabels, smallLabel, type PortLabel } from './labels.ts';
+import { deviceLabels, labelCell, noLabel, portLabels, type PortLabel } from './labels.ts';
 
 /**
  * How one Mine is drawn, read straight from the game state: one view signal per Mine cell, port
@@ -306,7 +306,7 @@ function portLabel(lvl: LevelState, k: number, v: CellView): void {
   const port = lvl.port.value;
   v.glyph = '';
   if (exit.kind === 'usb') {
-    v.label = k === 0 ? smallLabel('USB') : noLabel();
+    v.label = k === 0 ? labelCell('USB') : noLabel();
     return;
   }
   v.label = portLabels(port, exit.width)[k] ?? noLabel();

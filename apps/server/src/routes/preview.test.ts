@@ -25,7 +25,7 @@ describe('preview route', () => {
     expect(html).toContain('wall-port');
     expect(html).toContain('wall-port-open');
     expect(html).toContain('port-label');
-    expect(html).toContain('port-label-big');
+    expect(html).not.toContain('port-label-big');
     expect(html).toContain('port-label-stack');
     expect(html).toContain('wall-entry');
     expect(html).toContain('cell-hardware');

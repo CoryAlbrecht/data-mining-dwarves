@@ -22,11 +22,11 @@ function Wall({ glyph, className = '', ...rest }: { glyph: GlyphDef } & HTMLAttr
 
 /**
  * A dug-out port cell's label: one line, or two stacked. --chars (the longest line) shrinks the
- * text to fit across the cell; big cells (Comm port capacity, Bandwidth) get a larger size.
+ * text to fit across the cell.
  */
-function PortLabelText({ label: { lines, big } }: { label: PortLabel }) {
-  const chars = Math.max(big ? 3 : 4, ...lines.map((l) => l.length));
-  const cls = ['glyph', 'port-label', big && 'port-label-big', lines.length > 1 && 'port-label-stack'].filter(Boolean).join(' ');
+function PortLabelText({ label: { lines } }: { label: PortLabel }) {
+  const chars = Math.max(4, ...lines.map((l) => l.length));
+  const cls = ['glyph', 'port-label', lines.length > 1 && 'port-label-stack'].filter(Boolean).join(' ');
   return (
     <span className={cls} style={{ '--chars': chars } as CSSProperties}>
       {lines.map((l, i) => <span key={i}>{l}</span>)}

@@ -186,18 +186,15 @@ body {
   white-space: nowrap;
   color: var(--ink);
 }
-.wall .glyph.port-label-stack, .wall .glyph.port-label-big {
+.wall .glyph.port-label-stack {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
 }
-.wall .glyph.port-label-big {
-  font-size: min(48cqh, calc(170cqw / var(--chars, 4)));
-}
-.chars-3 { --chars: 3; }
 .chars-4 { --chars: 4; }
 .chars-5 { --chars: 5; }
 .chars-6 { --chars: 6; }
+.chars-8 { --chars: 8; }
 .corner {
   position: absolute;
   top: 0;
@@ -424,12 +421,16 @@ function renderMineOne(theme: Theme): string {
     wallCell(renderGlyph(g.wall.h)),
     wallCell(renderGlyph(g.gapL)),
     wallCell(
-      '<span class="glyph port-label port-label-stack chars-6"><span>RS-232</span><span>9600</span></span><span class="corner">⇅</span>',
+      '<span class="glyph port-label chars-6">RS-232</span><span class="corner">⇅</span>',
       'wall-port wall-port-open',
-      'Comm port: RS-232 9600',
+      'Comm port: RS-232 9600 bps',
     ),
-    wallCell('<span class="glyph port-label port-label-big chars-3">1/3</span>', 'wall-port wall-port-open', 'Comm port capacity'),
-    wallCell('<span class="glyph port-label port-label-big chars-3">≤L3</span>', 'wall-port wall-port-open', 'Comm port bandwidth'),
+    wallCell('<span class="glyph port-label chars-8">9600 bps</span>', 'wall-port wall-port-open', 'Comm port speed'),
+    wallCell(
+      '<span class="glyph port-label port-label-stack chars-4"><span>1/3</span><span>≤L3</span></span>',
+      'wall-port wall-port-open',
+      'Comm port capacity and bandwidth',
+    ),
     wallCell(renderGlyph(g.gapR)),
     wallCell(renderGlyph(g.wall.h)),
     wallCell(renderGlyph(g.wall.h)),

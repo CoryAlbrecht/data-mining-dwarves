@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { commPortTechAt, type CommPortState } from '@dmd/shared';
-import { bigLabel, deviceLabels, portLabels, smallLabel } from './labels.ts';
+import { deviceLabels, labelCell, portLabels } from './labels.ts';
 
 const port = (p: Partial<CommPortState> = {}): CommPortState => ({ tech: commPortTechAt(0), level: 1, duplex: false, passed: 0, ...p });
 
@@ -64,32 +64,54 @@ describe('deviceLabels', () => {
 });
 
 describe('portLabels', () => {
-  const serial = smallLabel('RS-232', '300 bps');
-
-  it('stacks in use/Comm port capacity over Bandwidth in the second cell of a 2-wide port', () => {
-    expect(portLabels(port(), 2)).toEqual([serial, bigLabel('0/1', '≤L1')]);
+  it('stacks Serial speed in cell 1 and capacity over Bandwidth in cell 2 on a 2-wide port', () => {
+    expect(portLabels(port(), 2)).toEqual([labelCell('RS-232', '300 bps'), labelCell('0/1', '≤L1')]);
   });
 
-  it('gives Comm port capacity and Bandwidth a big cell each on a 3-wide port', () => {
-    expect(portLabels(port(), 3)).toEqual([serial, bigLabel('0/1'), bigLabel('≤L1')]);
+  it('shows labeled tech and stacked capacity over Bandwidth on a 2-wide port', () => {
+    expect(portLabels(port({ tech: 'comm:gigabit', level: 3, passed: 2 }), 2)).toEqual([
+      labelCell('GbE'),
+      labelCell('2/5', '≤L10'),
+    ]);
   });
 
-  it('shows a Serial technology as RS-232 over its bit rate in one cell', () => {
-    expect(portLabels(port({ tech: 'comm:serial-19200' }), 3)[0]).toEqual(smallLabel('RS-232', '19.2 kbps'));
+  it('lays out a 3-wide Serial port as RS-232, speed, and stacked capacity over Bandwidth', () => {
+    expect(portLabels(port(), 3)).toEqual([labelCell('RS-232'), labelCell('300 bps'), labelCell('0/1', '≤L1')]);
+    expect(portLabels(port({ tech: 'comm:serial-19200' }), 3).slice(0, 2)).toEqual([
+      labelCell('RS-232'),
+      labelCell('19.2 kbps'),
+    ]);
   });
 
-  it('adds the speed, drawn small, on a 4-wide port', () => {
+  it('lays out a 3-wide labeled port as tech, speed, and stacked capacity over Bandwidth', () => {
+    expect(portLabels(port({ tech: 'comm:gigabit', level: 3, passed: 2 }), 3)).toEqual([
+      labelCell('GbE'),
+      labelCell('1 Gbps'),
+      labelCell('2/5', '≤L10'),
+    ]);
+  });
+
+  it('lays out a 4-wide Serial port without duplicating speed in cell 1', () => {
+    expect(portLabels(port(), 4)).toEqual([
+      labelCell('RS-232'),
+      labelCell('300 bps'),
+      labelCell('0/1'),
+      labelCell('≤L1'),
+    ]);
+  });
+
+  it('lays out a 4-wide labeled port across all four cells', () => {
     // Gigabit is tier 6: at Level 3, capacity floor(11 / 2) = 5 and Bandwidth floor(7 · 1.25²) = 10.
     expect(portLabels(port({ tech: 'comm:gigabit', level: 3, passed: 2 }), 4)).toEqual([
-      smallLabel('GbE'),
-      smallLabel('1 Gbps'),
-      bigLabel('2/5'),
-      bigLabel('≤L10'),
+      labelCell('GbE'),
+      labelCell('1 Gbps'),
+      labelCell('2/5'),
+      labelCell('≤L10'),
     ]);
   });
 
   it('keeps Comm port capacity first on top when the count runs to two digits', () => {
     // Tier 0 at Level 18: capacity floor(20 / 2) = 10, Bandwidth floor(1.25^17) = 44.
-    expect(portLabels(port({ level: 18, passed: 10 }), 2)[1]).toEqual(bigLabel('10/10', '≤L44'));
+    expect(portLabels(port({ level: 18, passed: 10 }), 2)[1]).toEqual(labelCell('10/10', '≤L44'));
   });
 });

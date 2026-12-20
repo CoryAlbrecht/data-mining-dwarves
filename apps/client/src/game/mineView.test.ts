@@ -9,7 +9,7 @@ import {
   type Dwarf, type Floater, type LevelState,
 } from '../state/world.ts';
 import { mineView } from './mineView.ts';
-import { bigLabel, noLabel, smallLabel, type PortLabel } from './labels.ts';
+import { labelCell, noLabel, type PortLabel } from './labels.ts';
 
 /**
  * A tiny hand-built 4×3 Mine (row-major cell numbers), as in state/actions.test.ts:
@@ -417,7 +417,7 @@ describe('portView', () => {
     lvl.port.value = { ...lvl.port.value, tech: 'comm:serial-300' };
     lvl.exit.value = { buried: false, remaining: 0 };
     expect(portView(lvl, 2)).toEqual({
-      glyph: '', tiny: null, title: 'Comm port', classes: ['wall', 'wall-port', 'wall-port-open'], label: bigLabel('0/1', '≤L1'),
+      glyph: '', tiny: null, title: 'Comm port', classes: ['wall', 'wall-port', 'wall-port-open'], label: labelCell('0/1', '≤L1'),
     });
   });
 
@@ -425,7 +425,7 @@ describe('portView', () => {
     const lvl = makeLevelState(fixture());
     lvl.port.value = { ...lvl.port.value, tech: 'comm:serial-300' };
     lvl.exit.value = { buried: false, remaining: 0 };
-    expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([smallLabel('RS-232', '300 bps'), bigLabel('0/1', '≤L1')]);
+    expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([labelCell('RS-232', '300 bps'), labelCell('0/1', '≤L1')]);
     expect(portView(lvl, 1).glyph).toBe('');
   });
 
@@ -443,36 +443,46 @@ describe('portView', () => {
   const labels = (lvl: LevelState) => cellsOf(lvl).map((l: PortLabel) => l.lines.join(' '));
 
   it('spreads the labels over a 3-wide port', () => {
-    expect(cellsOf(openPort(3))).toEqual([smallLabel('RS-232', '300 bps'), bigLabel('0/1'), bigLabel('≤L1')]);
+    expect(cellsOf(openPort(3))).toEqual([labelCell('RS-232'), labelCell('300 bps'), labelCell('0/1', '≤L1')]);
+  });
+
+  it('spreads a labeled technology over 2-, 3-, and 4-wide ports', () => {
+    for (const width of [2, 3, 4] as const) {
+      const lvl = openPort(width);
+      lvl.port.value = { ...lvl.port.value, tech: 'comm:gigabit', level: 3, passed: 2 };
+      if (width === 2) expect(cellsOf(lvl)).toEqual([labelCell('GbE'), labelCell('2/5', '≤L10')]);
+      if (width === 3) expect(cellsOf(lvl)).toEqual([labelCell('GbE'), labelCell('1 Gbps'), labelCell('2/5', '≤L10')]);
+      if (width === 4) expect(cellsOf(lvl)).toEqual([labelCell('GbE'), labelCell('1 Gbps'), labelCell('2/5'), labelCell('≤L10')]);
+    }
   });
 
   it("adds the technology's speed on a 4-wide port, the same at every Level", () => {
     const lvl = openPort(4);
-    expect(cellsOf(lvl)).toEqual([smallLabel('RS-232', '300 bps'), smallLabel('300 bps'), bigLabel('0/1'), bigLabel('≤L1')]);
+    expect(cellsOf(lvl)).toEqual([labelCell('RS-232'), labelCell('300 bps'), labelCell('0/1'), labelCell('≤L1')]);
     lvl.port.value = { ...lvl.port.value, level: 5 };
-    expect(labels(lvl)).toEqual(['RS-232 300 bps', '300 bps', '0/3', '≤L2']);
+    expect(labels(lvl)).toEqual(['RS-232', '300 bps', '0/3', '≤L2']);
   });
 
   it('gives every Comm Port Technology its short name and, at Level 1, a Bandwidth of its tier + 1', () => {
-    const lvl = openPort(3);
+    const lvl = openPort(4);
     const seen = commPortTechs().map(({ id }) => {
       lvl.port.value = { ...lvl.port.value, tech: id };
-      const [name, , max] = labels(lvl);
-      return `${name} ${max}`;
+      const [name, speed, , max] = labels(lvl);
+      return `${name} ${speed} ${max}`;
     });
     expect(seen).toEqual([
       'RS-232 300 bps ≤L1',
       'RS-232 1200 bps ≤L2',
       'RS-232 2400 bps ≤L3',
-      '1Mb ETH ≤L3',
+      '1Mb ETH 1 Mbps ≤L3',
       'RS-232 9600 bps ≤L4',
-      'TOKEN ≤L4',
+      'TOKEN 2 Mbps ≤L4',
       'RS-232 19.2 kbps ≤L5',
-      '10BASE-T ≤L5',
+      '10BASE-T 10 Mbps ≤L5',
       'RS-232 38.4 kbps ≤L6',
-      'FAST ETH ≤L6',
+      'FAST ETH 100 Mbps ≤L6',
       'RS-232 57.6 kbps ≤L7',
-      'GbE ≤L7',
+      'GbE 1 Gbps ≤L7',
       'RS-232 115.2 kbps ≤L8',
     ]);
   });
@@ -480,11 +490,11 @@ describe('portView', () => {
   it('counts dwarves through against the Comm port capacity of the port Level and technology', () => {
     const lvl = openPort(3);
     lvl.port.value = { ...lvl.port.value, passed: 1 };
-    expect(labels(lvl)[1]).toBe('1/1');
+    expect(cellsOf(lvl)[2]!.lines[0]).toBe('1/1');
     lvl.port.value = { ...lvl.port.value, level: 3, passed: 2 };
-    expect(labels(lvl)[1]).toBe('2/2');
+    expect(cellsOf(lvl)[2]!.lines[0]).toBe('2/2');
     lvl.port.value = { ...lvl.port.value, passed: 0 };
-    expect(labels(lvl)[1]).toBe('0/2');
+    expect(cellsOf(lvl)[2]!.lines[0]).toBe('0/2');
   });
 
   it('marks duplex with ⇅ in the leftmost cell only', () => {
@@ -511,7 +521,7 @@ describe('portView', () => {
     expect([1, 2].map((x) => portView(lvl, x).label)).toEqual([undefined, undefined]);
     lvl.exit.value = { buried: false, remaining: 0 };
     const views = [1, 2].map((x) => portView(lvl, x));
-    expect(views.map((v) => v.label)).toEqual([smallLabel('USB'), noLabel()]);
+    expect(views.map((v) => v.label)).toEqual([labelCell('USB'), noLabel()]);
     expect(views.map((v) => v.corner)).toEqual([undefined, undefined]);
   });
 
