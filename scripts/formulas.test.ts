@@ -1,6 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { tables } from './formulas.ts';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { rewriteFormulasDoc, tables } from './formulas.ts';
 
 const doc = readFileSync(new URL('../docs/FORMULAS.md', import.meta.url), 'utf8');
 const lines = doc.split('\n');
@@ -24,7 +28,7 @@ function docTables(): { above: string; first: string }[] {
 }
 
 describe('docs/FORMULAS.md', () => {
-  // Fails after a retune: run `npm run formulas` and paste the changed table under its marker.
+  // Fails after a retune: run `npm run formulas` to update docs/FORMULAS.md in place.
   it.each(generated.map((t) => [t.id, t.markdown]))('has the current %s table', (id, markdown) => {
     expect(markedTable(id), `table "${id}" is stale or missing in docs/FORMULAS.md`).toBe(markdown);
   });
@@ -40,5 +44,121 @@ describe('docs/FORMULAS.md', () => {
       unmarked.map((t) => t.first),
       'every table in FORMULAS.md must come from scripts/formulas.ts; put hand-written ones in prose, or delete an old copy',
     ).toEqual([]);
+  });
+});
+
+describe('rewriteFormulasDoc', () => {
+  it('rewrites a stale marked table and reports its id', () => {
+    const doc = [
+      '# Title',
+      '',
+      '<!-- alpha -->',
+      '| A |',
+      '| --- |',
+      '| old |',
+      '',
+      'Footer',
+    ].join('\n');
+    const newTable = ['| A |', '| --- |', '| new |'].join('\n');
+    const result = rewriteFormulasDoc(doc, [{ id: 'alpha', markdown: newTable }]);
+    expect(result.updated).toEqual(['alpha']);
+    expect(result.doc).toBe(['# Title', '', '<!-- alpha -->', newTable, '', 'Footer'].join('\n'));
+  });
+
+  it('returns empty updated list and identical doc when all tables are current', () => {
+    const table = ['| A |', '| --- |', '| cur |'].join('\n');
+    const doc = ['# Title', '', '<!-- alpha -->', table, ''].join('\n');
+    const result = rewriteFormulasDoc(doc, [{ id: 'alpha', markdown: table }]);
+    expect(result.updated).toEqual([]);
+    expect(result.doc).toBe(doc);
+  });
+
+  it('throws on missing marker', () => {
+    expect(() => rewriteFormulasDoc('# Empty\n', [{ id: 'alpha', markdown: '| A |' }])).toThrow(
+      /Missing table marker.*alpha/,
+    );
+  });
+
+  it('throws on unknown marker', () => {
+    const doc = '<!-- bogus -->\n| A |\n';
+    expect(() => rewriteFormulasDoc(doc, [])).toThrow(/Unknown table marker.*bogus/);
+  });
+
+  it('throws on duplicate marker', () => {
+    const table = '| A |';
+    const doc = ['<!-- alpha -->', table, '', '<!-- alpha -->', table].join('\n');
+    expect(() => rewriteFormulasDoc(doc, [{ id: 'alpha', markdown: table }])).toThrow(
+      /Duplicate table marker.*alpha/,
+    );
+  });
+});
+
+describe('formulas CLI', () => {
+  const scriptPath = fileURLToPath(new URL('./formulas.ts', import.meta.url));
+  const tempDirs: string[] = [];
+
+  afterEach(() => {
+    for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  function makeTempDoc(content: string): string {
+    const dir = mkdtempSync(join(tmpdir(), 'formulas-cli-'));
+    tempDirs.push(dir);
+    const file = join(dir, 'FORMULAS.md');
+    writeFileSync(file, content);
+    return file;
+  }
+
+  function runCli(args: string[], envOverrides: Record<string, string> = {}) {
+    return spawnSync(process.execPath, [scriptPath, ...args], {
+      encoding: 'utf8',
+      env: { ...process.env, ...envOverrides },
+    });
+  }
+
+  it('rewrites stale tables in place, prints count and IDs, and ignores DMD_*/CONFIG_DIR', () => {
+    const stale = doc.replace(
+      /<!-- dig-curve -->\n(?:\|.*\n)+/,
+      '<!-- dig-curve -->\n| Constant | Value | Meaning |\n| --- | --- | --- |\n| stale | 0 | stale |\n',
+    );
+    const file = makeTempDoc(stale);
+    const res = runCli(['--doc', file], {
+      DMD_DIG_CURVE__baseRockSize: '999999',
+      CONFIG_DIR: '/nonexistent-config-dir',
+    });
+    expect(res.status).toBe(0);
+    expect(res.stdout).toMatch(/1 table/);
+    expect(res.stdout).toContain('dig-curve');
+    expect(readFileSync(file, 'utf8')).toBe(doc);
+  });
+
+  it('skips writing and prints up-to-date message when all tables are current', () => {
+    const file = makeTempDoc(doc);
+    const res = runCli(['--doc', file]);
+    expect(res.status).toBe(0);
+    expect(res.stdout).toMatch(/up to date/i);
+    expect(readFileSync(file, 'utf8')).toBe(doc);
+  });
+
+  it('prints all tables to stdout with --stdout without modifying the file', () => {
+    const stale = doc.replace('<!-- dig-curve -->', '<!-- dig-curve -->\n| stale |');
+    const file = makeTempDoc(stale);
+    const res = runCli(['--stdout', '--doc', file]);
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain('<!-- dig-curve -->');
+    expect(res.stdout).toContain('<!-- combat-odds -->');
+    expect(readFileSync(file, 'utf8')).toBe(stale);
+  });
+
+  it.each([
+    ['missing marker', doc.replace('<!-- dig-curve -->\n', ''), /Missing table marker/],
+    ['unknown marker', `${doc}\n<!-- unknown-table -->\n| A |\n`, /Unknown table marker/],
+    ['duplicate marker', `${doc}\n<!-- dig-curve -->\n| A |\n`, /Duplicate table marker/],
+  ])('exits non-zero on %s and leaves file untouched', (_label, badDoc, errPattern) => {
+    const file = makeTempDoc(badDoc);
+    const res = runCli(['--doc', file]);
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toMatch(errPattern);
+    expect(readFileSync(file, 'utf8')).toBe(badDoc);
   });
 });

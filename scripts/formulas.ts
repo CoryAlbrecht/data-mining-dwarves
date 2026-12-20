@@ -1,11 +1,13 @@
 /**
  * Builds every computed table in docs/FORMULAS.md from the real game code.
  *
- *   npm run formulas          print all tables as Markdown, each under its id
+ *   npm run formulas              rewrite marked tables in docs/FORMULAS.md in place (stock defaults)
+ *   npm run formulas -- --stdout  print all tables as Markdown to stdout without modifying the file
  *
- * scripts/formulas.test.ts fails when a table here doesn't appear verbatim in FORMULAS.md, so after
- * retuning, run this and paste the changed tables into the doc.
+ * scripts/formulas.test.ts fails when a table here doesn't match docs/FORMULAS.md, so after
+ * retuning, run `npm run formulas` to update the doc in place.
  */
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from '@dmd/shared/node';
 import {
@@ -477,7 +479,75 @@ export function tables(): Table[] {
   return t;
 }
 
+export interface RewriteResult {
+  doc: string;
+  updated: string[];
+}
+
+const MARKER = /^<!-- ([\w-]+) -->$/;
+
+/**
+ * Rewrites every `<!-- <id> -->` table in `doc` with the matching entry from `generated`.
+ * Throws if any marker is duplicated, unknown, or missing.
+ */
+export function rewriteFormulasDoc(doc: string, generated: Table[]): RewriteResult {
+  const byId = new Map(generated.map((t) => [t.id, t.markdown]));
+  const lines = doc.split('\n');
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const updated: string[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    out.push(line);
+    const id = line.match(MARKER)?.[1];
+    if (!id) continue;
+
+    if (seen.has(id)) throw new Error(`Duplicate table marker: <!-- ${id} -->`);
+    seen.add(id);
+
+    const markdown = byId.get(id);
+    if (markdown === undefined) throw new Error(`Unknown table marker: <!-- ${id} -->`);
+
+    let end = i + 1;
+    while (end < lines.length && lines[end]!.startsWith('|')) end++;
+    const existing = lines.slice(i + 1, end).join('\n');
+    if (existing !== markdown) updated.push(id);
+    out.push(markdown);
+    i = end - 1;
+  }
+
+  const missing = generated.filter((t) => !seen.has(t.id)).map((t) => t.id);
+  if (missing.length > 0) throw new Error(`Missing table marker(s): ${missing.join(', ')}`);
+
+  return { doc: out.join('\n'), updated };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  installConfig(loadConfig(process.env));
-  for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
+  const args = process.argv.slice(2);
+  const stdout = args.includes('--stdout');
+  const docIndex = args.indexOf('--doc');
+  const docTarget: string | URL =
+    docIndex >= 0 && args[docIndex + 1] ? args[docIndex + 1]! : new URL('../docs/FORMULAS.md', import.meta.url);
+
+  // Ignore local DMD_* and CONFIG_DIR overrides so stock defaults are always written.
+  installConfig(loadConfig({}));
+
+  if (stdout) {
+    for (const { id, markdown } of tables()) console.log(`<!-- ${id} -->\n${markdown}\n`);
+  } else {
+    try {
+      const before = readFileSync(docTarget, 'utf8');
+      const { doc: after, updated } = rewriteFormulasDoc(before, tables());
+      if (updated.length === 0) {
+        console.log('docs/FORMULAS.md: all tables already up to date');
+      } else {
+        writeFileSync(docTarget, after);
+        console.log(`docs/FORMULAS.md: updated ${updated.length} table(s): ${updated.join(', ')}`);
+      }
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+    }
+  }
 }
