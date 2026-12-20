@@ -291,10 +291,15 @@ Source: [`layout.ts`](../packages/shared/src/layout.ts).
 ```
 portWidth(c)       = min(4, 2 + c) cells
 startTech(c)       = the Comm Port Technology on tier c, clamped to the Comm ladder (§8)
-DEVICE_FOOTPRINT   = 2×2 always                                   w × h
-fork() footprint   = 2×2 always
-Mine size          = 8 wide × 12 tall
 ```
+
+<!-- mine-dimensions -->
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `MINE_WIDTH` | 8 | Mine grid width in cells |
+| `MINE_HEIGHT` | 12 | Mine grid height in cells |
+| `DEVICE_FOOTPRINT` | 2×2 | Producing Device footprint (`w × h`) |
+| `FORK_FOOTPRINT` | 2×2 | `fork()` footprint (`w × h`) |
 
 ---
 
@@ -1157,9 +1162,15 @@ decisions. Change the tuning in `packages/shared`, then update this page.
 Source: `COMBAT`, `combat` and `combatOdds` in [`combat.ts`](../packages/shared/src/combat.ts); the
 client resolves attacks in [`actions.ts`](../apps/client/src/state/actions.ts) (`fight`).
 
-```
-dieSides = 20     levelWeight = 2     fumbleMargin = 10     advantage = 1 (on)
+<!-- combat-params -->
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `dieSides` | 20 | Die sides (`dN`) |
+| `levelWeight` | 2 | Attacker bonus per Level over defender |
+| `fumbleMargin` | 10 | Fumble if total ≤ defender roll − `fumbleMargin` |
+| `advantage` | 1 (on) | Roll twice and keep higher when `1` |
 
+```
 attacker total = max(dN, dN) + levelWeight · (attacker Level − defender Level)
                  (one dN when advantage = 0)
 defender roll  = dN

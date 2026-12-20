@@ -14,6 +14,7 @@ import {
   bufferCap,
   chipCount,
   chipsToUpgrade,
+  COMBAT,
   combatOdds,
   CLOCK,
   lanLength,
@@ -38,11 +39,13 @@ import {
   buriedDeviceSize,
   multiRockReward,
   DEVICE_FOOTPRINT,
+  FORK_FOOTPRINT,
   portSize,
   portWidth,
   ladder,
   LOOT,
   MINE_HEIGHT,
+  MINE_WIDTH,
   PACE_SIM,
   UPDATES,
   commPortTechs,
@@ -161,6 +164,18 @@ export function tables(): Table[] {
       ['Mines', (c) => lanLength(c)],
       ['Depths', (c) => `${firstDepthOfLan(c)}–${firstDepthOfLan(c) + lanLength(c) - 1}`],
     ]),
+  );
+  add(
+    'mine-dimensions',
+    table(
+      ['Constant', 'Value', 'Meaning'],
+      [
+        ['`MINE_WIDTH`', MINE_WIDTH, 'Mine grid width in cells'],
+        ['`MINE_HEIGHT`', MINE_HEIGHT, 'Mine grid height in cells'],
+        ['`DEVICE_FOOTPRINT`', `${DEVICE_FOOTPRINT.w}×${DEVICE_FOOTPRINT.h}`, 'Producing Device footprint (`w × h`)'],
+        ['`FORK_FOOTPRINT`', `${FORK_FOOTPRINT.w}×${FORK_FOOTPRINT.h}`, '`fork()` footprint (`w × h`)'],
+      ],
+    ),
   );
 
   // ── 4. Rock curve ──
@@ -468,6 +483,18 @@ export function tables(): Table[] {
   );
 
   // ── 12. Combat ──
+  add(
+    'combat-params',
+    table(
+      ['Constant', 'Value', 'Meaning'],
+      [
+        ['`dieSides`', COMBAT.dieSides, 'Die sides (`dN`)'],
+        ['`levelWeight`', COMBAT.levelWeight, 'Attacker bonus per Level over defender'],
+        ['`fumbleMargin`', COMBAT.fumbleMargin, 'Fumble if total ≤ defender roll − `fumbleMargin`'],
+        ['`advantage`', `${COMBAT.advantage} (${COMBAT.advantage ? 'on' : 'off'})`, 'Roll twice and keep higher when `1`'],
+      ],
+    ),
+  );
   // Exact odds of each result by how many Levels the attacker has over the defender.
   add(
     'combat-odds',
