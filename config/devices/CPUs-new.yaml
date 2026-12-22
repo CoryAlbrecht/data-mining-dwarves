@@ -1,0 +1,2615 @@
+# CPU ladder from the All CPUs v3 dataset (435 CPUs, tiers 1-55). What each field means: docs/FORMULAS.md §7.
+type: cpu
+baseFillRate: 1 # B/s at tier 0, Level 1
+baseBuffer: 300 # B at tier 0, Level 1: 300 s of output
+devices:
+  - id: cpu:8008-cpu
+    name: "8008 CPU"
+    pun: "Twice the bits, twice the 0s."
+    tier: 1
+    fillRate: 1
+    buffer: 274
+  - id: cpu:8008-1-cpu
+    name: "8008-1 CPU"
+    pun: "Still 8 bits, now with 4x the clock."
+    tier: 2
+    fillRate: 1.05
+    buffer: 404
+  - id: cpu:8080-cpu
+    name: "8080 CPU"
+    pun: "Runs CP/M and errands."
+    tier: 3
+    fillRate: 1.55
+    buffer: 522
+  - id: cpu:6502-cpu
+    name: "6502 CPU"
+    pun: "Cheap, cheerful, and in every basement."
+    tier: 4
+    fillRate: 1.71
+    buffer: 430
+  - id: cpu:8080a-cpu
+    name: "8080A CPU"
+    pun: "Same 8080, fewer voltage tantrums."
+    tier: 4
+    fillRate: 1.55
+    buffer: 522
+  - id: cpu:8085-cpu
+    name: "8085 CPU"
+    pun: "Single 5V rail, zero drama."
+    tier: 5
+    fillRate: 1.65
+    buffer: 585
+  - id: cpu:z80-cpu
+    name: "Z80 CPU"
+    pun: "Zilog, not Zzz-log."
+    tier: 5
+    fillRate: 1.64
+    buffer: 556
+  - id: cpu:6507-cpu
+    name: "6507 CPU"
+    pun: "28 pins of Atari 2600 magic."
+    tier: 6
+    fillRate: 1.78
+    buffer: 451
+  - id: cpu:vax-11-780-cpu
+    name: "VAX 11/780 CPU"
+    pun: "A whole cabinet just to say 1 MIPS."
+    tier: 6
+    fillRate: 2.11
+    buffer: 675
+  - id: cpu:z80a-cpu
+    name: "Z80A CPU"
+    pun: "4 MHz of pure Zilog hustle."
+    tier: 6
+    fillRate: 1.85
+    buffer: 634
+  - id: cpu:6504-cpu
+    name: "6504 CPU"
+    pun: "6502 on a strict pin diet."
+    tier: 7
+    fillRate: 1.71
+    buffer: 430
+  - id: cpu:6507-1mhz-cpu
+    name: "6507 CPU"
+    pun: "1 MHz, still chasing sprites."
+    tier: 7
+    fillRate: 1.71
+    buffer: 430
+  - id: cpu:8086-cpu
+    name: "8086 CPU"
+    pun: "Segmentation fault? Segmentation feature."
+    tier: 7
+    fillRate: 1.6
+    buffer: 675
+  - id: cpu:6502a-cpu
+    name: "6502A CPU"
+    pun: "A-grade 6502, zero curves."
+    tier: 7
+    fillRate: 1.71
+    buffer: 430
+  - id: cpu:8085a-cpu
+    name: "8085A CPU"
+    pun: "HMOS polish on a classic 8-bitter."
+    tier: 7
+    fillRate: 1.65
+    buffer: 585
+  - id: cpu:8088-cpu
+    name: "8088 CPU"
+    pun: "8 bits, pretends to be 16 bits"
+    tier: 8
+    fillRate: 1.6
+    buffer: 666
+  - id: cpu:68000-cpu
+    name: "68000 CPU"
+    pun: "16-bit outside, 32-bit dreams inside."
+    tier: 8
+    fillRate: 1.78
+    buffer: 634
+  - id: cpu:6502b-cpu
+    name: "6502B CPU"
+    pun: "Atari 800's favorite overachiever."
+    tier: 8
+    fillRate: 1.97
+    buffer: 506
+  - id: cpu:8086-fast-cpu
+    name: "8086-fast CPU"
+    pun: "Same 8086, just caffeinated."
+    tier: 8
+    fillRate: 1.6
+    buffer: 675
+  - id: cpu:mk3880-4-cpu
+    name: "MK3880-4 CPU"
+    pun: "Mostek's Z80 twin in a trench coat."
+    tier: 8
+    fillRate: 1.85
+    buffer: 634
+  - id: cpu:6502b-2mhz-cpu
+    name: "6502B CPU"
+    pun: "Doubled to 2 MHz, twice the bleeps."
+    tier: 9
+    fillRate: 2.03
+    buffer: 522
+  - id: cpu:8085a-2-cpu
+    name: "8085A-2 CPU"
+    pun: "5 MHz of single-supply serenity."
+    tier: 9
+    fillRate: 1.88
+    buffer: 675
+  - id: cpu:vax-11-750-cpu
+    name: "VAX-11/750 CPU"
+    pun: "Shrunk a VAX into gate arrays."
+    tier: 9
+    fillRate: 1.86
+    buffer: 592
+  - id: cpu:z80b-cpu
+    name: "Z80B CPU"
+    pun: "6 MHz: Zilog shifts into second gear."
+    tier: 9
+    fillRate: 2.04
+    buffer: 710
+  - id: cpu:8086-8mhz-cpu
+    name: "8086 CPU"
+    pun: "8 MHz of segmented fury."
+    tier: 10
+    fillRate: 1.86
+    buffer: 770
+  - id: cpu:w65c02s-cpu
+    name: "W65C02S CPU"
+    pun: "CMOS 6502 that sips power."
+    tier: 10
+    fillRate: 2.06
+    buffer: 522
+  - id: cpu:z80h-cpu
+    name: "Z80H CPU"
+    pun: "8 MHz Z80: H stands for hurry."
+    tier: 10
+    fillRate: 2.19
+    buffer: 770
+  - id: cpu:6540-cpu
+    name: "6540 CPU"
+    pun: "Commodore 64's secret sauce."
+    tier: 11
+    fillRate: 1.71
+    buffer: 428
+  - id: cpu:68008-cpu
+    name: "68008 CPU"
+    pun: "68000 squeezed through an 8-bit straw."
+    tier: 11
+    fillRate: 1.78
+    buffer: 770
+  - id: cpu:68010-cpu
+    name: "68010 CPU"
+    pun: "Virtual memory, real 68k muscle."
+    tier: 11
+    fillRate: 2
+    buffer: 770
+  - id: cpu:80186-cpu
+    name: "80186 CPU"
+    pun: "Embedded x86 before it was cool."
+    tier: 11
+    fillRate: 1.86
+    buffer: 710
+  - id: cpu:80188-cpu
+    name: "80188 CPU"
+    pun: "80186 with an 8-bit bus diet."
+    tier: 11
+    fillRate: 1.73
+    buffer: 710
+  - id: cpu:80286-cpu
+    name: "80286 CPU"
+    pun: "Protected mode, unprotected puns."
+    tier: 11
+    fillRate: 2.06
+    buffer: 710
+  - id: cpu:8085ah-cpu
+    name: "8085AH CPU"
+    pun: "HMOS-II 8085, cool under pressure."
+    tier: 11
+    fillRate: 1.85
+    buffer: 634
+  - id: cpu:vax-11-782-cpu
+    name: "VAX_11/782 CPU"
+    pun: "Two VAX-11s in a trench coat."
+    tier: 11
+    fillRate: 2.45
+    buffer: 819
+  - id: cpu:w65c02s-4mhz-cpu
+    name: "W65C02S CPU"
+    pun: "4 MHz CMOS: still sipping, twice as fast."
+    tier: 11
+    fillRate: 2.45
+    buffer: 634
+  - id: cpu:z8a-cpu
+    name: "Z8A CPU"
+    pun: "Z80A by another name, still snappy."
+    tier: 11
+    fillRate: 1.85
+    buffer: 634
+  - id: cpu:80286-8mhz-cpu
+    name: "80286 CPU"
+    pun: "8 MHz of protected-mode poise."
+    tier: 12
+    fillRate: 2.21
+    buffer: 770
+  - id: cpu:2a03-cpu
+    name: "2A03 CPU"
+    pun: "Powers NES cartridges and chiptunes."
+    tier: 12
+    fillRate: 1.97
+    buffer: 506
+  - id: cpu:68000-12-cpu
+    name: "68000-12 CPU"
+    pun: "12.5 MHz of 68k smoothness."
+    tier: 12
+    fillRate: 2.17
+    buffer: 872
+  - id: cpu:microvax-cpu
+    name: "MicroVAX CPU"
+    pun: "VAX shrunk down to desk height."
+    tier: 12
+    fillRate: 1.63
+    buffer: 634
+  - id: cpu:v20-cpu
+    name: "V20 CPU"
+    pun: "NEC's 8088 that also speaks 8080."
+    tier: 12
+    fillRate: 1.63
+    buffer: 666
+  - id: cpu:wc5c816s-cpu
+    name: "WC5C816S CPU"
+    pun: "16-bit 6502 with 24-bit ambitions."
+    tier: 12
+    fillRate: 2.11
+    buffer: 574
+  - id: cpu:pd780c-cpu
+    name: "μPD780C CPU"
+    pun: "NEC's Z80 clone, zero royalties."
+    tier: 12
+    fillRate: 1.78
+    buffer: 611
+  - id: cpu:6510-cpu
+    name: "6510 CPU"
+    pun: "6502 with built-in I/O ports."
+    tier: 13
+    fillRate: 1.71
+    buffer: 430
+  - id: cpu:68020-cpu
+    name: "68020 CPU"
+    pun: "First true 32-bit 68k, cache included."
+    tier: 13
+    fillRate: 2.66
+    buffer: 872
+  - id: cpu:80286-10mhz-cpu
+    name: "80286 CPU"
+    pun: "10 MHz: 286 hits double digits."
+    tier: 13
+    fillRate: 2.34
+    buffer: 819
+  - id: cpu:2a03-1mhz-cpu
+    name: "2A03 CPU"
+    pun: "1 MHz of pure 8-bit nostalgia."
+    tier: 13
+    fillRate: 1.71
+    buffer: 430
+  - id: cpu:n80188-cpu
+    name: "N80188 CPU"
+    pun: "Square PLCC package, still 80188."
+    tier: 13
+    fillRate: 1.73
+    buffer: 710
+  - id: cpu:vax-11-725-cpu
+    name: "VAX-11/725 CPU"
+    pun: "Compact VAX for tight server closets."
+    tier: 13
+    fillRate: 1.57
+    buffer: 620
+  - id: cpu:vax-11-785-cpu
+    name: "VAX-11/785 CPU"
+    pun: "ECL VAX-11 turned up to 11."
+    tier: 13
+    fillRate: 2.34
+    buffer: 756
+  - id: cpu:w65c816s-cpu
+    name: "W65C816S CPU"
+    pun: "4 MHz of 16-bit 6502 bliss."
+    tier: 13
+    fillRate: 2.45
+    buffer: 634
+  - id: cpu:z80a-3-5mhz-cpu
+    name: "Z80A CPU"
+    pun: "3.5 MHz: classic home-micro sweet spot."
+    tier: 13
+    fillRate: 1.78
+    buffer: 611
+  - id: cpu:8502-cpu
+    name: "8502 CPU"
+    pun: "C128's dual-personality 6502."
+    tier: 14
+    fillRate: 1.71
+    buffer: 430
+  - id: cpu:68020-16-67mhz-cpu
+    name: "68020 CPU"
+    pun: "16.67 MHz of 32-bit workstation grace."
+    tier: 14
+    fillRate: 2.89
+    buffer: 945
+  - id: cpu:80386dx-cpu
+    name: "80386DX CPU"
+    pun: "32-bit IA-32: flat address space at last."
+    tier: 14
+    fillRate: 3.16
+    buffer: 935
+  - id: cpu:arm1-cpu
+    name: "ARM1 CPU"
+    pun: "Acorn's first RISC, 25,000 transistors."
+    tier: 14
+    fillRate: 2.78
+    buffer: 710
+  - id: cpu:microvax-ii-cpu
+    name: "MicroVAX II CPU"
+    pun: "A whole VAX-11/780 on one chip."
+    tier: 14
+    fillRate: 2.06
+    buffer: 675
+  - id: cpu:r2000-cpu
+    name: "R2000 CPU"
+    pun: "MIPS I: reduced instructions, maximum speed."
+    tier: 14
+    fillRate: 3.16
+    buffer: 770
+  - id: cpu:vax-8650-cpu
+    name: "VAX-8650 CPU"
+    pun: "18 MHz ECL: heats the room too."
+    tier: 14
+    fillRate: 3.31
+    buffer: 966
+  - id: cpu:w65c816s-6mhz-cpu
+    name: "W65C816S CPU"
+    pun: "6 MHz of 16-bit 65xx zip."
+    tier: 14
+    fillRate: 2.66
+    buffer: 710
+  - id: cpu:z180-cpu
+    name: "Z180 CPU"
+    pun: "Hitachi's Z80 with an MMU."
+    tier: 14
+    fillRate: 2.11
+    buffer: 710
+  - id: cpu:68020-20mhz-cpu
+    name: "68020 CPU"
+    pun: "20 MHz 68020, still no FPU inside."
+    tier: 15
+    fillRate: 3.03
+    buffer: 995
+  - id: cpu:68hc000-cpu
+    name: "68HC000 CPU"
+    pun: "68000 in CMOS: cooler, quieter, 8 MHz."
+    tier: 15
+    fillRate: 1.93
+    buffer: 770
+  - id: cpu:arm2-cpu
+    name: "ARM2 CPU"
+    pun: "30,000 transistors, powers the Archimedes."
+    tier: 15
+    fillRate: 2.99
+    buffer: 770
+  - id: cpu:mb86900-cpu
+    name: "MB86900 CPU"
+    pun: "First SPARC V7: Sun's RISC sunrise."
+    tier: 15
+    fillRate: 3.76
+    buffer: 906
+  - id: cpu:r2000-12-5mhz-cpu
+    name: "R2000 CPU"
+    pun: "12.5 MHz MIPS, 8 MIPS of pure RISC."
+    tier: 15
+    fillRate: 3.56
+    buffer: 872
+  - id: cpu:vax-8800-cpu
+    name: "VAX 8800 CPU"
+    pun: "Dual-CPU Nautilus: twice the VAX."
+    tier: 15
+    fillRate: 3.94
+    buffer: 1244
+  - id: cpu:w65c816s-8mhz-cpu
+    name: "W65C816S CPU"
+    pun: "8 MHz 65C816, SNES wishes it had this."
+    tier: 15
+    fillRate: 2.89
+    buffer: 770
+  - id: cpu:z80-4mhz-cpu
+    name: "Z80 CPU"
+    pun: "CMOS Z80 at 4 MHz, barely sips amps."
+    tier: 15
+    fillRate: 1.85
+    buffer: 634
+  - id: cpu:68030-cpu
+    name: "68030 CPU"
+    pun: "On-chip MMU and data cache, 16 MHz."
+    tier: 16
+    fillRate: 2.99
+    buffer: 935
+  - id: cpu:80386dx-20mhz-cpu
+    name: "80386DX CPU"
+    pun: "20 MHz 386DX: multitasking without tears."
+    tier: 16
+    fillRate: 3.31
+    buffer: 995
+  - id: cpu:80c186-cpu
+    name: "80C186 CPU"
+    pun: "CHMOS 80186: cool and embedded."
+    tier: 16
+    fillRate: 2.11
+    buffer: 819
+  - id: cpu:80c188-cpu
+    name: "80C188 CPU"
+    pun: "CHMOS 80188: 8-bit bus, low power."
+    tier: 16
+    fillRate: 2
+    buffer: 819
+  - id: cpu:huc6280-cpu
+    name: "HuC6280 CPU"
+    pun: "PC Engine's turbo-charged 6502."
+    tier: 16
+    fillRate: 2.78
+    buffer: 746
+  - id: cpu:microvax-3500-cpu
+    name: "MicroVAX 3500 CPU"
+    pun: "CVAX 78034: 2.7 MIPS in a box."
+    tier: 16
+    fillRate: 2.71
+    buffer: 844
+  - id: cpu:r200a-cpu
+    name: "R200A CPU"
+    pun: "16.7 MHz R2000A, 12 MIPS of RISC."
+    tier: 16
+    fillRate: 3.94
+    buffer: 946
+  - id: cpu:vax-8840-cpu
+    name: "VAX 8840 CPU"
+    pun: "Four-CPU Nautilus: 22 MIPS of VAX."
+    tier: 16
+    fillRate: 4.58
+    buffer: 1510
+  - id: cpu:z180-6mhz-cpu
+    name: "Z180 CPU"
+    pun: "CMOS Z180 at 6 MHz, built-in UARTs."
+    tier: 16
+    fillRate: 2.04
+    buffer: 710
+  - id: cpu:z280-cpu
+    name: "Z280 CPU"
+    pun: "16-bit Zilog with an on-chip cache."
+    tier: 16
+    fillRate: 2.51
+    buffer: 819
+  - id: cpu:68030-25mhz-cpu
+    name: "68030 CPU"
+    pun: "25 MHz 68030: Amiga dreams come true."
+    tier: 17
+    fillRate: 3.44
+    buffer: 1059
+  - id: cpu:65ce02-cpu
+    name: "65CE02 CPU"
+    pun: "Commodore's enhanced 6502 at 3.54 MHz."
+    tier: 17
+    fillRate: 2.45
+    buffer: 613
+  - id: cpu:68hc000-10mhz-cpu
+    name: "68HC000 CPU"
+    pun: "10 MHz CMOS 68k, cool as a cucumber."
+    tier: 17
+    fillRate: 2.06
+    buffer: 819
+  - id: cpu:80386dx-25mhz-cpu
+    name: "80386DX CPU"
+    pun: "25 MHz 386DX: 8 MIPS of 32-bit power."
+    tier: 17
+    fillRate: 3.56
+    buffer: 1059
+  - id: cpu:80386sx-cpu
+    name: "80386SX CPU"
+    pun: "32-bit inside, 16-bit bus outside."
+    tier: 17
+    fillRate: 2.66
+    buffer: 935
+  - id: cpu:cvax-3100-cpu
+    name: "CVAX 3100 CPU"
+    pun: "VAXstation 3100: CVAX on your desk."
+    tier: 17
+    fillRate: 2.71
+    buffer: 844
+  - id: cpu:l64801-cpu
+    name: "L64801 CPU"
+    pun: "LSI Logic's 16.67 MHz SPARC V7."
+    tier: 17
+    fillRate: 3.76
+    buffer: 945
+  - id: cpu:mc86900-cpu
+    name: "MC86900 CPU"
+    pun: "Fujitsu's 16.67 MHz SPARC V7."
+    tier: 17
+    fillRate: 3.76
+    buffer: 945
+  - id: cpu:r3000-cpu
+    name: "R3000 CPU"
+    pun: "20 MHz MIPS R3000: PS1's future ancestor."
+    tier: 17
+    fillRate: 4.23
+    buffer: 995
+  - id: cpu:vax-6000-cpu
+    name: "VAX 6000 CPU"
+    pun: "CVAX SMP: up to six VAXen in a rack."
+    tier: 17
+    fillRate: 2.95
+    buffer: 946
+  - id: cpu:w65c816s-7-16mhz-cpu
+    name: "W65C816S CPU"
+    pun: "7.16 MHz 16-bit 65xx, odd clock, smooth."
+    tier: 17
+    fillRate: 2.78
+    buffer: 746
+  - id: cpu:z280-12mhz-cpu
+    name: "Z280 CPU"
+    pun: "12 MHz Z280: Zilog's 16-bit sprint."
+    tier: 17
+    fillRate: 2.63
+    buffer: 862
+  - id: cpu:68030-33-33mhz-cpu
+    name: "68030 CPU"
+    pun: "33.33 MHz: repeating threes, zero repeating bugs."
+    tier: 18
+    fillRate: 3.76
+    buffer: 1148
+  - id: cpu:68302-cpu
+    name: "68302 CPU"
+    pun: "Integrated multiprotocol, still 68k at heart."
+    tier: 18
+    fillRate: 2.34
+    buffer: 935
+  - id: cpu:80486dx-cpu
+    name: "80486DX CPU"
+    pun: "Pipelined and proud, FPU included."
+    tier: 18
+    fillRate: 4.47
+    buffer: 1059
+  - id: cpu:arm2as-cpu
+    name: "ARM2aS CPU"
+    pun: "ARM2 with cache: static and snappy."
+    tier: 18
+    fillRate: 3.44
+    buffer: 862
+  - id: cpu:arm3-cpu
+    name: "ARM3 CPU"
+    pun: "First ARM with on-chip cache, 12 MHz."
+    tier: 18
+    fillRate: 3.44
+    buffer: 862
+  - id: cpu:cvax-3100-m33-cpu
+    name: "CVAX+3100 M33 CPU"
+    pun: "CVAX+ in a workstation, 3.8 MIPS."
+    tier: 18
+    fillRate: 2.95
+    buffer: 946
+  - id: cpu:cy7c601-cpu
+    name: "CY7C601 CPU"
+    pun: "SPARCstation 1's 20 MHz RISC heart."
+    tier: 18
+    fillRate: 3.98
+    buffer: 995
+  - id: cpu:cy7c601-25mhz-cpu
+    name: "CY7C601 CPU"
+    pun: "25 MHz Cypress SPARC, 15.8 MIPS."
+    tier: 18
+    fillRate: 4.22
+    buffer: 1059
+  - id: cpu:lr35902-cpu
+    name: "LR35902 CPU"
+    pun: "Powers Game Boy pockets and Tetris dreams."
+    tier: 18
+    fillRate: 1.78
+    buffer: 642
+  - id: cpu:r3000a-cpu
+    name: "R3000A CPU"
+    pun: "33 MHz MIPS R3000A, RISC royalty."
+    tier: 18
+    fillRate: 4.78
+    buffer: 1145
+  - id: cpu:vax6000-400-cpu
+    name: "VAX6000-400 CPU"
+    pun: "Rigel VAX: six-way SMP before it was trendy."
+    tier: 18
+    fillRate: 3.44
+    buffer: 1164
+  - id: cpu:68040-cpu
+    name: "68040 CPU"
+    pun: "Pipelined 68k with an FPU that actually flies."
+    tier: 19
+    fillRate: 4.58
+    buffer: 1059
+  - id: cpu:68332-cpu
+    name: "68332 CPU"
+    pun: "CPU32 embedded: 68k in a microcontroller suit."
+    tier: 19
+    fillRate: 2.78
+    buffer: 935
+  - id: cpu:5a22-cpu
+    name: "5A22 CPU"
+    pun: "SNES's 16-bit brain, Mode 7's best friend."
+    tier: 19
+    fillRate: 2.34
+    buffer: 615
+  - id: cpu:80386sx-20mhz-cpu
+    name: "80386SX CPU"
+    pun: "20 MHz 386SX: budget 32-bit computing."
+    tier: 19
+    fillRate: 2.89
+    buffer: 995
+  - id: cpu:80486dx-33mhz-cpu
+    name: "80486DX CPU"
+    pun: "33 MHz 486DX: the LAN party legend."
+    tier: 19
+    fillRate: 4.82
+    buffer: 1145
+  - id: cpu:arm3-25mhz-cpu
+    name: "ARM3 CPU"
+    pun: "25 MHz ARM3: Archimedes hits hyperdrive."
+    tier: 19
+    fillRate: 4.02
+    buffer: 1059
+  - id: cpu:cy7c601-40mhz-cpu
+    name: "CY7C601 CPU"
+    pun: "SPARCstation 2's 40 MHz workhorse."
+    tier: 19
+    fillRate: 4.89
+    buffer: 1208
+  - id: cpu:l64811-cpu
+    name: "L64811 CPU"
+    pun: "Powers SPARCstation SLC and IPC."
+    tier: 19
+    fillRate: 3.98
+    buffer: 995
+  - id: cpu:m37700-cpu
+    name: "M37700 CPU"
+    pun: "Mitsubishi's 16-bit 6502 cousin."
+    tier: 19
+    fillRate: 3.31
+    buffer: 935
+  - id: cpu:power1-cpu
+    name: "POWER1 CPU"
+    pun: "IBM's multi-chip RIOS-1: RISC goes big iron."
+    tier: 19
+    fillRate: 4.73
+    buffer: 995
+  - id: cpu:r3000a-25mhz-cpu
+    name: "R3000A CPU"
+    pun: "25 MHz R3000A, embedded RISC muscle."
+    tier: 19
+    fillRate: 4.47
+    buffer: 1059
+  - id: cpu:r6000-cpu
+    name: "R6000 CPU"
+    pun: "60 MHz ECL MIPS II: fast and toasty."
+    tier: 19
+    fillRate: 5.62
+    buffer: 1353
+  - id: cpu:vax4000-200-cpu
+    name: "VAX4000-200 CPU"
+    pun: "Single-chip SOC VAX at 28.57 MHz."
+    tier: 19
+    fillRate: 3.16
+    buffer: 1099
+  - id: cpu:vax9000-cpu
+    name: "VAX9000 CPU"
+    pun: "Aquarius ECL: liquid-cooled VAX majesty."
+    tier: 19
+    fillRate: 4.95
+    buffer: 1369
+  - id: cpu:z180-10mhz-cpu
+    name: "Z180 CPU"
+    pun: "10 MHz Z180, double-digit 8-bit hustle."
+    tier: 19
+    fillRate: 2.34
+    buffer: 819
+  - id: cpu:68ec020-cpu
+    name: "68EC020 CPU"
+    pun: "Cost-reduced 68020, still 32-bit."
+    tier: 20
+    fillRate: 2.89
+    buffer: 935
+  - id: cpu:68ec030-cpu
+    name: "68EC030 CPU"
+    pun: "68030 without the MMU, lighter on the wallet."
+    tier: 20
+    fillRate: 2.89
+    buffer: 935
+  - id: cpu:80486sx-cpu
+    name: "80486SX CPU"
+    pun: "486 without the FPU: math is optional."
+    tier: 20
+    fillRate: 4.02
+    buffer: 995
+  - id: cpu:arm6-cpu
+    name: "ARM6 CPU"
+    pun: "ARMv3: finally a full 32-bit address space."
+    tier: 20
+    fillRate: 4.29
+    buffer: 995
+  - id: cpu:arm610-cpu
+    name: "ARM610 CPU"
+    pun: "ARM6 with cache and MMU, Apple Newton's pal."
+    tier: 20
+    fillRate: 4.29
+    buffer: 995
+  - id: cpu:l64811-33mhz-cpu
+    name: "L64811 CPU"
+    pun: "33 MHz SPARCstation ELC, 21 MIPS."
+    tier: 20
+    fillRate: 4.53
+    buffer: 1145
+  - id: cpu:m37700-14mhz-cpu
+    name: "M37700 CPU"
+    pun: "14 MHz 16-bit 6502, compact and quick."
+    tier: 20
+    fillRate: 3.31
+    buffer: 900
+  - id: cpu:power1-20mhz-cpu
+    name: "POWER1 CPU"
+    pun: "RIOS.9: trimmed bus, still pure POWER1."
+    tier: 20
+    fillRate: 4.47
+    buffer: 995
+  - id: cpu:power1-33mhz-cpu
+    name: "POWER1 CPU"
+    pun: "33 MHz RIOS-1: 40 MIPS of RS/6000 might."
+    tier: 20
+    fillRate: 5.32
+    buffer: 1145
+  - id: cpu:r4000-cpu
+    name: "R4000 CPU"
+    pun: "First 64-bit MIPS III, 100 MHz pioneer."
+    tier: 20
+    fillRate: 6.12
+    buffer: 1561
+  - id: cpu:r800-cpu
+    name: "R800 CPU"
+    pun: "MSX turbo R's 16-bit Z80 supercharger."
+    tier: 20
+    fillRate: 2.66
+    buffer: 746
+  - id: cpu:vax-4000-cpu
+    name: "VAX 4000 CPU"
+    pun: "VAXstation 4000 VLC: SOC on a budget."
+    tier: 20
+    fillRate: 3.34
+    buffer: 1147
+  - id: cpu:vax6000-600-cpu
+    name: "VAX6000-600 CPU"
+    pun: "NVAX 83.3 MHz: six-way VAXen."
+    tier: 20
+    fillRate: 5.03
+    buffer: 1483
+  - id: cpu:z180-8mhz-cpu
+    name: "Z180 CPU"
+    pun: "8 MHz CMOS Z80-family, cool and steady."
+    tier: 20
+    fillRate: 2.19
+    buffer: 770
+  - id: cpu:68040-33mhz-cpu
+    name: "68040 CPU"
+    pun: "33 MHz 68040: Quadra's finest hour."
+    tier: 21
+    fillRate: 5.18
+    buffer: 1145
+  - id: cpu:21064-ev4-cpu
+    name: "21064-EV4 CPU"
+    pun: "Alpha EV4: 64-bit RISC at 100 MHz."
+    tier: 21
+    fillRate: 7.4
+    buffer: 1561
+  - id: cpu:21064-ev4-200mhz-cpu
+    name: "21064-EV4 CPU"
+    pun: "200 MHz Alpha EV4: 300 MIPS of DEC fury."
+    tier: 21
+    fillRate: 8.8
+    buffer: 1896
+  - id: cpu:68ec030-20mhz-cpu
+    name: "68EC030 CPU"
+    pun: "20 MHz 68EC030, embedded 32-bit workhorse."
+    tier: 21
+    fillRate: 3.16
+    buffer: 995
+  - id: cpu:69lc030-cpu
+    name: "69LC030 CPU"
+    pun: "20 MHz 68LC040: no FPU, still 040."
+    tier: 21
+    fillRate: 3.16
+    buffer: 995
+  - id: cpu:80486dc2-66-cpu
+    name: "80486DC2-66 CPU"
+    pun: "Clock-doubled 66 MHz: 486DX2 royalty."
+    tier: 21
+    fillRate: 5.73
+    buffer: 1390
+  - id: cpu:80486sx-25mhz-cpu
+    name: "80486SX CPU"
+    pun: "25 MHz 486SX: entry-level 90s PC."
+    tier: 21
+    fillRate: 4.23
+    buffer: 1059
+  - id: cpu:arm60-cpu
+    name: "ARM60 CPU"
+    pun: "20 MHz ARM60: 3DO's 32-bit heart."
+    tier: 21
+    fillRate: 4.29
+    buffer: 995
+  - id: cpu:arm610-25mhz-cpu
+    name: "ARM610 CPU"
+    pun: "25 MHz ARM610, 21 MIPS in your pocket."
+    tier: 21
+    fillRate: 4.53
+    buffer: 1059
+  - id: cpu:power1-50mhz-cpu
+    name: "POWER1+ CPU"
+    pun: "50 MHz POWER1+: 65 MIPS of RISC."
+    tier: 21
+    fillRate: 6
+    buffer: 1286
+  - id: cpu:r4000pc-cpu
+    name: "R4000PC CPU"
+    pun: "100 MHz R4000PC: no L2 cache, still 64-bit."
+    tier: 21
+    fillRate: 5.89
+    buffer: 1561
+  - id: cpu:r4400-cpu
+    name: "R4400 CPU"
+    pun: "100 MHz R4400: 85 MIPS of MIPS III."
+    tier: 21
+    fillRate: 6.42
+    buffer: 1561
+  - id: cpu:rsc-cpu
+    name: "RSC CPU"
+    pun: "RISC Single Chip: IBM shrinks POWER1."
+    tier: 21
+    fillRate: 5.14
+    buffer: 1145
+  - id: cpu:microsparc-cpu
+    name: "microSPARC CPU"
+    pun: "Tsunami SPARC V8: 40 MHz single-chip Sun."
+    tier: 21
+    fillRate: 5.14
+    buffer: 1208
+  - id: cpu:supersparc-i-cpu
+    name: "SuperSPARC I CPU"
+    pun: "Superscalar SPARC V8: 50 MIPS at 33 MHz."
+    tier: 21
+    fillRate: 5.62
+    buffer: 1145
+  - id: cpu:vax4000-100-cpu
+    name: "VAX4000-100 CPU"
+    pun: "Cheetah-Q NVAX: 71.4 MHz VAX."
+    tier: 21
+    fillRate: 4.68
+    buffer: 1421
+  - id: cpu:vax7000-600-cpu
+    name: "VAX7000-600 CPU"
+    pun: "90.9 MHz NVAX+: mainframe-class VAX."
+    tier: 21
+    fillRate: 5.14
+    buffer: 1520
+  - id: cpu:68040-40mhz-cpu
+    name: "68040 CPU"
+    pun: "40 MHz 68040: peak 040 workstation."
+    tier: 22
+    fillRate: 5.45
+    buffer: 1208
+  - id: cpu:68340-cpu
+    name: "68340 CPU"
+    pun: "16 MHz 68340: integrated DMA and timers."
+    tier: 22
+    fillRate: 2.78
+    buffer: 935
+  - id: cpu:21064-ev45-cpu
+    name: "21064-EV45 CPU"
+    pun: "200 MHz EV45: Alpha's shrink-ray edition."
+    tier: 22
+    fillRate: 8.8
+    buffer: 1896
+  - id: cpu:21064a-ev45-cpu
+    name: "21064A-EV45 CPU"
+    pun: "21064A EV45: 300 MIPS, 64-bit clean."
+    tier: 22
+    fillRate: 8.8
+    buffer: 1896
+  - id: cpu:21066-lc4-cpu
+    name: "21066-LC4 CPU"
+    pun: "Alpha 21066 with integrated PCI."
+    tier: 22
+    fillRate: 6.42
+    buffer: 1390
+  - id: cpu:21068-lc4-cpu
+    name: "21068-LC4 CPU"
+    pun: "Alpha 21068: embedded 64-bit PCI."
+    tier: 22
+    fillRate: 6.42
+    buffer: 1390
+  - id: cpu:68lc040-cpu
+    name: "68LC040 CPU"
+    pun: "16 MHz 68LC040: PowerBook's cool companion."
+    tier: 22
+    fillRate: 2.78
+    buffer: 935
+  - id: cpu:80486sx-33mhz-cpu
+    name: "80486SX CPU"
+    pun: "33 MHz 486SX: still no FPU, still 486."
+    tier: 22
+    fillRate: 4.58
+    buffer: 1145
+  - id: cpu:arm700-cpu
+    name: "ARM700 CPU"
+    pun: "25 MHz ARM700: 21 MIPS, 32-bit clean."
+    tier: 22
+    fillRate: 4.53
+    buffer: 1059
+  - id: cpu:microvax-3100-95-cpu
+    name: "MicroVAX 3100-95 CPU"
+    pun: "71.4 MHz NVAX in a MicroVAX."
+    tier: 22
+    fillRate: 4.68
+    buffer: 1421
+  - id: cpu:pentium-cpu
+    name: "Pentium CPU"
+    pun: "Divides opinion. And sometimes floats."
+    tier: 22
+    fillRate: 6.69
+    buffer: 1353
+  - id: cpu:power2-cpu
+    name: "POWER2 CPU"
+    pun: "Multi-chip POWER2: 130 MIPS at 55 MHz."
+    tier: 22
+    fillRate: 7.14
+    buffer: 1321
+  - id: cpu:powerpc-601-cpu
+    name: "PowerPC 601 CPU"
+    pun: "First single-chip PowerPC, 50 MHz."
+    tier: 22
+    fillRate: 5.89
+    buffer: 1286
+  - id: cpu:r4200-cpu
+    name: "R4200 CPU"
+    pun: "80 MHz low-power scalar MIPS."
+    tier: 22
+    fillRate: 5.76
+    buffer: 1467
+  - id: cpu:r4400-150mhz-cpu
+    name: "R4400 CPU"
+    pun: "150 MHz R4400: SGI Indigo2's finest."
+    tier: 22
+    fillRate: 6.85
+    buffer: 1749
+  - id: cpu:supersparc-i-55mhz-cpu
+    name: "SuperSPARC I CPU"
+    pun: "55 MHz SuperSPARC I: 85 MIPS."
+    tier: 22
+    fillRate: 6.42
+    buffer: 1321
+  - id: cpu:microsparc-50mhz-cpu
+    name: "microSPARC CPU"
+    pun: "50 MHz microSPARC, 45 MIPS."
+    tier: 22
+    fillRate: 5.48
+    buffer: 1286
+  - id: cpu:z180-20mhz-cpu
+    name: "Z180 CPU"
+    pun: "20 MHz Z180: fastest 8-bit Zilog yet."
+    tier: 22
+    fillRate: 2.78
+    buffer: 995
+  - id: cpu:68060-cpu
+    name: "68060 CPU"
+    pun: "Superscalar dual-issue 68060: 68k's grand finale."
+    tier: 23
+    fillRate: 6.48
+    buffer: 1286
+  - id: cpu:21064a-ev45-275mhz-cpu
+    name: "21064A-EV45 CPU"
+    pun: "275 MHz Alpha EV45: 450 MIPS."
+    tier: 23
+    fillRate: 9.74
+    buffer: 2072
+  - id: cpu:21066a-lca45-cpu
+    name: "21066A-LCA45 CPU"
+    pun: "100 MHz Alpha 21066A, 130 MIPS."
+    tier: 23
+    fillRate: 7.14
+    buffer: 1561
+  - id: cpu:21068a-lca45-cpu
+    name: "21068A-LCA45 CPU"
+    pun: "100 MHz Alpha 21068A, LCA45."
+    tier: 23
+    fillRate: 7.14
+    buffer: 1561
+  - id: cpu:80486dx2-cpu
+    name: "80486DX2 CPU"
+    pun: "66 MHz 486DX2: DOOM runs great on this."
+    tier: 23
+    fillRate: 5.73
+    buffer: 1390
+  - id: cpu:80486dx4-75-cpu
+    name: "80486DX4-75 CPU"
+    pun: "75 MHz DX4: actually clock-tripled."
+    tier: 23
+    fillRate: 5.89
+    buffer: 1440
+  - id: cpu:arm710-cpu
+    name: "ARM710 CPU"
+    pun: "40 MHz ARM710: 36 MIPS, 8 KB cache."
+    tier: 23
+    fillRate: 5.18
+    buffer: 1208
+  - id: cpu:arm7tdmi-cpu
+    name: "ARM7TDMI CPU"
+    pun: "16.8 MHz ARM7TDMI: GBA's pocket powerhouse."
+    tier: 23
+    fillRate: 4.16
+    buffer: 947
+  - id: cpu:arm810-cpu
+    name: "ARM810 CPU"
+    pun: "40 MHz ARM810: 36 MIPS of ARMv4."
+    tier: 23
+    fillRate: 5.18
+    buffer: 1208
+  - id: cpu:mcf5200-cpu
+    name: "MCF5200 CPU"
+    pun: "ColdFire v2: 68k's embedded afterlife."
+    tier: 23
+    fillRate: 4.16
+    buffer: 935
+  - id: cpu:microsparc-ii-cpu
+    name: "microSPARC-II CPU"
+    pun: "60 MHz microSPARC-II: SPARCstation 5."
+    tier: 23
+    fillRate: 5.89
+    buffer: 1353
+  - id: cpu:pentium-nx586-cpu
+    name: "Pentium Nx586 CPU"
+    pun: "90 MHz Nx586: NexGen's RISC-at-heart x86."
+    tier: 23
+    fillRate: 7.4
+    buffer: 1516
+  - id: cpu:powerpc-603-cpu
+    name: "PowerPC 603 CPU"
+    pun: "66 MHz PowerPC 603: built for laptops."
+    tier: 23
+    fillRate: 6.22
+    buffer: 1390
+  - id: cpu:powerpc-604-cpu
+    name: "PowerPC 604 CPU"
+    pun: "100 MHz PowerPC 604: 160 MIPS."
+    tier: 23
+    fillRate: 7.52
+    buffer: 1561
+  - id: cpu:r4600-cpu
+    name: "R4600 CPU"
+    pun: "Orion R4600: 100 MHz of SGI Indy zip."
+    tier: 23
+    fillRate: 6.51
+    buffer: 1561
+  - id: cpu:r8000-cpu
+    name: "R8000 CPU"
+    pun: "4-issue TFP: scientific MIPS firepower."
+    tier: 23
+    fillRate: 7.4
+    buffer: 1440
+  - id: cpu:supersparc-ii-cpu
+    name: "SuperSPARC II CPU"
+    pun: "75 MHz SuperSPARC II: 120 MIPS."
+    tier: 23
+    fillRate: 7
+    buffer: 1440
+  - id: cpu:z380-cpu
+    name: "Z380 CPU"
+    pun: "18 MHz Z380: Zilog's 32-bit leap."
+    tier: 23
+    fillRate: 3.16
+    buffer: 966
+  - id: cpu:21064a-cpu
+    name: "21064A CPU"
+    pun: "233 MHz Alpha 21064A: 310 MIPS."
+    tier: 24
+    fillRate: 8.87
+    buffer: 1978
+  - id: cpu:21066a-cpu
+    name: "21066A CPU"
+    pun: "233 MHz Alpha 21066A with PCI."
+    tier: 24
+    fillRate: 8.87
+    buffer: 1978
+  - id: cpu:21164-ev5-cpu
+    name: "21164-EV5 CPU"
+    pun: "EV5: quad-issue Alpha at 250 MHz."
+    tier: 24
+    fillRate: 10.47
+    buffer: 2018
+  - id: cpu:arm810-72mhz-cpu
+    name: "ARM810 CPU"
+    pun: "72 MHz ARM810: double-speed ARMv4."
+    tier: 24
+    fillRate: 6.44
+    buffer: 1424
+  - id: cpu:mcf5202-cpu
+    name: "MCF5202 CPU"
+    pun: "25 MHz ColdFire v2: cool and compact."
+    tier: 24
+    fillRate: 4.58
+    buffer: 1059
+  - id: cpu:mcf5204-cpu
+    name: "MCF5204 CPU"
+    pun: "25 MHz MCF5204: embedded without the heat."
+    tier: 24
+    fillRate: 4.58
+    buffer: 1059
+  - id: cpu:microsparc-ii-110mhz-cpu
+    name: "microSPARC-II CPU"
+    pun: "110 MHz microSPARC-II: triple-digit Sun."
+    tier: 24
+    fillRate: 6.85
+    buffer: 1603
+  - id: cpu:pentium-75mhz-cpu
+    name: "Pentium CPU"
+    pun: "75 MHz Pentium: P5 hits the desktop."
+    tier: 24
+    fillRate: 7.07
+    buffer: 1440
+  - id: cpu:pentium-150mhz-cpu
+    name: "Pentium CPU"
+    pun: "150 MHz P6: out-of-order and proud."
+    tier: 24
+    fillRate: 9.69
+    buffer: 1749
+  - id: cpu:powerpc-603e-cpu
+    name: "PowerPC 603e CPU"
+    pun: "25 MHz embedded PowerPC 603e."
+    tier: 24
+    fillRate: 4.95
+    buffer: 1059
+  - id: cpu:powerpc-604e-cpu
+    name: "PowerPC 604e CPU"
+    pun: "133 MHz 64-bit PowerPC 604e."
+    tier: 24
+    fillRate: 8.41
+    buffer: 1691
+  - id: cpu:r4300i-cpu
+    name: "R4300i CPU"
+    pun: "93.75 MHz R4300i: powers Nintendo 64."
+    tier: 24
+    fillRate: 7.07
+    buffer: 1533
+  - id: cpu:r4400-250mhz-cpu
+    name: "R4400 CPU"
+    pun: "250 MHz R4400: quarter-gigahertz MIPS."
+    tier: 24
+    fillRate: 7.75
+    buffer: 2018
+  - id: cpu:ultrasparc-i-cpu
+    name: "UltraSPARC I CPU"
+    pun: "First 64-bit SPARC V9, 143 MHz."
+    tier: 24
+    fillRate: 8.41
+    buffer: 1726
+  - id: cpu:21164-cpu
+    name: "21164 CPU"
+    pun: "300 MHz Alpha 21164: 500 MIPS."
+    tier: 25
+    fillRate: 10
+    buffer: 2124
+  - id: cpu:68060-60mhz-cpu
+    name: "68060 CPU"
+    pun: "60 MHz Rev 6 68060: Amiga accelerator gold."
+    tier: 25
+    fillRate: 6.77
+    buffer: 1353
+  - id: cpu:21064a-300mhz-cpu
+    name: "21064A CPU"
+    pun: "300 MHz Alpha 21064A: half-GigaMIPS."
+    tier: 25
+    fillRate: 10
+    buffer: 2124
+  - id: cpu:21164a-ev56-bwx-cpu
+    name: "21164A-EV56-BWX CPU"
+    pun: "EV56 with byte/word extensions, 366 MHz."
+    tier: 25
+    fillRate: 11.58
+    buffer: 2245
+  - id: cpu:mcf5206-cpu
+    name: "MCF5206 CPU"
+    pun: "33 MHz MCF5206: ColdFire with DRAM controller."
+    tier: 25
+    fillRate: 4.95
+    buffer: 1145
+  - id: cpu:p2sc-604e-cpu
+    name: "P2SC 604e CPU"
+    pun: "Single-chip POWER2: Deep Blue's cousin."
+    tier: 25
+    fillRate: 8.8
+    buffer: 1643
+  - id: cpu:pentium-100mhz-cpu
+    name: "Pentium CPU"
+    pun: "100 MHz Pentium: the classic beige-box king."
+    tier: 25
+    fillRate: 7.75
+    buffer: 1561
+  - id: cpu:pentium-pro-cpu
+    name: "Pentium Pro CPU"
+    pun: "Went pro. Still dwarf-sized."
+    tier: 25
+    fillRate: 10.19
+    buffer: 1896
+  - id: cpu:powerpc-603e-160mhz-cpu
+    name: "PowerPC 603e CPU"
+    pun: "160 MHz PowerPC 603e: speedy and thrifty."
+    tier: 25
+    fillRate: 7.95
+    buffer: 1781
+  - id: cpu:r10000-cpu
+    name: "R10000 CPU"
+    pun: "150 MHz R10000: 4-issue out-of-order MIPS."
+    tier: 25
+    fillRate: 8.8
+    buffer: 1749
+  - id: cpu:r5000-cpu
+    name: "R5000 CPU"
+    pun: "150 MHz R5000: dual-issue MIPS IV."
+    tier: 25
+    fillRate: 7.95
+    buffer: 1749
+  - id: cpu:turbosparc-cpu
+    name: "TurboSPARC CPU"
+    pun: "Fujitsu's 160 MHz TurboSPARC."
+    tier: 25
+    fillRate: 7.64
+    buffer: 1781
+  - id: cpu:ultrasparc-i-167mhz-cpu
+    name: "UltraSPARC I CPU"
+    pun: "167 MHz UltraSPARC I: 300 MIPS."
+    tier: 25
+    fillRate: 8.8
+    buffer: 1802
+  - id: cpu:z380-20mhz-cpu
+    name: "Z380 CPU"
+    pun: "20 MHz Z380: Zilog's fastest 32-bitter."
+    tier: 25
+    fillRate: 2.99
+    buffer: 995
+  - id: cpu:21164-pca56-cpu
+    name: "21164-PCA56 CPU"
+    pun: "400 MHz PCA56 with MVI multimedia."
+    tier: 26
+    fillRate: 11.74
+    buffer: 2302
+  - id: cpu:21164a-ev56-cpu
+    name: "21164A-EV56 CPU"
+    pun: "600 MHz EV56: 1,500 MIPS of Alpha."
+    tier: 26
+    fillRate: 13.16
+    buffer: 2578
+  - id: cpu:mcf5206e-cpu
+    name: "MCF5206e CPU"
+    pun: "40 MHz MCF5206e: ColdFire with extra cache."
+    tier: 26
+    fillRate: 5.18
+    buffer: 1208
+  - id: cpu:mcf5307-cpu
+    name: "MCF5307 CPU"
+    pun: "90 MHz ColdFire v3: 75 MIPS embedded."
+    tier: 26
+    fillRate: 6.22
+    buffer: 1516
+  - id: cpu:microsparc-iiep-cpu
+    name: "microSPARC-IIep CPU"
+    pun: "100 MHz microSPARC-IIep with PCI."
+    tier: 26
+    fillRate: 6.69
+    buffer: 1561
+  - id: cpu:pentium-ii-cpu
+    name: "Pentium II CPU"
+    pun: "Comes in a cartridge, like a game."
+    tier: 26
+    fillRate: 10.24
+    buffer: 1978
+  - id: cpu:pentium-mmx-cpu
+    name: "Pentium MMX CPU"
+    pun: "166 MHz Pentium MMX: 57 new SIMD tricks."
+    tier: 26
+    fillRate: 8.73
+    buffer: 1799
+  - id: cpu:powerpc-401-cpu
+    name: "PowerPC 401 CPU"
+    pun: "50 MHz embedded PowerPC 401."
+    tier: 26
+    fillRate: 5.89
+    buffer: 1286
+  - id: cpu:powerpc-750-cpu
+    name: "PowerPC 750 CPU"
+    pun: "PowerPC G3: powers iMacs and GameCubes."
+    tier: 26
+    fillRate: 9.6
+    buffer: 1662
+  - id: cpu:r10000-225mhz-cpu
+    name: "R10000 CPU"
+    pun: "225 MHz R10000: 450 MIPS of SGI Octane."
+    tier: 26
+    fillRate: 9.74
+    buffer: 1959
+  - id: cpu:r5000-133mhz-cpu
+    name: "R5000 CPU"
+    pun: "133 MHz R5000: budget MIPS IV."
+    tier: 26
+    fillRate: 7.52
+    buffer: 1691
+  - id: cpu:ultrasparc-ii-cpu
+    name: "UltraSPARC II CPU"
+    pun: "250 MHz UltraSPARC II: 500 MIPS."
+    tier: 26
+    fillRate: 10
+    buffer: 2018
+  - id: cpu:21164-pca57-cpu
+    name: "21164-PCA57 CPU"
+    pun: "533 MHz PCA57: 0.28 micron Alpha."
+    tier: 27
+    fillRate: 12.7
+    buffer: 2494
+  - id: cpu:21264-ev6-cpu
+    name: "21264-EV6 CPU"
+    pun: "EV6: 4-issue out-of-order Alpha, 450 MHz."
+    tier: 27
+    fillRate: 13.37
+    buffer: 2379
+  - id: cpu:celeron-cpu
+    name: "Celeron CPU"
+    pun: "266 MHz Covington: cacheless, fearless."
+    tier: 27
+    fillRate: 10
+    buffer: 2053
+  - id: cpu:mc68ez328-cpu
+    name: "MC68EZ328 CPU"
+    pun: "DragonBall EZ: powers Palm Pilots everywhere."
+    tier: 27
+    fillRate: 2.71
+    buffer: 935
+  - id: cpu:pentium-ii-350mhz-cpu
+    name: "Pentium II CPU"
+    pun: "350 MHz Deschutes Pentium II: 800 MIPS."
+    tier: 27
+    fillRate: 11.25
+    buffer: 2217
+  - id: cpu:power3-cpu
+    name: "POWER3 CPU"
+    pun: "200 MHz 64-bit POWER3: 500 MIPS."
+    tier: 27
+    fillRate: 10
+    buffer: 1896
+  - id: cpu:power3-200mhz-cpu
+    name: "POWER3 CPU"
+    pun: "RS64-II: 64-bit IBM AS/400 muscle."
+    tier: 27
+    fillRate: 10
+    buffer: 1896
+  - id: cpu:powerpc-740-cpu
+    name: "PowerPC 740 CPU"
+    pun: "233 MHz PowerPC 740: G3 without L2."
+    tier: 27
+    fillRate: 9.6
+    buffer: 1978
+  - id: cpu:r12000-cpu
+    name: "R12000 CPU"
+    pun: "270 MHz R12000: 4-issue OoO MIPS."
+    tier: 27
+    fillRate: 10.24
+    buffer: 2062
+  - id: cpu:rm7000-cpu
+    name: "RM7000 CPU"
+    pun: "250 MHz QED RM7000: embedded MIPS IV."
+    tier: 27
+    fillRate: 9.15
+    buffer: 2018
+  - id: cpu:ultrasparc-ii-350mhz-cpu
+    name: "UltraSPARC II CPU"
+    pun: "350 MHz UltraSPARC II: 700 MIPS."
+    tier: 27
+    fillRate: 10.88
+    buffer: 2217
+  - id: cpu:ultrasparciii-cpu
+    name: "UltraSPARCIIi CPU"
+    pun: "270 MHz UltraSPARC IIi with integrated PCI."
+    tier: 27
+    fillRate: 9.74
+    buffer: 2062
+  - id: cpu:21264-cpu
+    name: "21264 CPU"
+    pun: "500 MHz Alpha 21264: 1,500 MIPS."
+    tier: 28
+    fillRate: 13.16
+    buffer: 2450
+  - id: cpu:21164a-cpu
+    name: "21164A CPU"
+    pun: "500 MHz Alpha 21164A: half-GHz EV56."
+    tier: 28
+    fillRate: 13.16
+    buffer: 2450
+  - id: cpu:21164a-ev67-cpu
+    name: "21164A-EV67 CPU"
+    pun: "600 MHz EV67: 2,200 MIPS of Alpha."
+    tier: 28
+    fillRate: 14.48
+    buffer: 2578
+  - id: cpu:athlon-k7-cpu
+    name: "Athlon K7 CPU"
+    pun: "500 MHz Athlon K7: Slot A's finest."
+    tier: 28
+    fillRate: 12.94
+    buffer: 2450
+  - id: cpu:celeron-400mhz-cpu
+    name: "Celeron CPU"
+    pun: "400 MHz Mendocino: on-die L2 hero."
+    tier: 28
+    fillRate: 11.58
+    buffer: 2302
+  - id: cpu:dragonball-ez-cpu
+    name: "DragonBall EZ CPU"
+    pun: "20 MHz DragonBall EZ: stylus-ready."
+    tier: 28
+    fillRate: 2.89
+    buffer: 995
+  - id: cpu:mip32-4k-cpu
+    name: "MIP32 4K CPU"
+    pun: "167 MHz MIPS32 4K: embedded workhorse."
+    tier: 28
+    fillRate: 8.14
+    buffer: 1802
+  - id: cpu:powerpc-405-cpu
+    name: "PowerPC 405 CPU"
+    pun: "200 MHz PowerPC 405: 250 MIPS embedded."
+    tier: 28
+    fillRate: 8.41
+    buffer: 1896
+  - id: cpu:powerpc-7400-cpu
+    name: "PowerPC 7400 CPU"
+    pun: "350 MHz PowerPC G4: AltiVec vector power."
+    tier: 28
+    fillRate: 10.88
+    buffer: 2217
+  - id: cpu:r12000-294-9mhz-cpu
+    name: "R12000 CPU"
+    pun: "294.9 MHz R12000: Emotion Engine's cousin."
+    tier: 28
+    fillRate: 9.74
+    buffer: 2113
+  - id: cpu:ultrasparc-ii-450mhz-cpu
+    name: "UltraSPARC II CPU"
+    pun: "450 MHz UltraSPARC II: 900 MIPS."
+    tier: 28
+    fillRate: 11.58
+    buffer: 2379
+  - id: cpu:ultrasparc-iii-cpu
+    name: "UltraSPARC IIi CPU"
+    pun: "440 MHz UltraSPARC IIi: Sun Blade heart."
+    tier: 28
+    fillRate: 10.95
+    buffer: 2364
+  - id: cpu:21264a-cpu
+    name: "21264A CPU"
+    pun: "667 MHz Alpha 21264A: 2,450 MIPS."
+    tier: 29
+    fillRate: 14.88
+    buffer: 2656
+  - id: cpu:21264a-ev67-cpu
+    name: "21264A-EV67 CPU"
+    pun: "833 MHz EV67: 3,100 MIPS of Alpha."
+    tier: 29
+    fillRate: 15.78
+    buffer: 2826
+  - id: cpu:mc68vz328-cpu
+    name: "MC68VZ328 CPU"
+    pun: "33 MHz DragonBall VZ: Palm m505's brain."
+    tier: 29
+    fillRate: 3.22
+    buffer: 1145
+  - id: cpu:mcf5407-cpu
+    name: "MCF5407 CPU"
+    pun: "162 MHz ColdFire v4: superscalar 68k."
+    tier: 29
+    fillRate: 8.41
+    buffer: 1787
+  - id: cpu:mips32-4kc-cpu
+    name: "MIPS32 4Kc CPU"
+    pun: "167 MHz MIPS32 4Kc: router-ready."
+    tier: 29
+    fillRate: 8.14
+    buffer: 1802
+  - id: cpu:mips64-20kc-cpu
+    name: "MIPS64 20Kc CPU"
+    pun: "400 MHz MIPS64 20Kc: 800 MIPS."
+    tier: 29
+    fillRate: 11.25
+    buffer: 2302
+  - id: cpu:pentium-4-cpu
+    name: "Pentium 4 CPU"
+    pun: "1 GHz Willamette: NetBurst hits 1,000 MHz."
+    tier: 29
+    fillRate: 14.95
+    buffer: 2975
+  - id: cpu:powerpc-7410-cpu
+    name: "PowerPC 7410 CPU"
+    pun: "400 MHz RS64-IV Sstar: 800 MIPS."
+    tier: 29
+    fillRate: 11.25
+    buffer: 2302
+  - id: cpu:powerpc-750cxe-cpu
+    name: "PowerPC 750CXe CPU"
+    pun: "400 MHz PowerPC 750CXe: G3 refreshed."
+    tier: 29
+    fillRate: 10.99
+    buffer: 2302
+  - id: cpu:r12000a-cpu
+    name: "R12000A CPU"
+    pun: "400 MHz R12000A: 800 MIPS of MIPS."
+    tier: 29
+    fillRate: 11.25
+    buffer: 2302
+  - id: cpu:rabbit-2000-cpu
+    name: "Rabbit 2000 CPU"
+    pun: "22 MHz Rabbit 2000: Z80's hopping cousin."
+    tier: 29
+    fillRate: 3.76
+    buffer: 1022
+  - id: cpu:sparc64-iv-cpu
+    name: "SPARC64 IV CPU"
+    pun: "450 MHz Fujitsu SPARC64 IV: 950 MIPS."
+    tier: 29
+    fillRate: 11.74
+    buffer: 2379
+  - id: cpu:ultrasparc-iie-cpu
+    name: "UltraSPARC IIe CPU"
+    pun: "400 MHz UltraSPARC IIe: embedded V9."
+    tier: 29
+    fillRate: 10.68
+    buffer: 2302
+  - id: cpu:21264b-ev68al-cpu
+    name: "21264B-EV68AL CPU"
+    pun: "833 MHz EV68AL: 3,100 MIPS."
+    tier: 30
+    fillRate: 15.78
+    buffer: 2826
+  - id: cpu:21264c-ev68cb-cpu
+    name: "21264C-EV68CB CPU"
+    pun: "1 GHz EV68CB: copper-interconnect Alpha."
+    tier: 30
+    fillRate: 16.49
+    buffer: 2975
+  - id: cpu:itanium-merced-cpu
+    name: "Itanium Merced CPU"
+    pun: "733 MHz Itanium Merced: EPIC ambitions."
+    tier: 30
+    fillRate: 12.18
+    buffer: 2727
+  - id: cpu:itanium-merced-800mhz-cpu
+    name: "Itanium Merced CPU"
+    pun: "800 MHz Merced with 4 MB L3."
+    tier: 30
+    fillRate: 12.45
+    buffer: 2795
+  - id: cpu:mc68sz328-cpu
+    name: "MC68SZ328 CPU"
+    pun: "66 MHz DragonBall Super VZ: ARM-ready."
+    tier: 30
+    fillRate: 3.83
+    buffer: 1390
+  - id: cpu:mcf5407-220mhz-cpu
+    name: "MCF5407 CPU"
+    pun: "220 MHz ColdFire MCF5407: 340 MIPS."
+    tier: 30
+    fillRate: 9.08
+    buffer: 1947
+  - id: cpu:mips32-4kec-cpu
+    name: "MIPS32 4KEc CPU"
+    pun: "200 MHz MIPS32 4KEc: 280 MIPS."
+    tier: 30
+    fillRate: 8.65
+    buffer: 1896
+  - id: cpu:pentium-4-1400mhz-cpu
+    name: "Pentium 4 CPU"
+    pun: "1.4 GHz Pentium 4: 3,500 MIPS."
+    tier: 30
+    fillRate: 16.27
+    buffer: 3269
+  - id: cpu:power4-cpu
+    name: "POWER4 CPU"
+    pun: "1.1 GHz POWER4: world's first dual-core server."
+    tier: 30
+    fillRate: 17.32
+    buffer: 3710
+  - id: cpu:powerpc-750fx-cpu
+    name: "PowerPC 750FX CPU"
+    pun: "GameCube Gekko: 485 MHz of purple-box joy."
+    tier: 30
+    fillRate: 11.58
+    buffer: 2429
+  - id: cpu:ultraspacr-iie-cpu
+    name: "UltraSPACR IIe CPU"
+    pun: "550 MHz UltraSPARC IIe: typo in the name, solid in the rack."
+    tier: 30
+    fillRate: 11.58
+    buffer: 2516
+  - id: cpu:ultrasparc-iii-750mhz-cpu
+    name: "UltraSPARC III CPU"
+    pun: "750 MHz UltraSPARC III: 1,500 MIPS."
+    tier: 30
+    fillRate: 13.16
+    buffer: 2745
+  - id: cpu:21264c-cpu
+    name: "21264C CPU"
+    pun: "1 GHz Alpha 21264C: 3,700 MIPS."
+    tier: 31
+    fillRate: 16.49
+    buffer: 2975
+  - id: cpu:21264c-ev7-cpu
+    name: "21264C-EV7 CPU"
+    pun: "1.15 GHz Alpha 21264C/EV7 transition."
+    tier: 31
+    fillRate: 17.02
+    buffer: 3094
+  - id: cpu:21364-ev7-cpu
+    name: "21364-EV7 CPU"
+    pun: "1.15 GHz Alpha 21364 EV7: 4,200 MIPS."
+    tier: 31
+    fillRate: 17.02
+    buffer: 3094
+  - id: cpu:celeron-1300mhz-cpu
+    name: "Celeron CPU"
+    pun: "1.3 GHz Celeron: Tualatin's budget gem."
+    tier: 31
+    fillRate: 15.38
+    buffer: 3202
+  - id: cpu:itanium-2-mckinley-cpu
+    name: "Itanium 2 McKinley CPU"
+    pun: "900 MHz McKinley: Itanium's second wind."
+    tier: 31
+    fillRate: 15.24
+    buffer: 2888
+  - id: cpu:itanium-2-mckinley-1000mhz-cpu
+    name: "Itanium 2 McKinley CPU"
+    pun: "1 GHz McKinley with 3 MB L3."
+    tier: 31
+    fillRate: 15.65
+    buffer: 2975
+  - id: cpu:mc5249-cpu
+    name: "MC5249 CPU"
+    pun: "120 MHz ColdFire MCF5249: MP3 player brain."
+    tier: 31
+    fillRate: 6.85
+    buffer: 1643
+  - id: cpu:pentium-4-1800mhz-cpu
+    name: "Pentium 4 CPU"
+    pun: "1.8 GHz Northwood: 4,800 MIPS."
+    tier: 31
+    fillRate: 17.6
+    buffer: 3507
+  - id: cpu:power4-1450mhz-cpu
+    name: "POWER4+ CPU"
+    pun: "1.45 GHz POWER4+: dual-core server muscle."
+    tier: 31
+    fillRate: 18.61
+    buffer: 4008
+  - id: cpu:powerpc-7455-cpu
+    name: "PowerPC 7455 CPU"
+    pun: "300 MHz PowerPC 7455: G4 with L3."
+    tier: 31
+    fillRate: 10
+    buffer: 2124
+  - id: cpu:rabbit-3000-cpu
+    name: "Rabbit 3000 CPU"
+    pun: "20 MHz Rabbit 3000: hops through Ethernet."
+    tier: 31
+    fillRate: 4.16
+    buffer: 995
+  - id: cpu:ultrasparc-ii-cu-cpu
+    name: "UltraSPARC II Cu CPU"
+    pun: "1.05 GHz UltraSPARC III Cu: copper-cooled."
+    tier: 31
+    fillRate: 14.32
+    buffer: 3016
+  - id: cpu:ultrasparc-iiii-cpu
+    name: "UltraSPARC IIIi CPU"
+    pun: "1 GHz UltraSPARC IIIi: integrated memory controller."
+    tier: 31
+    fillRate: 13.77
+    buffer: 2975
+  - id: cpu:21364-cpu
+    name: "21364 CPU"
+    pun: "1 GHz Alpha 21364: 3,700 MIPS."
+    tier: 32
+    fillRate: 16.49
+    buffer: 2975
+  - id: cpu:21264d-ev68cx-cpu
+    name: "21264D-EV68CX CPU"
+    pun: "1 GHz EV68CX: late-era Alpha."
+    tier: 32
+    fillRate: 16.49
+    buffer: 2975
+  - id: cpu:21364-ev7-1150mhz-cpu
+    name: "21364-EV7 CPU"
+    pun: "EV7 with integrated RDRAM and mesh router."
+    tier: 32
+    fillRate: 17.42
+    buffer: 3094
+  - id: cpu:itanium-2-madison-cpu
+    name: "Itanium 2 Madison CPU"
+    pun: "1.5 GHz Madison: 6 MB L3 cache."
+    tier: 32
+    fillRate: 17.32
+    buffer: 3332
+  - id: cpu:mcf5282-cpu
+    name: "MCF5282 CPU"
+    pun: "66 MHz ColdFire MCF5282: flash-packed MCU."
+    tier: 32
+    fillRate: 5.89
+    buffer: 1390
+  - id: cpu:mcf547x-cpu
+    name: "MCF547x CPU"
+    pun: "200 MHz ColdFire v4e: 308 MIPS."
+    tier: 32
+    fillRate: 8.86
+    buffer: 1896
+  - id: cpu:pentium-m-cpu
+    name: "Pentium M CPU"
+    pun: "1.3 GHz Banias: Centrino's battery-saving hero."
+    tier: 32
+    fillRate: 15.38
+    buffer: 3202
+  - id: cpu:powerpc-750gx-cpu
+    name: "PowerPC 750GX CPU"
+    pun: "533 MHz PowerPC 750GX: embedded G3."
+    tier: 32
+    fillRate: 11.58
+    buffer: 2494
+  - id: cpu:powerpc-970-cpu
+    name: "PowerPC 970 CPU"
+    pun: "1.6 GHz PowerPC G5: 64-bit desktop thunder."
+    tier: 32
+    fillRate: 16.82
+    buffer: 3393
+  - id: cpu:ultrasparc-iii-cu-cpu
+    name: "UltraSPARC III Cu CPU"
+    pun: "1.2 GHz UltraSPARC III Cu: 2,400 MIPS."
+    tier: 32
+    fillRate: 14.8
+    buffer: 3131
+  - id: cpu:ultrasparc-iiii-1060mhz-cpu
+    name: "UltraSPARC IIIi CPU"
+    pun: "1.06 GHz UltraSPARC IIIi: Sun Fire V240."
+    tier: 32
+    fillRate: 13.96
+    buffer: 3024
+  - id: cpu:21364-1000mhz-cpu
+    name: "21364 CPU"
+    pun: "1 GHz Alpha 21364: 4,000 MIPS."
+    tier: 33
+    fillRate: 16.82
+    buffer: 2975
+  - id: cpu:celeron-d-cpu
+    name: "Celeron D CPU"
+    pun: "1.6 GHz Celeron D: Prescott on a budget."
+    tier: 33
+    fillRate: 16.27
+    buffer: 3393
+  - id: cpu:ev7z-cpu
+    name: "EV7z CPU"
+    pun: "1.3 GHz Alpha EV7z: the final Alpha."
+    tier: 33
+    fillRate: 17.96
+    buffer: 3202
+  - id: cpu:itanium-2-fanwood-cpu
+    name: "Itanium 2 Fanwood CPU"
+    pun: "1.3 GHz Fanwood LV: low-voltage Itanium."
+    tier: 33
+    fillRate: 16.71
+    buffer: 3202
+  - id: cpu:itanium-2-madison-1600mhz-cpu
+    name: "Itanium 2 Madison CPU"
+    pun: "1.6 GHz Madison 9M: 4,800 MIPS."
+    tier: 33
+    fillRate: 17.6
+    buffer: 3393
+  - id: cpu:mcf5223x-cpu
+    name: "MCF5223x CPU"
+    pun: "60 MHz ColdFire with on-chip Ethernet."
+    tier: 33
+    fillRate: 5.76
+    buffer: 1353
+  - id: cpu:mcf5485-cpu
+    name: "MCF5485 CPU"
+    pun: "200 MHz ColdFire MCF5485: v4e with FPU."
+    tier: 33
+    fillRate: 8.86
+    buffer: 1896
+  - id: cpu:mpc8540-cpu
+    name: "MPC8540 CPU"
+    pun: "600 MHz e500 Book E: PowerQUICC III."
+    tier: 33
+    fillRate: 12.45
+    buffer: 2578
+  - id: cpu:pentium-4-2400mhz-cpu
+    name: "Pentium 4 CPU"
+    pun: "2.4 GHz Prescott: 8,000 MIPS and space-heater."
+    tier: 33
+    fillRate: 20
+    buffer: 3801
+  - id: cpu:powerpc-970fx-cpu
+    name: "PowerPC 970FX CPU"
+    pun: "1.5 GHz dual-core POWER5: SMT arrives."
+    tier: 33
+    fillRate: 17.78
+    buffer: 4046
+  - id: cpu:ultrasparc-iiii-1500mhz-cpu
+    name: "UltraSPARC IIIi CPU"
+    pun: "1.5 GHz UltraSPARC IIIi: 2,700 MIPS."
+    tier: 33
+    fillRate: 15.24
+    buffer: 3332
+  - id: cpu:ultrasparc-iv-cpu
+    name: "UltraSPARC IV CPU"
+    pun: "1.05 GHz dual-core UltraSPARC IV."
+    tier: 33
+    fillRate: 16.82
+    buffer: 3662
+  - id: cpu:itanium-2-fanwood-1600mhz-cpu
+    name: "Itanium 2 Fanwood CPU"
+    pun: "1.6 GHz Fanwood DP: 4,800 MIPS."
+    tier: 34
+    fillRate: 17.6
+    buffer: 3393
+  - id: cpu:itanium-2-madison-1660mhz-cpu
+    name: "Itanium 2 Madison CPU"
+    pun: "1.66 GHz Madison 9M: 9 MB L3."
+    tier: 34
+    fillRate: 17.78
+    buffer: 3428
+  - id: cpu:mcf51qe-cpu
+    name: "MCF51QE CPU"
+    pun: "50 MHz ColdFire v1: 8-bit upgrade path."
+    tier: 34
+    fillRate: 5.48
+    buffer: 1286
+  - id: cpu:power5-cpu
+    name: "POWER5+ CPU"
+    pun: "1.5 GHz POWER5+: 12,000 MIPS."
+    tier: 34
+    fillRate: 22.13
+    buffer: 4046
+  - id: cpu:powerpc-970mp-cpu
+    name: "PowerPC 970MP CPU"
+    pun: "1 GHz Freescale MPC7448: G4's swan song."
+    tier: 34
+    fillRate: 14.14
+    buffer: 2975
+  - id: cpu:t2000-cpu
+    name: "T2000 CPU"
+    pun: "1 GHz Niagara: 8 cores in a 1U pizza box."
+    tier: 34
+    fillRate: 20
+    buffer: 5325
+  - id: cpu:ultrasparc-iv-100mhz-cpu
+    name: "UltraSPARC IV+ CPU"
+    pun: "100 MHz LEON3: open-source SPARC in orbit."
+    tier: 34
+    fillRate: 6.69
+    buffer: 1561
+  - id: cpu:ultrasparc-t1-cpu
+    name: "UltraSPARC T1 CPU"
+    pun: "1 GHz UltraSPARC T1: 32 threads of Niagara."
+    tier: 34
+    fillRate: 23
+    buffer: 5325
+  - id: cpu:core-2-duo-cpu
+    name: "Core 2 Duo CPU"
+    pun: "1.8 GHz Core 2 Duo: Conroe's comeback."
+    tier: 35
+    fillRate: 23.78
+    buffer: 4258
+  - id: cpu:core-solo-cpu
+    name: "Core Solo CPU"
+    pun: "1.6 GHz Core Solo: one core, plenty of Yonah."
+    tier: 35
+    fillRate: 16.27
+    buffer: 3393
+  - id: cpu:itanium-2-9010-cpu
+    name: "Itanium 2 9010 CPU"
+    pun: "1.6 GHz Montecito: single-core, 6 MB L3."
+    tier: 35
+    fillRate: 17.6
+    buffer: 3393
+  - id: cpu:itanium-2-9050-cpu
+    name: "Itanium 2 9050 CPU"
+    pun: "1.6 GHz Montecito dual-core: 24 MB L3."
+    tier: 35
+    fillRate: 21.66
+    buffer: 4120
+  - id: cpu:mcf51jm-cpu
+    name: "MCF51JM CPU"
+    pun: "50 MHz ColdFire V1 with USB."
+    tier: 35
+    fillRate: 5.48
+    buffer: 1286
+  - id: cpu:mcf5445x-cpu
+    name: "MCF5445x CPU"
+    pun: "200 MHz ColdFire V4e: 308 MIPS."
+    tier: 35
+    fillRate: 8.86
+    buffer: 1896
+  - id: cpu:power5-qcm-cpu
+    name: "POWER5+ QCM CPU"
+    pun: "1.8 GHz quad-core POWER5+ QCM."
+    tier: 35
+    fillRate: 23.4
+    buffer: 5170
+  - id: cpu:powerpc-750-broadway-cpu
+    name: "PowerPC 750 Broadway CPU"
+    pun: "729 MHz Wii Broadway: motion-control ready."
+    tier: 35
+    fillRate: 12.94
+    buffer: 2723
+  - id: cpu:sparc64-vi-cpu
+    name: "SPARC64 VI CPU"
+    pun: "2.15 GHz Fujitsu SPARC64 VI: dual-core."
+    tier: 35
+    fillRate: 22.13
+    buffer: 4475
+  - id: cpu:ultrasparc-t1-1000mhz-cpu
+    name: "UltraSPARC T1 CPU"
+    pun: "1 GHz 4-core UltraSPARC T1."
+    tier: 35
+    fillRate: 16.82
+    buffer: 4386
+  - id: cpu:ultrasparc-t1-1200mhz-cpu
+    name: "UltraSPARC T1 CPU"
+    pun: "1.2 GHz 8-core Niagara: 9,600 MIPS."
+    tier: 35
+    fillRate: 20.93
+    buffer: 5604
+  - id: cpu:core-2-quad-cpu
+    name: "Core 2 Quad CPU"
+    pun: "2.4 GHz Core 2 Quad: Q6600's glory days."
+    tier: 36
+    fillRate: 29.91
+    buffer: 5604
+  - id: cpu:ez80-cpu
+    name: "eZ80 CPU"
+    pun: "20 MHz Zilog eZ80: 24-bit Z80."
+    tier: 36
+    fillRate: 4.16
+    buffer: 995
+  - id: cpu:hd647180x-cpu
+    name: "HD647180X CPU"
+    pun: "10 MHz Hitachi HD647180X: Z80 with EPROM."
+    tier: 36
+    fillRate: 2.34
+    buffer: 819
+  - id: cpu:itanium-9110n-cpu
+    name: "Itanium 9110N CPU"
+    pun: "1.6 GHz Montvale single-core: 12 MB L3."
+    tier: 36
+    fillRate: 17.6
+    buffer: 3393
+  - id: cpu:itanium-9150m-cpu
+    name: "Itanium 9150M CPU"
+    pun: "1.66 GHz Montvale dual-core: 24 MB L3."
+    tier: 36
+    fillRate: 21.9
+    buffer: 4163
+  - id: cpu:pentium-dual-core-cpu
+    name: "Pentium Dual-Core CPU"
+    pun: "1.6 GHz Pentium Dual-Core: budget Conroe."
+    tier: 36
+    fillRate: 18.61
+    buffer: 4120
+  - id: cpu:power6-cpu
+    name: "POWER6 CPU"
+    pun: "3.6 GHz POWER6: high-frequency dual-core."
+    tier: 36
+    fillRate: 25.15
+    buffer: 5170
+  - id: cpu:powerpc-405ex-cpu
+    name: "PowerPC 405EX CPU"
+    pun: "400 MHz PowerPC 405EX: 600 MIPS embedded."
+    tier: 36
+    fillRate: 10.47
+    buffer: 2302
+  - id: cpu:sparc-t2-cpu
+    name: "SPARC T2 CPU"
+    pun: "1.2 GHz Niagara 2: 4-core bin."
+    tier: 36
+    fillRate: 21.15
+    buffer: 4615
+  - id: cpu:ultrasparc-t2-cpu
+    name: "UltraSPARC T2 CPU"
+    pun: "1.2 GHz UltraSPARC T2: 15,000 MIPS."
+    tier: 36
+    fillRate: 23.4
+    buffer: 4615
+  - id: cpu:ultrasparc-t2-1200mhz-cpu
+    name: "UltraSPARC T2 CPU"
+    pun: "1.2 GHz 8-core, 64 threads, dual 10GbE."
+    tier: 36
+    fillRate: 24.89
+    buffer: 5604
+  - id: cpu:atom-n270-cpu
+    name: "Atom N270 CPU"
+    pun: "1.6 GHz Atom N270: netbook fever."
+    tier: 37
+    fillRate: 16.6
+    buffer: 3393
+  - id: cpu:core-i7-920-cpu
+    name: "Core i7-920 CPU"
+    pun: "2.66 GHz Nehalem: quad-core Hyper-Threading."
+    tier: 37
+    fillRate: 35
+    buffer: 5768
+  - id: cpu:itanium-9152m-cpu
+    name: "Itanium 9152M CPU"
+    pun: "1.66 GHz Montvale refresh: 24 MB L3."
+    tier: 37
+    fillRate: 21.9
+    buffer: 4163
+  - id: cpu:itanium-9210n-cpu
+    name: "Itanium 9210N CPU"
+    pun: "1.42 GHz Montvale: 9,800 MIPS."
+    tier: 37
+    fillRate: 21.04
+    buffer: 3985
+  - id: cpu:mpc8572e-cpu
+    name: "MPC8572E CPU"
+    pun: "1.2 GHz dual-core MPC8572E: 5,000 MIPS."
+    tier: 37
+    fillRate: 17.78
+    buffer: 3801
+  - id: cpu:power6-4200mhz-cpu
+    name: "POWER6+ CPU"
+    pun: "4.2 GHz POWER6+: 24,000 MIPS."
+    tier: 37
+    fillRate: 26.32
+    buffer: 5398
+  - id: cpu:ultrasparc-t2-plus-cpu
+    name: "UltraSPARC T2 Plus CPU"
+    pun: "1.2 GHz Victoria Falls: multi-socket T2."
+    tier: 37
+    fillRate: 25.87
+    buffer: 5604
+  - id: cpu:ultrasparc-t2-plus-1200mhz-cpu
+    name: "UltraSPARC T2 Plus CPU"
+    pun: "1.2 GHz 4-core UltraSPARC T2 Plus."
+    tier: 37
+    fillRate: 23.4
+    buffer: 4615
+  - id: cpu:ultrasparc-t2-plus-1600mhz-cpu
+    name: "UltraSPARC T2 Plus CPU"
+    pun: "1.6 GHz quad-core SPARC64 VII."
+    tier: 37
+    fillRate: 26.59
+    buffer: 5003
+  - id: cpu:atom-d510-cpu
+    name: "Atom D510 CPU"
+    pun: "1.66 GHz dual-core Atom D510: NAS favorite."
+    tier: 38
+    fillRate: 16.82
+    buffer: 4163
+  - id: cpu:core-i7-975-extreme-cpu
+    name: "Core i7-975 Extreme CPU"
+    pun: "3.2 GHz Core i7-975 Extreme: unlocked Bloomfield."
+    tier: 38
+    fillRate: 32.39
+    buffer: 6074
+  - id: cpu:itanium-9120n-cpu
+    name: "Itanium 9120N CPU"
+    pun: "1.42 GHz Montvale: 4,800 MIPS."
+    tier: 38
+    fillRate: 17.6
+    buffer: 3985
+  - id: cpu:leon4-cpu
+    name: "LEON4 CPU"
+    pun: "150 MHz LEON4: SPARC V8 in aerospace."
+    tier: 38
+    fillRate: 8.41
+    buffer: 1749
+  - id: cpu:p2020-cpu
+    name: "P2020 CPU"
+    pun: "1 GHz QorIQ P2020: dual-core e500."
+    tier: 38
+    fillRate: 17.32
+    buffer: 3612
+  - id: cpu:power6-850mhz-cpu
+    name: "POWER6+ CPU"
+    pun: "850 MHz POWER6+: 6,000 MIPS."
+    tier: 38
+    fillRate: 18.61
+    buffer: 3451
+  - id: cpu:sparc64-vii-cpu
+    name: "SPARC64 VII+ CPU"
+    pun: "2.66 GHz SPARC64 VII+: 30,000 MIPS."
+    tier: 38
+    fillRate: 27.83
+    buffer: 5768
+  - id: cpu:ultrasparc-t2-1400mhz-cpu
+    name: "UltraSPARC T2 CPU"
+    pun: "1.4 GHz 8-core UltraSPARC T2."
+    tier: 38
+    fillRate: 25.87
+    buffer: 5851
+  - id: cpu:celeron-dual-core-cpu
+    name: "Celeron Dual-Core CPU"
+    pun: "1.6 GHz Celeron Dual-Core: 8,000 MIPS."
+    tier: 39
+    fillRate: 20
+    buffer: 4120
+  - id: cpu:core-i7-980x-cpu
+    name: "Core i7-980X CPU"
+    pun: "3.33 GHz Gulftown: 6 cores, 145,000 MIPS."
+    tier: 39
+    fillRate: 41.27
+    buffer: 6881
+  - id: cpu:itanium-9310-cpu
+    name: "Itanium 9310 CPU"
+    pun: "1.6 GHz Tukwila dual-core: QPI arrives."
+    tier: 39
+    fillRate: 22.13
+    buffer: 4120
+  - id: cpu:itanium-9350-cpu
+    name: "Itanium 9350 CPU"
+    pun: "1.73 GHz Tukwila quad-core: 26,000 MIPS."
+    tier: 39
+    fillRate: 26.85
+    buffer: 5113
+  - id: cpu:p4080-cpu
+    name: "P4080 CPU"
+    pun: "8-core QorIQ P4080: networking heavyweight."
+    tier: 39
+    fillRate: 25.15
+    buffer: 5604
+  - id: cpu:power7-cpu
+    name: "POWER7 CPU"
+    pun: "2.4 GHz POWER7: 4-way SMT per core."
+    tier: 39
+    fillRate: 33.1
+    buffer: 5604
+  - id: cpu:sparc-t3-cpu
+    name: "SPARC T3 CPU"
+    pun: "16-core SPARC T3: 128 threads of fury."
+    tier: 39
+    fillRate: 32.06
+    buffer: 7439
+  - id: cpu:sparc64-viiifx-cpu
+    name: "SPARC64 VIIIfx CPU"
+    pun: "8-core SPARC64 VIIIfx: K computer's building block."
+    tier: 39
+    fillRate: 28.28
+    buffer: 6466
+  - id: cpu:core-i7-2600k-cpu
+    name: "Core i7-2600K CPU"
+    pun: "3.4 GHz Sandy Bridge: overclocking legend."
+    tier: 40
+    fillRate: 40
+    buffer: 6178
+  - id: cpu:itanium-9320-cpu
+    name: "Itanium 9320 CPU"
+    pun: "1.33 GHz Tukwila quad-core: 12,000 MIPS."
+    tier: 40
+    fillRate: 22.13
+    buffer: 4750
+  - id: cpu:power7-3860mhz-cpu
+    name: "POWER7 CPU"
+    pun: "3.86 GHz POWER7: 8-core enterprise beast."
+    tier: 40
+    fillRate: 38.51
+    buffer: 7773
+  - id: cpu:powerpc-a2-cpu
+    name: "PowerPC A2 CPU"
+    pun: "18-core Blue Gene/Q: supercomputer soul."
+    tier: 40
+    fillRate: 30.8
+    buffer: 7622
+  - id: cpu:sparc-ixfx-cpu
+    name: "SPARC IXfx CPU"
+    pun: "16-core SPARC64 IXfx: 60,000 MIPS HPC."
+    tier: 40
+    fillRate: 33.1
+    buffer: 7681
+  - id: cpu:sparc-t4-cpu
+    name: "SPARC T4 CPU"
+    pun: "2.85 GHz SPARC T4: out-of-order Niagara."
+    tier: 40
+    fillRate: 30.8
+    buffer: 7140
+  - id: cpu:sparc-t4-3000mhz-cpu
+    name: "SPARC T4 CPU"
+    pun: "3 GHz SPARC T4-4: quad-socket muscle."
+    tier: 40
+    fillRate: 31.3
+    buffer: 7243
+  - id: cpu:celeron-g550-cpu
+    name: "Celeron G550 CPU"
+    pun: "1.7 GHz Celeron G550: Sandy Bridge on a diet."
+    tier: 41
+    fillRate: 22.13
+    buffer: 4191
+  - id: cpu:core-i7-3770k-cpu
+    name: "Core i7-3770K CPU"
+    pun: "3.1 GHz Ivy Bridge: 22 nm tri-gate magic."
+    tier: 41
+    fillRate: 41.27
+    buffer: 6020
+  - id: cpu:espresso-cpu
+    name: "Espresso CPU"
+    pun: "Wii U Espresso: 3-core Broadway with extra crema."
+    tier: 41
+    fillRate: 19.68
+    buffer: 4297
+  - id: cpu:itanium-9520-cpu
+    name: "Itanium 9520 CPU"
+    pun: "1.73 GHz Poulson quad-core: 20 MB L3."
+    tier: 41
+    fillRate: 28.93
+    buffer: 5113
+  - id: cpu:itanium-9560-cpu
+    name: "Itanium 9560 CPU"
+    pun: "2.53 GHz Poulson 8-core: 100,000 MIPS."
+    tier: 41
+    fillRate: 37.61
+    buffer: 6906
+  - id: cpu:power7-3100mhz-cpu
+    name: "POWER7+ CPU"
+    pun: "3.1 GHz POWER7+: 80 MB eDRAM L3."
+    tier: 41
+    fillRate: 35.57
+    buffer: 6020
+  - id: cpu:sparc64-x-cpu
+    name: "SPARC64 X CPU"
+    pun: "2.8 GHz 16-core SPARC64 X: 120,000 MIPS."
+    tier: 41
+    fillRate: 39.36
+    buffer: 8626
+  - id: cpu:celeron-1400mhz-cpu
+    name: "Celeron CPU"
+    pun: "1.4 GHz Silvermont Celeron: tiny but mighty."
+    tier: 42
+    fillRate: 23.4
+    buffer: 3969
+  - id: cpu:core-i7-4770k-cpu
+    name: "Core i7-4770K CPU"
+    pun: "3.5 GHz Haswell: 170,000 MIPS."
+    tier: 42
+    fillRate: 42.94
+    buffer: 6228
+  - id: cpu:power7-4200mhz-cpu
+    name: "POWER7+ CPU"
+    pun: "4.2 GHz 8-core POWER7+: 125,000 MIPS."
+    tier: 42
+    fillRate: 39.76
+    buffer: 7959
+  - id: cpu:sparc-m5-cpu
+    name: "SPARC M5 CPU"
+    pun: "3.6 GHz 6-core SPARC M5: high-RAS royalty."
+    tier: 42
+    fillRate: 30.45
+    buffer: 7032
+  - id: cpu:sparc-m6-cpu
+    name: "SPARC M6 CPU"
+    pun: "3.6 GHz 12-core SPARC M6: 210,000 MIPS."
+    tier: 42
+    fillRate: 45.27
+    buffer: 8539
+  - id: cpu:sparc-t5-cpu
+    name: "SPARC T5 CPU"
+    pun: "3.6 GHz 16-core SPARC T5: 128 threads."
+    tier: 42
+    fillRate: 38.94
+    buffer: 9255
+  - id: cpu:sparc64-x-3200mhz-cpu
+    name: "SPARC64 X+ CPU"
+    pun: "3.2 GHz 16-core SPARC64 X+: 150,000 MIPS."
+    tier: 42
+    fillRate: 41.62
+    buffer: 8955
+  - id: cpu:t4240-cpu
+    name: "T4240 CPU"
+    pun: "1.5 GHz 12-core T4240: QorIQ flagship."
+    tier: 42
+    fillRate: 30.8
+    buffer: 6682
+  - id: cpu:celeron-n2830-cpu
+    name: "Celeron N2830 CPU"
+    pun: "2.13 GHz Celeron N2830: fanless Chromebook staple."
+    tier: 43
+    fillRate: 24.49
+    buffer: 4464
+  - id: cpu:core-i7-5960x-cpu
+    name: "Core i7-5960X CPU"
+    pun: "3 GHz 8-core Haswell-E: HEDT pioneer."
+    tier: 43
+    fillRate: 48.65
+    buffer: 7243
+  - id: cpu:power8-cpu
+    name: "POWER8 CPU"
+    pun: "3 GHz POWER8: 8-way SMT per core."
+    tier: 43
+    fillRate: 40.91
+    buffer: 6682
+  - id: cpu:sparc64-xifx-cpu
+    name: "SPARC64 XIfx CPU"
+    pun: "34-core SPARC64 XIfx: HPC density."
+    tier: 43
+    fillRate: 23.4
+    buffer: 9958
+  - id: cpu:t2080-cpu
+    name: "T2080 CPU"
+    pun: "1.2 GHz quad-core QorIQ e5500."
+    tier: 43
+    fillRate: 22.13
+    buffer: 4615
+  - id: cpu:celeron-n3050-cpu
+    name: "Celeron N3050 CPU"
+    pun: "1.6 GHz Braswell Celeron: sips watts."
+    tier: 44
+    fillRate: 23.78
+    buffer: 4120
+  - id: cpu:core-i7-6700k-cpu
+    name: "Core i7-6700K CPU"
+    pun: "4 GHz Skylake: 195,000 MIPS."
+    tier: 44
+    fillRate: 44.44
+    buffer: 6466
+  - id: cpu:power8-3500mhz-cpu
+    name: "POWER8 CPU"
+    pun: "3.5 GHz 8-core POWER8: scale-out champ."
+    tier: 44
+    fillRate: 43.56
+    buffer: 7563
+  - id: cpu:sparc-m7-cpu
+    name: "SPARC M7 CPU"
+    pun: "4.13 GHz 32-core SPARC M7: Silicon Secured Memory."
+    tier: 44
+    fillRate: 49.49
+    buffer: 11678
+  - id: cpu:sparc-s7-cpu
+    name: "SPARC S7 CPU"
+    pun: "4.27 GHz 8-core SPARC S7: cloud-ready."
+    tier: 44
+    fillRate: 36.11
+    buffer: 7996
+  - id: cpu:sparc-t5-3600mhz-cpu
+    name: "SPARC T5 CPU"
+    pun: "3.6 GHz 16-core SPARC T5: 86,000 MIPS."
+    tier: 44
+    fillRate: 36.21
+    buffer: 9255
+  - id: cpu:t2081-cpu
+    name: "T2081 CPU"
+    pun: "1.2 GHz dual-core QorIQ T1024."
+    tier: 44
+    fillRate: 20
+    buffer: 3801
+  - id: cpu:celeron-apollo-lake-cpu
+    name: "Celeron Apollo Lake CPU"
+    pun: "1.1 GHz Apollo Lake: compact and capable."
+    tier: 45
+    fillRate: 25.15
+    buffer: 3710
+  - id: cpu:core-i7-6950x-cpu
+    name: "Core i7-6950X CPU"
+    pun: "3 GHz 10-core Broadwell-E: 350,000 MIPS."
+    tier: 45
+    fillRate: 51.44
+    buffer: 7710
+  - id: cpu:nxp-qoriq-cpu
+    name: "NXP QorIQ CPU"
+    pun: "1.2 GHz NXP QorIQ: embedded Power."
+    tier: 45
+    fillRate: 20
+    buffer: 3801
+  - id: cpu:power8-nvlink-cpu
+    name: "POWER8 NVLink CPU"
+    pun: "3.26 GHz 10-core POWER8 with NVLink."
+    tier: 45
+    fillRate: 43.56
+    buffer: 7892
+  - id: cpu:celeron-n3350-cpu
+    name: "Celeron N3350 CPU"
+    pun: "1.1 GHz Celeron N3350: netbook 2.0."
+    tier: 46
+    fillRate: 25.15
+    buffer: 3710
+  - id: cpu:core-i9-7980xe-cpu
+    name: "Core i9-7980XE CPU"
+    pun: "2.6 GHz 18-core Skylake-X: half-million MIPS."
+    tier: 46
+    fillRate: 56.23
+    buffer: 8732
+  - id: cpu:power9-cpu
+    name: "POWER9 CPU"
+    pun: "2.3 GHz 12-core POWER9: 4-way SMT."
+    tier: 46
+    fillRate: 43.56
+    buffer: 7532
+  - id: cpu:power9-3000mhz-cpu
+    name: "POWER9 CPU"
+    pun: "3 GHz 12-core POWER9: 8-way SMT."
+    tier: 46
+    fillRate: 47.29
+    buffer: 8114
+  - id: cpu:sparc-m8-cpu
+    name: "SPARC M8 CPU"
+    pun: "5 GHz 32-core SPARC M8: Oracle's grand finale."
+    tier: 46
+    fillRate: 53.18
+    buffer: 12320
+  - id: cpu:sparc64-xii-cpu
+    name: "SPARC64 XII CPU"
+    pun: "3.9 GHz 12-core SPARC64 XII: 160,000 MIPS."
+    tier: 46
+    fillRate: 42.29
+    buffer: 8732
+  - id: cpu:celeron-n4000-cpu
+    name: "Celeron N4000 CPU"
+    pun: "1.1 GHz Celeron N4000: 22,000 MIPS."
+    tier: 47
+    fillRate: 25.76
+    buffer: 3710
+  - id: cpu:leon5-cpu
+    name: "LEON5 CPU"
+    pun: "200 MHz fault-tolerant LEON5: space-grade SPARC."
+    tier: 47
+    fillRate: 9.46
+    buffer: 1896
+  - id: cpu:power9-e980-cpu
+    name: "POWER9 E980 CPU"
+    pun: "3.1 GHz 16-core POWER9: Summit supercomputer."
+    tier: 47
+    fillRate: 47.75
+    buffer: 8876
+  - id: cpu:power9-s922-cpu
+    name: "POWER9 S922 CPU"
+    pun: "2.3 GHz 4-core POWER9: entry S914."
+    tier: 47
+    fillRate: 35
+    buffer: 5538
+  - id: cpu:celeron-gemini-lake-cpu
+    name: "Celeron Gemini Lake CPU"
+    pun: "1.1 GHz Gemini Lake: 25,000 MIPS."
+    tier: 48
+    fillRate: 26.59
+    buffer: 3710
+  - id: cpu:power9-e980-3550mhz-cpu
+    name: "POWER9+ E980 CPU"
+    pun: "3.55 GHz 24-core POWER9+: 320,000 MIPS."
+    tier: 48
+    fillRate: 50.3
+    buffer: 10327
+  - id: cpu:talos-ii-cpu
+    name: "Talos II CPU"
+    pun: "2.3 GHz Talos II: open-hardware POWER9."
+    tier: 48
+    fillRate: 35
+    buffer: 5538
+  - id: cpu:celeron-n4020-cpu
+    name: "Celeron N4020 CPU"
+    pun: "1.1 GHz Celeron N4020: pandemic laptop hero."
+    tier: 49
+    fillRate: 26.59
+    buffer: 3710
+  - id: cpu:rad5545-cpu
+    name: "RAD5545 CPU"
+    pun: "466 MHz RAD5545: radiation-hardened for Mars."
+    tier: 49
+    fillRate: 16.49
+    buffer: 3541
+  - id: cpu:celeron-n5100-cpu
+    name: "Celeron N5100 CPU"
+    pun: "1.1 GHz Jasper Lake: 4 cores, 65,000 MIPS."
+    tier: 50
+    fillRate: 33.77
+    buffer: 4504
+  - id: cpu:core-i9-12900k-cpu
+    name: "Core i9-12900K CPU"
+    pun: "3.2 GHz Alder Lake: 8P+8E hybrid power."
+    tier: 50
+    fillRate: 62.23
+    buffer: 8955
+  - id: cpu:power10-cpu
+    name: "POWER10 CPU"
+    pun: "3.5 GHz 4-core Power10: entry scale-out."
+    tier: 50
+    fillRate: 39.36
+    buffer: 6228
+  - id: cpu:power10-3500mhz-cpu
+    name: "POWER10 CPU"
+    pun: "3.5 GHz 15-core Power10: 8-way SMT."
+    tier: 50
+    fillRate: 53.18
+    buffer: 9018
+  - id: cpu:n100-cpu
+    name: "N100 CPU"
+    pun: "3.4 GHz Intel N100: homelab darling."
+    tier: 51
+    fillRate: 36.11
+    buffer: 6178
+  - id: cpu:power10-e1080-cpu
+    name: "POWER10 E1080 CPU"
+    pun: "3.65 GHz 15-core Power10 E1080: 450,000 MIPS."
+    tier: 51
+    fillRate: 54.77
+    buffer: 9125
+  - id: cpu:power10-s1014-cpu
+    name: "POWER10 S1014 CPU"
+    pun: "3 GHz 4-core Power10 S1014: 110,000 MIPS."
+    tier: 51
+    fillRate: 38.51
+    buffer: 5965
+  - id: cpu:core-i9-14900k-cpu
+    name: "Core i9-14900K CPU"
+    pun: "24-core Raptor Lake Refresh: 900,000 MIPS."
+    tier: 52
+    fillRate: 65.14
+    buffer: 9255
+  - id: cpu:n200-cpu
+    name: "N200 CPU"
+    pun: "3.7 GHz Intel N200: 90,000 MIPS."
+    tier: 52
+    fillRate: 36.63
+    buffer: 6326
+  - id: cpu:power10-l1022-cpu
+    name: "POWER10 L1022 CPU"
+    pun: "3 GHz 4-core Power10 L1022: Linux on Power."
+    tier: 52
+    fillRate: 38.51
+    buffer: 5965
+  - id: cpu:n150-cpu
+    name: "N150 CPU"
+    pun: "3.6 GHz Intel N150: 95,000 MIPS."
+    tier: 53
+    fillRate: 37.13
+    buffer: 6278
+  - id: cpu:power10-3000mhz-cpu
+    name: "POWER10 CPU"
+    pun: "3 GHz 4-core embedded Power10."
+    tier: 53
+    fillRate: 38.51
+    buffer: 5965
+  - id: cpu:celeron-n-cpu
+    name: "Celeron N CPU"
+    pun: "2 GHz Celeron N: 100,000 MIPS on a sip."
+    tier: 54
+    fillRate: 37.61
+    buffer: 5325
+  - id: cpu:core-ultra-cpu
+    name: "Core Ultra CPU"
+    pun: "3 GHz 24-core flagship: 950,000 MIPS."
+    tier: 54
+    fillRate: 66.02
+    buffer: 9852
+  - id: cpu:power11-e1180-cpu
+    name: "POWER11 E1180 CPU"
+    pun: "4 GHz 16-core Power11 E1180: 600,000 MIPS."
+    tier: 54
+    fillRate: 58.86
+    buffer: 9532
+  - id: cpu:power11-s1122-cpu
+    name: "POWER11 S1122 CPU"
+    pun: "3.5 GHz 8-core Power11 S1122: 250,000 MIPS."
+    tier: 54
+    fillRate: 47.29
+    buffer: 7563
+  - id: cpu:power11-s1112-cpu
+    name: "POWER11 S1112 CPU"
+    pun: "3.5 GHz 8-core Power11 S1112: edge-ready."
+    tier: 55
+    fillRate: 47.29
+    buffer: 7563
