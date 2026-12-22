@@ -42,7 +42,9 @@ markup via `npm test`), and the pre-commit hook instead.
     `packages/shared`, not literal numbers.
   - **Feel target:** a guard on the sample's average or rate, with a loose band and a comment
     giving the measured value. A diff that retunes the default on purpose moves the band in the
-    same change. `npm run mine-stats` reports it for playtesting.
+    same change. `npm run mine-stats` reports it for playtesting. Feel-target tests live in
+    `packages/shared/src/mineGenerator.feel.test.ts` and are run on demand via `npm run test:feel`
+    (excluded from `npm test` and `.githooks/pre-commit`).
 
   These tests live in `packages/shared/src/mineGenerator.test.ts`, each named with the DESIGN.md
   wording it checks.

@@ -17,6 +17,7 @@
     "campaign": "tsx scripts/campaign.ts",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts",
     "test": "vitest run",
+    "test:feel": "vitest run --config vitest.feel.config.ts",
     "start": "npm run start -w @dmd/server",
     "preview": "npm run preview -w @dmd/client",
     "fonts:unifont": "python3 -I scripts/build-unifont.py",

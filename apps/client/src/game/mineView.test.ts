@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { batch, effect } from '@preact/signals-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, strikeDamage, commPortTechs, type Block, type MineDef, type RockBlock } from '@dmd/shared';
+import { bufferCap, CLOCK, DIG_CURVE, getDeviceModel, ladder, strikeDamage, commPortTechs, type Block, type MineDef, type RockBlock } from '@dmd/shared';
+
+const TEST_CPU_ID = ladder('cpu')[0]!.id;
 import { collect } from '../state/actions.ts';
 import { endDrain, tick } from '../state/simulation.ts';
 import {
@@ -39,7 +41,7 @@ function fixture(depth = 1): MineDef {
       empty(), rock(), { kind: 'device', device: 0, role: 'collect', label: -1 }, { kind: 'device', device: 0, role: 'label', label: 0 },
       empty(), empty(), empty(), empty(),
     ],
-    devices: [{ id: 0, model: 'cpu:4004-cpu', x: 2, y: 1, w: 2, h: 1, buried: true, level: 1, size: 120 }],
+    devices: [{ id: 0, model: TEST_CPU_ID, x: 2, y: 1, w: 2, h: 1, buried: true, level: 1, size: 120 }],
     exit: { kind: depth === 4 ? 'usb' : 'port', x: 1, width: 2, level: 1, size: 240 },
     theme: {
       name: 'Test',
@@ -88,7 +90,7 @@ function dwarf(id: number, pos: number, target: number | null = null): Dwarf {
 }
 
 /** The fixture Mine with its CPU dug out, and a 2×2 layout: collect, upgrade, two labels. */
-function uncovered(model = 'cpu:4004-cpu'): LevelState {
+function uncovered(model = TEST_CPU_ID): LevelState {
   const def = fixture();
   def.blocks[2] = { kind: 'device', device: 0, role: 'label', label: 0 };
   def.blocks[3] = { kind: 'device', device: 0, role: 'label', label: 1 };
@@ -189,9 +191,9 @@ describe('cellView: Devices', () => {
 
   it('pulses the full Collect button with its usual glyph', () => {
     const lvl = uncovered();
-    lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1) - 1];
+    lvl.buffers.value = [bufferCap(getDeviceModel(TEST_CPU_ID), 1) - 1];
     expect(cellView(lvl, 6).classes).not.toContain('cell-full');
-    lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1)];
+    lvl.buffers.value = [bufferCap(getDeviceModel(TEST_CPU_ID), 1)];
     expect(cellView(lvl, 6)).toMatchObject({ glyph: '⇩', classes: expect.arrayContaining(['cell-full']) });
   });
 
@@ -207,7 +209,7 @@ describe('cellView: Devices', () => {
 
   it('marks an automated Device ⟳ and never as full', () => {
     const lvl = uncovered();
-    lvl.buffers.value = [bufferCap(getDeviceModel('cpu:4004-cpu'), 1)];
+    lvl.buffers.value = [bufferCap(getDeviceModel(TEST_CPU_ID), 1)];
     expect(cellView(lvl, 6).tinyCron).toBeUndefined();
     lvl.automated.value = [0];
     const v = cellView(lvl, 6);
@@ -288,7 +290,7 @@ describe('cellView: Devices', () => {
 });
 
 describe('deviceView: Device fill', () => {
-  const cap = bufferCap(getDeviceModel('cpu:4004-cpu'), 1);
+  const cap = bufferCap(getDeviceModel(TEST_CPU_ID), 1);
   const fill = (lvl: LevelState) => deviceView(lvl, 0).fill;
 
   it('spans the whole Device footprint with one fill', () => {
@@ -311,7 +313,7 @@ describe('deviceView: Device fill', () => {
   it("reads the cap at the Device's own Level", () => {
     const lvl = uncovered();
     lvl.buffers.value = [cap];
-    const cap2 = bufferCap(getDeviceModel('cpu:4004-cpu'), 2);
+    const cap2 = bufferCap(getDeviceModel(TEST_CPU_ID), 2);
     lvl.deviceLevels.value = [2];
     expect(fill(lvl)).toBeCloseTo(cap / cap2);
   });
@@ -351,7 +353,7 @@ describe('deviceView: Device fill', () => {
 });
 
 describe('drains', () => {
-  const cap = bufferCap(getDeviceModel('cpu:4004-cpu'), 1);
+  const cap = bufferCap(getDeviceModel(TEST_CPU_ID), 1);
   const key = drainKey(1, 0);
   afterEach(() => {
     endDrain(1, 0);
@@ -684,7 +686,7 @@ describe('dig bar', () => {
     def.blocks = Array.from({ length: 9 }, (_, i): Block =>
       i % 3 < w && Math.floor(i / 3) < h ? { kind: 'device', device: 0, role: 'label', label: 0 } : empty(),
     );
-    def.devices[0] = { id: 0, model: 'cpu:4004-cpu', x: 0, y: 0, w, h, buried: true, level: 1, size: 120 };
+    def.devices[0] = { id: 0, model: TEST_CPU_ID, x: 0, y: 0, w, h, buried: true, level: 1, size: 120 };
     const lvl = makeLevelState(def);
     lvl.devices.value = [{ buried: true, remaining: 30 }];
     world({ dwarves: [dwarf(1, 2, (h - 1) * 3 + w - 1)] });

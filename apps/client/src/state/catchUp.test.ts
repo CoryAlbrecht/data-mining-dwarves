@@ -20,7 +20,8 @@ const { advanceTo, catchUp, initSimulation } = await import('./simulation.ts');
 const { awayLines } = await import('../game/awayLines.ts');
 const { dwarves, levelAt, levels } = W;
 
-const cpu = getDeviceModel('cpu:4004-cpu');
+const { TEST_CPU_ID } = await import('./testMine.ts');
+const cpu = getDeviceModel(TEST_CPU_ID);
 const rate = deviceRate(cpu, 1);
 
 function dwarf(id: number, level: number, pos: number) {

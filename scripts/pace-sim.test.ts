@@ -2,7 +2,9 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Block, MineDef } from '@dmd/shared';
+import { ladder, type Block, type MineDef } from '@dmd/shared';
+
+const TEST_CPU_ID = ladder('cpu')[0]!.id;
 import type { PaceResult } from './pace-sim.ts';
 
 /**
@@ -39,7 +41,7 @@ function fixture(): MineDef {
     ],
     devices: [
       { id: 0, model: 'fork', x: 0, y: 3, w: 2, h: 2, buried: false, level: 0, size: 0 },
-      { id: 1, model: 'cpu:4004-cpu', x: 4, y: 1, w: 2, h: 1, buried: true, level: 1, size: 120 },
+      { id: 1, model: TEST_CPU_ID, x: 4, y: 1, w: 2, h: 1, buried: true, level: 1, size: 120 },
     ],
     exit: { kind: 'port', x: 2, width: 2, level: 1, size: 240 },
     theme: {
@@ -281,7 +283,7 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
     m1.seed = 5;
     // Cell 14 (on port-rush path 27->26->20->14->8->2) has 1200-bps chips;
     // stepping onto 14 attacks the stunned L1 Bug at cell 13 (4004 CPU chips).
-    m1.blocks[13] = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'cpu:4004-cpu' };
+    m1.blocks[13] = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: TEST_CPU_ID };
     m1.blocks[14] = { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'chip', chip: 'comm:serial-1200', count: 1 } };
 
     const r = await sim.simulate(m1, 'port-rush', 0);
@@ -296,7 +298,7 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
     const capped = await import('./pace-sim.ts');
     const m1 = fixture();
     // Cell 29 is bottom-right (reachable via 27 -> 28), off the port-rush path (27 -> 26 -> 20 -> 14 -> 8 -> 2).
-    m1.blocks[29] = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: 'cpu:4004-cpu' };
+    m1.blocks[29] = { kind: 'bug', species: 'typo-locust', level: 1, revealed: true, stunned: true, chip: TEST_CPU_ID };
 
     const r = await capped.simulate(m1, 'port-rush', 0);
     expect(r.fights).toBeGreaterThan(0);
@@ -306,7 +308,7 @@ describe('pace-sim chained Mines, Comm ports, and combat metrics', () => {
   it('installs cron job chips on the highest-output uncovered non-automated Device and records chipsUsed', async () => {
     const m1 = fixture();
     // Uncover the 4004 CPU at (4, 1) so it is eligible for automation, and drop a cron job chip on cell 14.
-    m1.devices[1] = { id: 1, model: 'cpu:4004-cpu', x: 4, y: 1, w: 2, h: 1, buried: false, level: 1, size: 0 };
+    m1.devices[1] = { id: 1, model: TEST_CPU_ID, x: 4, y: 1, w: 2, h: 1, buried: false, level: 1, size: 0 };
     m1.blocks[14] = { kind: 'rock', level: 1, size: 120, remaining: 120, loot: { kind: 'chip', chip: 'cron', count: 1 } };
 
     const r = await sim.simulate(m1, 'port-rush', 0);

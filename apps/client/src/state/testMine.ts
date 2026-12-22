@@ -1,4 +1,6 @@
-import type { Block, MineDef } from '@dmd/shared';
+import { ladder, type Block, type MineDef } from '@dmd/shared';
+
+export const TEST_CPU_ID = ladder('cpu')[0]!.id;
 
 /**
  * A tiny hand-built 4×3 Mine (row-major cell numbers):
@@ -28,7 +30,7 @@ export function fixture(depth: number): MineDef {
       empty(), rock(), { kind: 'device', device: 0, role: 'collect', label: -1 }, { kind: 'device', device: 0, role: 'label', label: 0 },
       empty(), empty(), empty(), empty(),
     ],
-    devices: [{ id: 0, model: 'cpu:4004-cpu', x: 2, y: 1, w: 2, h: 1, buried: true, level: 1, size: 120 }],
+    devices: [{ id: 0, model: TEST_CPU_ID, x: 2, y: 1, w: 2, h: 1, buried: true, level: 1, size: 120 }],
     exit: { kind: depth === 4 ? 'usb' : 'port', x: 1, width: 2, level: 1, size: 240 },
     theme: {
       name: 'Test',

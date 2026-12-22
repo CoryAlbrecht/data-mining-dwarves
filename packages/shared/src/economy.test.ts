@@ -20,7 +20,7 @@ describe('economy', () => {
   });
 
   it('makes higher device levels produce more', () => {
-    const cpu = getDeviceModel('cpu:4004-cpu');
+    const cpu = ladder('cpu')[0]!;
     expect(deviceRate(cpu, 2)).toBeGreaterThan(deviceRate(cpu, 1));
   });
 
@@ -33,9 +33,18 @@ describe('economy', () => {
     expect(chipName('storage:8-80-kb-floppy')).toBe('8″ 80 kB Floppy chip');
   });
 
-  it('keeps a stock Buffer at 300 s of output, at every tier and Level', () => {
-    for (const m of deviceModels().filter((d) => d.kind !== 'forge')) {
-      for (const level of [1, 4, 9]) expect(bufferCap(m, level)).toBeCloseTo(deviceRate(m, level) * 300, 6);
+  it('preserves Buffer duration across Levels and keeps default-buffer Devices at 300 s', () => {
+    const ladders = currentConfig().ladders;
+    for (const m of deviceModels()) {
+      if (m.kind === 'forge') continue;
+      const rawLadder = ladders[m.kind]!;
+      const raw = rawLadder.devices.find((d) => d.id === m.id)!;
+      for (const level of [1, 4, 9]) {
+        expect(bufferCap(m, level) / deviceRate(m, level)).toBeCloseTo(m.buffer / m.fillRate, 6);
+        if (raw.fillRate === undefined && raw.buffer === undefined) {
+          expect(bufferCap(m, level)).toBeCloseTo(deviceRate(m, level) * (rawLadder.baseBuffer / rawLadder.baseFillRate), 6);
+        }
+      }
     }
   });
 });

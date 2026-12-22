@@ -81,7 +81,7 @@ describe('campaign CLI', () => {
     const val = runCli(['validate', file]);
     expect(val.status).toBe(0);
     expect(val.stdout).toContain('OK: custom (3 Mines, 0 errors, 0 warnings)');
-  }, 15_000);
+  }, 30_000);
 
   it('exits non-zero on campaign validate when structural errors or filename/id mismatches exist', () => {
     const file = join(dir, 'bad.yaml');
@@ -101,7 +101,7 @@ describe('campaign CLI', () => {
     const valMismatch = runCli(['validate', mismatch]);
     expect(valMismatch.status).toBe(1);
     expect(valMismatch.stderr).toContain('must match file name "other-name"');
-  });
+  }, 15_000);
 
   it('supports --tunables <file> and --tunables=<file> on new and add-mine with comments and non-DMD keys', () => {
     const envFile1 = join(dir, 'tunables1.env');

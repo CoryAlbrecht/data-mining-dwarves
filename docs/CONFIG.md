@@ -11,7 +11,7 @@ This guide lives in `docs/` rather than `config/` because `config/` is shipped i
 | `config/dev.local.env`, `config/*.local.env` | None (git-ignored) | Stripped by `scripts/vitest-setup.ts` |
 | `config/.env` | Keep all tunables commented out; run `npm run tunables:env` after tunable changes | `scripts/env-files.test.ts` |
 | `config/.env.development`, `config/presets/*.env` | Use valid `DMD_*` keys/values; update `presets.test.ts` if changing `dig-bent` / `dig-plain` | `scripts/env-files.test.ts`, `scripts/presets.test.ts` |
-| `config/procedural.yaml`, `config/devices/*.yaml`, `config/themes/*` | Run `npm run formulas`; bump `GENERATOR_VERSION` + `FINGERPRINTS` if depths 1–200 change; check stock-config tests | `scripts/formulas.test.ts`, `packages/shared/src/node/loadConfig.test.ts`, `packages/shared/src/mineGenerator.test.ts`, `lans.test.ts`, `commPort.test.ts`, `mineView.test.ts` |
+| `config/procedural.yaml`, `config/devices/*.yaml`, `config/themes/*` | Bump `GENERATOR_VERSION` + `FINGERPRINTS` if depths 1–200 change; run `npm run formulas`; check stock-config tests | `scripts/formulas.test.ts`, `packages/shared/src/node/loadConfig.test.ts`, `packages/shared/src/mineGenerator.test.ts`, `lans.test.ts`, `commPort.test.ts`, `mineView.test.ts` |
 | `config/campaigns/*.yaml` | Run `npm run campaign -- validate <file>` | `scripts/campaign.test.ts`, `packages/shared/src/node/loadConfig.test.ts` |
 
 ---
@@ -42,29 +42,31 @@ Enforced by `packages/shared/src/node/loadConfig.test.ts`:
 - **Themes (`config/themes/*.yaml` + `<id>.css`):** filename must be a valid CSS class name, matching `<id>.css` must exist, every referenced font file must exist in `config/themes/fonts/`, every referenced ladder file must exist and match its Device type, tier ranges must stay within the ladder and not be backwards, every referenced ink must be a valid hex color in the palette, no empty glyphs/wear lists or unknown Bug species, and all Themes in use must agree on the ladder for each Device type.
 - **`config/procedural.yaml`:** every named Theme must exist in `config/themes/` and have at least 1 Mine.
 
-### 2. Regenerate `docs/FORMULAS.md`
+### 2. Bump `GENERATOR_VERSION` and update `FINGERPRINTS`
 
-Enforced by `scripts/formulas.test.ts`:
-
-- Run `npm run formulas` to rewrite marked tables and inline `<!-- val:... -->` values (e.g., `procedural-lans`, Device ladder tables, Theme Device mappings) in place.
-- If you add a new field to a Device ladder schema, also add its check in `packages/shared/src/deviceLadders.ts`, a refusal test in `packages/shared/src/node/loadConfig.test.ts`, and document it in [docs/FORMULAS.md](FORMULAS.md) §7 or §8 (see [CODING_STANDARDS.md](../CODING_STANDARDS.md)).
-
-### 3. Bump `GENERATOR_VERSION` and update `FINGERPRINTS`
-
-Enforced by `packages/shared/src/mineGenerator.test.ts`, required whenever a config change alters what any depth 1–200 generates (e.g., LAN lengths, Theme order/devices/tier ranges, ladder weights/ids):
+Enforced by `packages/shared/src/mineGenerator.test.ts`, required whenever a config change alters what any depth 1–200 generates (e.g., LAN lengths, Theme order/devices/tier ranges, ladder weights/ids). Do this **before** `npm run formulas` because `docs/FORMULAS.md` embeds `GENERATOR_VERSION`:
 
 1. Bump `GENERATOR_VERSION` in `packages/shared/src/layout.ts`.
 2. Run:
    ```sh
    npx vitest run packages/shared/src/mineGenerator.test.ts -t "generates exactly"
    ```
+   **This run is expected to fail** (`Expected: undefined`)—Vitest prints the new SHA-256 hash under `Received`.
 3. Copy the `Received` SHA-256 hash into `FINGERPRINTS[GENERATOR_VERSION]` in `packages/shared/src/mineGenerator.test.ts`.
+4. Re-run the command from step 2 and confirm it passes.
+
+### 3. Regenerate `docs/FORMULAS.md`
+
+Enforced by `scripts/formulas.test.ts`:
+
+- Run `npm run formulas` to rewrite marked tables and inline `<!-- val:... -->` values (e.g., `procedural-lans`, Device ladder tables, Theme Device mappings, `generator-version`) in place.
+- If you add a new field to a Device ladder schema, also add its check in `packages/shared/src/deviceLadders.ts`, a refusal test in `packages/shared/src/node/loadConfig.test.ts`, and document it in [docs/FORMULAS.md](FORMULAS.md) §7 or §8 (see [CODING_STANDARDS.md](../CODING_STANDARDS.md)).
 
 ### 4. Check stock-config unit tests
 
 - `packages/shared/src/lans.test.ts` asserts the stock LAN Theme sequence (`VT-100`, `CGA`, `EGA`, `VGA`, `classic`) and Mine 1–3 hardware expectations.
 - `packages/shared/src/commPort.test.ts` asserts the stock count (13) and sample names of Comm Port Technologies.
-- `packages/shared/src/mineGenerator.test.ts` checks feel targets (e.g., average `fork()` chips, chips per producing Device) and VRAM first appearance; use `npm run mine-stats` to measure and update feel-target bands if intentionally retuned.
+- Feel-target bands live in `packages/shared/src/mineGenerator.feel.test.ts` (`npm run test:feel` / `npm run mine-stats`) and do not block `npm test` or commits.
 - `apps/client/src/game/mineView.test.ts` checks specific `.tiny.tiny-cron` CSS rules in `config/themes/{CGA,EGA,VGA}.css`.
 
 ## Campaigns (`config/campaigns/*.yaml`)

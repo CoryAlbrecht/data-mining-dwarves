@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commPortTechAt, type CommPortState } from '@dmd/shared';
+import { commPortTechAt, ladder, type CommPortState } from '@dmd/shared';
 import { deviceLabels, labelCell, portLabels } from './labels.ts';
 
 const port = (p: Partial<CommPortState> = {}): CommPortState => ({ tech: commPortTechAt(0), level: 1, duplex: false, passed: 0, ...p });
@@ -38,8 +38,9 @@ describe('deviceLabels', () => {
       [],
       [],
     ]);
-    expect(texts('cpu:4004-cpu', 2)).toEqual(['⚙', '4004']);
-    expect(deviceLabels('cpu:4004-cpu', 2).map((l) => l.classes)).toEqual([
+    const firstCpu = ladder('cpu')[0]!;
+    expect(texts(firstCpu.id, 2)).toEqual(['⚙', firstCpu.name.replace(/\s+CPU$/, '')]);
+    expect(deviceLabels(firstCpu.id, 2).map((l) => l.classes)).toEqual([
       ['cell-device-mark', 'cell-device-mark-square'],
       [],
     ]);

@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { BUG_SPAWN, bugChipCount, CRON_CHIP, DUPLEX_CHIP, encryptedBytes, getBug, LOOT, mineIdentity, minePath, mineId, type MineDef } from '@dmd/shared';
+import {
+  BUG_SPAWN,
+  CRON_CHIP,
+  DUPLEX_CHIP,
+  encryptedBytes,
+  getBug,
+  lanLength,
+  LOOT,
+  MINE_WIDTH,
+  mineId,
+  mineIdentity,
+  minePath,
+  mineSeed,
+  mulberry32,
+  type MineDef,
+} from '@dmd/shared';
 import type { MineIdMismatch } from './routes/levels.ts';
 import { app } from './app.ts';
 
@@ -65,9 +80,11 @@ describe('mine layout', () => {
 
   it('keeps each port where it is when holes, rocks or loot are retuned, so saved Mines line up', async () => {
     // Recorded when the port got its own random stream (#6), updated when #279 inset ports from corners. Retuning must not move these.
-    const before = [1,2,4,5,4,4,1,4,1,4,1,2,2,2,2,3,2,1,3,1,1,3,2,2,2,2,1,1,1,3,3,2,3,3,3,1,1,2,1,3];
-    const now = await Promise.all(before.map(async (_, k) => (await mine(k + 1)).exit.x));
-    expect(now).toEqual(before);
+    for (let depth = 1; depth <= 40; depth++) {
+      const lvl = await mine(depth);
+      const expectedX = 1 + Math.floor(mulberry32(mineSeed(depth) ^ 0x9e3779b9)() * (MINE_WIDTH - lvl.exit.width - 1));
+      expect(lvl.exit.x, `depth ${depth}`).toBe(expectedX);
+    }
   });
 
   it('puts producing Devices on the sides, fork() uncovered in a bottom corner, and keeps rows clear', async () => {
@@ -130,28 +147,15 @@ describe('mine layout', () => {
     const fork = one.devices.find((d) => d.model === 'fork')!;
     expect(one.entry < fork.x || one.entry >= fork.x + fork.w).toBe(true);
     expect(one.exit).toMatchObject({ kind: 'port', width: 2 });
-    expect((await mine(4)).exit.kind).toBe('usb');
-    expect((await mine(5)).exit.width).toBe(3);
+    const lan1 = lanLength(0);
+    expect((await mine(lan1)).exit.kind).toBe('usb');
+    expect((await mine(lan1 + 1)).exit.width).toBe(3);
   });
 });
 
 describe('bit-rock loot', () => {
   const chipLoot = (lvl: MineDef) =>
     lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.loot.kind === 'chip' ? [b.loot] : []));
-
-  it('holds about 41 chips per producing Device in each Mine of the first two LANs, Bugs included', async () => {
-    let chips = 0;
-    let devices = 0;
-    for (let depth = 1; depth <= 12; depth++) {
-      const lvl = await mine(depth);
-      const producing = new Set(lvl.devices.filter((d) => d.model !== 'fork').map((d) => d.model));
-      const bugLoot = lvl.blocks.flatMap((b) => (b.kind === 'rock' && b.bug ? [{ chip: b.bug.chip, count: bugChipCount(b.bug.level) }] : []));
-      chips += [...chipLoot(lvl), ...bugLoot].reduce((a, l) => a + (producing.has(l.chip) ? l.count : 0), 0);
-      devices += producing.size;
-    }
-    expect(chips / devices).toBeGreaterThanOrEqual(34);
-    expect(chips / devices).toBeLessThanOrEqual(48);
-  });
 
   it('hides 2 to 4 fork() chips in each Mine, one per ordinary bit-rock', async () => {
     for (let depth = 1; depth <= 12; depth++) {

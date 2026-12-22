@@ -649,16 +649,23 @@ function normalizeValidationContext(ctx: ValidationContext) {
           .map((l) => [l.name, l]),
       );
 
-  const producing = new Map<string, { ladder: string; kind: ProducingKind; tier: number }>();
-  const comm = new Map<string, { ladder: string; tier: number }>();
+  const producing = new Map<string, { ladder: string; kind: ProducingKind; tier: number }[]>();
+  const comm = new Map<string, { ladder: string; tier: number }[]>();
   const chips = new Set<string>([FORGE_ID, DUPLEX_CHIP, CRON_CHIP]);
   const producingKinds = new Set<string>(PRODUCING_KINDS);
 
   for (const ladder of ladders.values()) {
     for (const dev of ladder.devices) {
       chips.add(dev.id);
-      if (ladder.type === 'comm') comm.set(dev.id, { ladder: ladder.name, tier: dev.tier });
-      else if (producingKinds.has(ladder.type)) producing.set(dev.id, { ladder: ladder.name, kind: ladder.type as ProducingKind, tier: dev.tier });
+      if (ladder.type === 'comm') {
+        const list = comm.get(dev.id) ?? [];
+        list.push({ ladder: ladder.name, tier: dev.tier });
+        comm.set(dev.id, list);
+      } else if (producingKinds.has(ladder.type)) {
+        const list = producing.get(dev.id) ?? [];
+        list.push({ ladder: ladder.name, kind: ladder.type as ProducingKind, tier: dev.tier });
+        producing.set(dev.id, list);
+      }
     }
   }
 
@@ -745,15 +752,18 @@ function validateMineWith(
     if (d.id === FORGE_ID) {
       err('unknown-id', `fork() goes in the grid as "F", not in devices`, dWhere);
     } else {
-      const model = norm.producing.get(d.id);
-      if (!model) {
+      const models = norm.producing.get(d.id);
+      if (!models || models.length === 0) {
         err('unknown-id', `unknown Device model "${d.id}"`, dWhere);
       } else if (theme) {
-        const use = theme.devices[model.kind];
-        if (!use || use.ladder !== model.ladder || model.tier < use.tiers[0] || model.tier > use.tiers[1]) {
+        const kind = models[0]!.kind;
+        const use = theme.devices[kind];
+        const onThemeLadder = use ? models.find((m) => m.ladder === use.ladder) : undefined;
+        if (!use || !onThemeLadder || onThemeLadder.tier < use.tiers[0] || onThemeLadder.tier > use.tiers[1]) {
+          const reported = onThemeLadder ?? models[0]!;
           warn(
             'device-outside-tier-range',
-            `Device "${d.id}" (tier ${model.tier} on ${model.ladder}) is outside Theme "${theme.id}"'s tiers for ${model.kind}`,
+            `Device "${d.id}" (tier ${reported.tier} on ${reported.ladder}) is outside Theme "${theme.id}"'s tiers for ${kind}`,
             dWhere,
           );
         }
@@ -765,15 +775,17 @@ function validateMineWith(
   }
 
   if (mine.port.kind === 'port') {
-    const tech = norm.comm.get(mine.port.tech);
-    if (!tech) {
+    const techs = norm.comm.get(mine.port.tech);
+    if (!techs || techs.length === 0) {
       err('unknown-id', `unknown Comm Port Technology "${mine.port.tech}"`, `${where}: port`);
     } else if (theme) {
       const use = theme.devices.comm;
-      if (use.ladder !== tech.ladder || tech.tier < use.tiers[0] || tech.tier > use.tiers[1]) {
+      const onThemeLadder = techs.find((t) => t.ladder === use.ladder);
+      if (!onThemeLadder || onThemeLadder.tier < use.tiers[0] || onThemeLadder.tier > use.tiers[1]) {
+        const reported = onThemeLadder ?? techs[0]!;
         warn(
           'device-outside-tier-range',
-          `Comm Port Technology "${mine.port.tech}" (tier ${tech.tier} on ${tech.ladder}) is outside Theme "${theme.id}"'s comm tiers [${use.tiers[0]}, ${use.tiers[1]}]`,
+          `Comm Port Technology "${mine.port.tech}" (tier ${reported.tier} on ${reported.ladder}) is outside Theme "${theme.id}"'s comm tiers [${use.tiers[0]}, ${use.tiers[1]}]`,
           `${where}: port`,
         );
       }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUG_TURN, dwarfPrice, FLOATER, getDeviceModel, mineChipPool, type Block } from '@dmd/shared';
 import type { CombatEvent } from './actions.ts';
-import { empty, fixture, forkFixture, rock } from './testMine.ts';
+import { empty, fixture, forkFixture, rock, TEST_CPU_ID } from './testMine.ts';
 
 vi.mock('../api/client.ts', async () => {
   const { fixture } = await import('./testMine.ts');
@@ -139,7 +139,7 @@ describe('moving and mining', () => {
 
     it('names the Device and the amount on the ticker', () => {
       digOut();
-      const m = getDeviceModel('cpu:4004-cpu');
+      const m = getDeviceModel(TEST_CPU_ID);
       expect(message.value).toBe(`Uncovered: ${m.name}! +180 B ${m.pun}`);
     });
 
@@ -532,7 +532,7 @@ describe('Devices', () => {
   });
 
   describe('a Level belongs to one Device in its Mine (ADR 0008)', () => {
-    const CPU = 'cpu:4004-cpu';
+    const CPU = TEST_CPU_ID;
     /** Mine 1 with a second 4004 CPU (device 1) over cells 2–3, and Mine 2 as usual; all uncovered. */
     function twoCpusInMine1() {
       const def = fixture(1);
@@ -704,14 +704,14 @@ describe('sneakernet', () => {
     W.forkLevel.value = 4;
     W.dwarvesBought.value = 7;
     W.bytes.value = 900;
-    inventory.value = { 'cpu:4004-cpu': 6, fork: 3 };
+    inventory.value = { TEST_CPU_ID: 6, fork: 3 };
     dwarves.value = [dwarf(1, 4, 1, 4)];
 
     await A.sneakernet(4);
     initSimulation({});
     expect(levels.value.map((l) => l.def.depth)).toEqual([5]);
     expect(W.bytes.value).toBe(900);
-    expect(inventory.value).toEqual({ 'cpu:4004-cpu': 6, fork: 3 });
+    expect(inventory.value).toEqual({ TEST_CPU_ID: 6, fork: 3 });
     expect(levelAt(5)!.deviceLevels.value).toEqual([1, 1]);
     expect(W.forkLevel.value).toBe(1);
     expect(W.forkDepth.value).toBe(5);
@@ -1267,7 +1267,7 @@ describe('dwarves and Bugs fight', () => {
     A.setChipObserver((chip, count) => gained.push({ chip, count }));
     try {
       const lvl = levelAt(1)!;
-      A.setBlock(lvl, 5, { kind: 'item', loot: { kind: 'chip', chip: 'cpu:4004-cpu', count: 2 } });
+      A.setBlock(lvl, 5, { kind: 'item', loot: { kind: 'chip', chip: TEST_CPU_ID, count: 2 } });
       A.tapCell(1, 5);
 
       A.setBlock(lvl, 4, { ...BUG, level: 1, chip: 'fork' });
@@ -1276,7 +1276,7 @@ describe('dwarves and Bugs fight', () => {
       A.moveDwarf(1, 'up'); // L1 dwarf beats L1 Bug -> 2 fork chips
 
       expect(gained).toEqual([
-        { chip: 'cpu:4004-cpu', count: 2 },
+        { chip: TEST_CPU_ID, count: 2 },
         { chip: 'fork', count: 2 },
       ]);
     } finally {
