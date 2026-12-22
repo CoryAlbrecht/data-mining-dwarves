@@ -7,6 +7,7 @@ vi.mock('../api/client.ts', async () => {
 });
 
 const { loadLevel } = await import('./actions.ts');
+const { TEST_CPU_ID } = await import('./testMine.ts');
 const { resetTimers, speedFromQuery, tick } = await import('./simulation.ts');
 const { bytes, dwarves, levelAt, levels } = await import('./world.ts');
 
@@ -36,7 +37,7 @@ describe('speedFromQuery: the dev fast-forward a page asks for', () => {
 
 describe('a cron job empties a full Buffer', () => {
   // The fixture's 4004 CPU at Level 1: its Buffer holds 300 s of output.
-  const cpu = getDeviceModel('cpu:4004-cpu');
+  const cpu = getDeviceModel(TEST_CPU_ID);
   const rate = deviceRate(cpu, 1);
   const cap = rate * 300;
 

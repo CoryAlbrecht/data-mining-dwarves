@@ -39,7 +39,14 @@ describe('loadConfig', () => {
   it('reads the stock ladders, one in use per type', () => {
     const config = loadConfig();
     expect(Object.keys(config.ladders).sort()).toEqual(['comm', 'coprocessor', 'cpu', 'dram', 'storage', 'vram']);
-    expect(config.ladders.cpu!.devices[0]).toEqual({ id: 'cpu:4004-cpu', name: '4004 CPU', pun: '4 bits of pure ambition.', tier: 0, weight: 1 });
+    expect(config.ladders.cpu!.devices.length).toBeGreaterThan(0);
+    expect(config.ladders.cpu!.name).toBe(config.themes[config.lans[0]!.theme]!.devices.cpu!.ladder);
+    expect(config.ladders.cpu!.devices[0]).toMatchObject({
+      id: expect.stringMatching(/^cpu:/),
+      name: expect.any(String),
+      pun: expect.any(String),
+      tier: expect.any(Number),
+    });
     expect(config.ladders.comm.devices.at(-1)).toMatchObject({ id: 'comm:gigabit', speed: '1 Gbps', label: 'GbE' });
   });
 
@@ -51,11 +58,18 @@ describe('loadConfig', () => {
 
   it("lets an Install's file replace a stock ladder, and that changes the Mine identity", () => {
     const stock = loadConfig();
-    // Tiers 0–7: the classic Theme draws CPUs from tiers 2–7.
-    const more = [1, 2, 3, 4, 5, 6, 7].map((t) => cpu(`cpu:rock-${t}`, t).replace(`rock-${t} CPU`, `Rock ${t} CPU`)).join('');
-    put('CPUs', ladderFile(cpu('cpu:4004-cpu', 0, '    fillRate: 2\n') + more));
+    const cpuLadderName = stock.ladders.cpu!.name;
+    const first = stock.ladders.cpu!.devices[0]!;
+    const maxTier = Math.max(...Object.values(stock.themes).map((t) => t.devices.cpu?.tiers[1] ?? 0));
+    const devs = [
+      cpu(first.id, first.tier, '    fillRate: 2\n')
+        .replace(`${first.id} CPU`, first.name)
+        .replace('A pun.', first.pun),
+      ...Array.from({ length: maxTier + 1 }, (_, t) => cpu(`cpu:rock-${t}`, t).replace(`rock-${t} CPU`, `Rock ${t} CPU`)),
+    ].join('');
+    put(cpuLadderName, ladderFile(devs));
     const tuned = load();
-    expect(tuned.ladders.cpu!.devices.map((d) => d.id).slice(0, 2)).toEqual(['cpu:4004-cpu', 'cpu:rock-1']);
+    expect(tuned.ladders.cpu!.devices.map((d) => d.id).slice(0, 2)).toEqual([first.id, 'cpu:rock-0']);
     expect(tuned.ladders.dram).toEqual(stock.ladders.dram);
     expect(mineId(identityHash({}, tuned))).not.toBe(mineId(identityHash({}, stock)));
   });
@@ -71,7 +85,12 @@ describe('loadConfig', () => {
   });
 
   it('accepts devices sharing a tier, an id listed in two ladders the same way, and a coprocessor ladder', () => {
-    put('CPU-x86', ladderFile(cpu('cpu:4004-cpu', 0).replace('cpu:4004-cpu CPU', '4004 CPU').replace('A pun.', '4 bits of pure ambition.') + cpu('cpu:a', 0, '    weight: 3\n')));
+    const firstCpu = loadConfig().ladders.cpu!.devices[0]!;
+    const fillers = Array.from({ length: firstCpu.tier }, (_, t) => cpu(`cpu:filler-${t}`, t)).join('');
+    const shared = cpu(firstCpu.id, firstCpu.tier)
+      .replace(`${firstCpu.id} CPU`, firstCpu.name)
+      .replace('A pun.', firstCpu.pun);
+    put('CPU-x86', ladderFile(fillers + shared + cpu('cpu:a', firstCpu.tier, '    weight: 3\n')));
     put('Copros', ladderFile(cpu('fpu:8087', 0), 'type: coprocessor\nbaseFillRate: 1\nbaseBuffer: 300'));
     expect(load).not.toThrow();
   });
@@ -88,10 +107,11 @@ describe('loadConfig', () => {
     });
 
     it('a name or pun that disagrees with another file for the same id', () => {
-      const path = put('CPU-x', ladderFile(cpu('cpu:4004-cpu', 0)));
-      expect(load).toThrow(`${path}: device "cpu:4004-cpu" has name "cpu:4004-cpu CPU", but ${join(STOCK_CONFIG_DIR, 'devices', 'CPUs.yaml')} gives it "4004 CPU"`);
-      put('CPU-x', ladderFile(cpu('cpu:4004-cpu', 0).replace('cpu:4004-cpu CPU', '4004 CPU')));
-      expect(load).toThrow(`${path}: device "cpu:4004-cpu" has pun "A pun.", but`);
+      put('CPU-a', ladderFile(cpu('cpu:conflict', 0)));
+      const second = put('CPU-b', ladderFile(cpu('cpu:conflict', 0).replace('cpu:conflict CPU', 'Other CPU')));
+      expect(load).toThrow(`${second}: device "cpu:conflict" has name "Other CPU", but`);
+      put('CPU-b', ladderFile(cpu('cpu:conflict', 0).replace('A pun.', 'Different pun.')));
+      expect(load).toThrow(`${second}: device "cpu:conflict" has pun "Different pun.", but`);
     });
 
     it.each([
@@ -260,12 +280,16 @@ describe('loadConfig: Themes and LANs', () => {
     });
 
     it('a ladder file of the wrong type', () => {
-      const path = putTheme('VT-100', vt100('cpu: { ladder: CPUs,', 'cpu: { ladder: DRAM,'), false);
+      const replaced = VT100.replace(/cpu: \{ ladder: [^,]+,/, 'cpu: { ladder: DRAM,');
+      expect(replaced).not.toBe(VT100);
+      const path = putTheme('VT-100', replaced, false);
       expect(load).toThrow(`${path}: devices.cpu: ladder "DRAM" is a dram ladder, not cpu`);
     });
 
     it('a ladder file that does not exist', () => {
-      const path = putTheme('VT-100', vt100('cpu: { ladder: CPUs,', 'cpu: { ladder: CPU-x86,'), false);
+      const replaced = VT100.replace(/cpu: \{ ladder: [^,]+,/, 'cpu: { ladder: CPU-x86,');
+      expect(replaced).not.toBe(VT100);
+      const path = putTheme('VT-100', replaced, false);
       expect(load).toThrow(`${path}: devices.cpu: no ladder file "CPU-x86.yaml"`);
     });
 
@@ -299,7 +323,7 @@ describe('loadConfig: Themes and LANs', () => {
     it('a missing Comm ladder, an unknown Device type and an unknown field', () => {
       const path = putTheme('VT-100', vt100('  comm: { ladder: CommPorts, tiers: [0, 5] }\n', ''), false);
       expect(load).toThrow(`${path}: devices: missing required field "comm"`);
-      putTheme('VT-100', vt100('  cpu:', '  gpu: { ladder: CPUs, tiers: [0, 0] }\n  cpu:'), false);
+      putTheme('VT-100', vt100('  cpu:', '  gpu: { ladder: DRAM, tiers: [0, 0] }\n  cpu:'), false);
       expect(load).toThrow(`${path}: devices: unknown field "gpu"`);
       putTheme('VT-100', `${VT100}colour: green\n`, false);
       expect(load).toThrow(`${path}: unknown field "colour"`);
@@ -327,10 +351,13 @@ describe('loadConfig: Themes and LANs', () => {
     });
 
     it('two Themes in use that use different ladders for one type', () => {
-      put('CPU-x86', ladderFile([0, 1, 2, 3, 4, 5, 6, 7].map((t) => cpu(`cpu:x-${t}`, t)).join('')));
+      const stock = loadConfig();
+      const stockCpuLadder = stock.ladders.cpu!.name;
+      const classicMaxTier = stock.themes.classic!.devices.cpu!.tiers[1];
+      put('CPU-x86', ladderFile(Array.from({ length: classicMaxTier + 1 }, (_, t) => cpu(`cpu:x-${t}`, t)).join('')));
       const classic = readFileSync(join(STOCK_CONFIG_DIR, 'themes', 'classic.yaml'), 'utf8');
-      const path = putTheme('classic', classic.replace('ladder: CPUs', 'ladder: CPU-x86'), false);
-      expect(load).toThrow(`${path}: devices.cpu uses ladder "CPU-x86", but Theme VT-100 uses "CPUs"`);
+      const path = putTheme('classic', classic.replace(/cpu:\s*\{\s*ladder:\s*[^,]+/, 'cpu: { ladder: CPU-x86'), false);
+      expect(load).toThrow(`${path}: devices.cpu uses ladder "CPU-x86", but Theme VT-100 uses "${stockCpuLadder}"`);
     });
   });
 

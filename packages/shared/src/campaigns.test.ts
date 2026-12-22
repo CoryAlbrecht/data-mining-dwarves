@@ -7,8 +7,11 @@ import {
   exportCampaign,
   generateAuthoredMine,
   generateMine,
+  ladder,
+  lanLength,
   parseCampaign,
   stringifyCampaign,
+  themeOfLan,
   toAuthoredMine,
   validateCampaign,
   type AuthoredMine,
@@ -16,12 +19,16 @@ import {
 } from './index.ts';
 import { loadCampaignContext } from './node/loadConfig.ts';
 
+const LAN1 = lanLength(0);
+const LAN2 = lanLength(1);
+const TWO_LANS = LAN1 + LAN2;
+
 function cloneCampaign(c: Campaign): Campaign {
   return parseCampaign('test', parse(stringifyCampaign(c)));
 }
 
 function sampleAuthoredCampaign(): Campaign {
-  const mines = Array.from({ length: 12 }, (_, i) => generateMine(i + 1));
+  const mines = Array.from({ length: TWO_LANS }, (_, i) => generateMine(i + 1));
   return exportCampaign(
     mines,
     {
@@ -36,7 +43,7 @@ function sampleAuthoredCampaign(): Campaign {
 
 describe('Campaign format & round-trip', () => {
   it('exports a generated multi-LAN run to YAML, validates cleanly, and replays the exact same Mines', () => {
-    const generated = Array.from({ length: 12 }, (_, i) => generateMine(i + 1));
+    const generated = Array.from({ length: TWO_LANS }, (_, i) => generateMine(i + 1));
     const campaign = exportCampaign(
       generated,
       {
@@ -65,20 +72,22 @@ describe('Campaign format & round-trip', () => {
   });
 
   it('replays a mixed Campaign (authored LAN followed by generated LAN)', () => {
-    const authored = [1, 2, 3, 4].map((d) => toAuthoredMine(generateMine(d), currentConfig().themes['VT-100']));
+    const lan1Theme = themeOfLan(0);
+    const lan2Theme = themeOfLan(1);
+    const authored = Array.from({ length: LAN1 }, (_, i) => toAuthoredMine(generateMine(i + 1), lan1Theme));
     const campaign: Campaign = {
       id: 'mixed',
       title: 'Mixed',
       description: 'Authored LAN 1 + generated LAN 2',
       version: 1,
       lans: [
-        { theme: 'VT-100', mines: authored, forkLevel: 2 },
-        { theme: 'CGA', mines: 8 },
+        { theme: lan1Theme.id, mines: authored, forkLevel: 2 },
+        { theme: lan2Theme.id, mines: LAN2 },
       ],
     };
     const replayed = campaignMines(campaign, currentConfig().themes);
-    expect(replayed).toHaveLength(12);
-    expect(replayed).toEqual(Array.from({ length: 12 }, (_, i) => generateMine(i + 1)));
+    expect(replayed).toHaveLength(TWO_LANS);
+    expect(replayed).toEqual(Array.from({ length: TWO_LANS }, (_, i) => generateMine(i + 1)));
   });
 
   it('round-trips generateAuthoredMine through compileMine identically over depths 1–20', () => {
@@ -98,7 +107,8 @@ describe('Campaign format & round-trip', () => {
   it('uses a Theme’s own ladder for mines: N LANs even when procedural.yaml uses another ladder', () => {
     const ctx = loadCampaignContext();
     const baseTheme = ctx.themes.get('VT-100')!;
-    const baseCpuLadder = ctx.ladders.get('CPUs')!;
+    const baseCpuLadder = ctx.ladders.get(baseTheme.devices.cpu!.ladder)!;
+    const firstDev = baseCpuLadder.devices[0]!;
     const customLadder = {
       ...baseCpuLadder,
       name: 'CPU-custom',
@@ -107,7 +117,7 @@ describe('Campaign format & round-trip', () => {
     const customTheme = {
       ...baseTheme,
       id: 'Custom',
-      devices: { ...baseTheme.devices, cpu: { ladder: 'CPU-custom', tiers: [0, 0] as [number, number] } },
+      devices: { ...baseTheme.devices, cpu: { ladder: 'CPU-custom', tiers: [firstDev.tier, firstDev.tier] as [number, number] } },
     };
     const ladders = new Map(ctx.ladders);
     ladders.set('CPU-custom', customLadder);
@@ -120,7 +130,7 @@ describe('Campaign format & round-trip', () => {
       lans: [{ theme: 'Custom', mines: 1 }],
     };
     const [mine] = campaignMines(campaign, { ...Object.fromEntries(ctx.themes), Custom: customTheme }, ladders);
-    expect(mine!.devices.some((d) => d.model === 'cpu-custom:4004-cpu')).toBe(true);
+    expect(mine!.devices.some((d) => d.model === firstDev.id.replace('cpu:', 'cpu-custom:'))).toBe(true);
   });
 
   describe('digging tunables on authored LANs', () => {
@@ -223,7 +233,7 @@ describe('Campaign validator', () => {
       for (let x = 0; x < 8; x++) delete m.cells[`${x},1`];
       lines[2] = 'DDDDDDDD';
       m.grid = lines.join('\n');
-      m.devices = [{ id: 'cpu:4004-cpu', x: 0, y: 1, w: 8, h: 1 }];
+      m.devices = [{ id: ladder('cpu')[0]!.id, x: 0, y: 1, w: 8, h: 1 }];
       const res = validateCampaign('blocked.yaml', c, ctx);
       expect(res.errors.some((e) => e.code === 'unreachable-port')).toBe(true);
 
@@ -237,7 +247,7 @@ describe('Campaign validator', () => {
     it('flags device-overlap when a Device overlaps another Device, fork(), or non-D cells', () => {
       const c = cloneCampaign(sampleAuthoredCampaign());
       const m = firstMine(c);
-      m.devices.push({ ...m.devices[0]!, id: 'cpu:4004-cpu' });
+      m.devices.push({ ...m.devices[0]!, id: ladder('cpu')[0]!.id });
       expect(validateCampaign('overlap.yaml', c, ctx).errors.some((e) => e.code === 'device-overlap')).toBe(true);
 
       const c2 = cloneCampaign(sampleAuthoredCampaign());
@@ -275,13 +285,40 @@ describe('Campaign validator', () => {
   describe('style problems (warnings)', () => {
     it('warns device-outside-tier-range for a Device or Comm port outside the Theme tier range', () => {
       const c = cloneCampaign(sampleAuthoredCampaign());
-      // VT-100 only allows cpu tier [0, 0] and comm tier [0, 0].
-      firstMine(c).devices[0]!.id = 'cpu:pentium-cpu';
+      const vt = themeOfLan(0);
+      const cpuTiers = vt.devices.cpu!.tiers;
+      const outCpu = ctx.ladders
+        .get(vt.devices.cpu!.ladder)!
+        .devices.find((d) => d.tier < cpuTiers[0] || d.tier > cpuTiers[1])!;
+      const commTiers = vt.devices.comm.tiers;
+      const outComm = ctx.ladders
+        .get(vt.devices.comm.ladder)!
+        .devices.find((d) => d.tier < commTiers[0] || d.tier > commTiers[1])!;
+      firstMine(c).devices[0]!.id = outCpu.id;
       const p = firstMine(c).port;
-      if (p.kind === 'port') p.tech = 'comm:gigabit';
+      if (p.kind === 'port') p.tech = outComm.id;
       const res = validateCampaign('tiers.yaml', c, ctx);
       expect(res.errors).toEqual([]);
       expect(res.warnings.filter((w) => w.code === 'device-outside-tier-range')).toHaveLength(2);
+    });
+
+    it('accepts a Device id shared across two ladders without warning when its tier on the Theme ladder is in range', () => {
+      const c = cloneCampaign(sampleAuthoredCampaign());
+      const first = firstMine(c);
+      const vt = themeOfLan(0);
+      const themeCpuLadder = ctx.ladders.get(vt.devices.cpu!.ladder)!;
+      const devId = first.devices[0]!.id;
+      const sharedDev = themeCpuLadder.devices.find((d) => d.id === devId)!;
+      const otherLadder = {
+        ...themeCpuLadder,
+        name: 'CPUs-other',
+        devices: [{ ...sharedDev, tier: vt.devices.cpu!.tiers[1] + 5 }],
+      };
+      const ladders = new Map(ctx.ladders);
+      ladders.set('CPUs-other', otherLadder);
+      const res = validateCampaign('shared-id.yaml', c, { themes: ctx.themes, ladders });
+      expect(res.errors).toEqual([]);
+      expect(res.warnings.filter((w) => w.code === 'device-outside-tier-range')).toEqual([]);
     });
 
     it('warns device-not-flush when a producing Device is not flush to a side wall', () => {

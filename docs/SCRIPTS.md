@@ -53,7 +53,11 @@ Runs `npm run typecheck --workspaces --if-present` (`@dmd/client`: `tsc -p tscon
 
 ### `test`
 
-Runs `vitest run` using `vitest.config.ts` (includes `packages/*/src/**/*.test.ts`, `apps/*/src/**/*.test.{ts,tsx}`, and `scripts/**/*.test.ts`; setup file `scripts/vitest-setup.ts`). Accepts standard Vitest CLI flags after `--` (e.g. file paths or `-t <pattern>`).
+Runs `vitest run` using `vitest.config.ts` (includes `packages/*/src/**/*.test.ts`, `apps/*/src/**/*.test.{ts,tsx}`, and `scripts/**/*.test.ts`, excluding `**/*.feel.test.ts`; setup file `scripts/vitest-setup.ts`). Accepts standard Vitest CLI flags after `--` (e.g. file paths or `-t <pattern>`).
+
+### `test:feel`
+
+Runs `vitest run --config vitest.feel.config.ts` to check DESIGN.md feel-target bands (`packages/*/src/**/*.feel.test.ts`) on demand without blocking `npm test` or `.githooks/pre-commit`.
 
 ### `prepare`
 
